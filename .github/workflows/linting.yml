@@ -45,8 +45,14 @@ jobs:
       - name: Install dependencies
         run: uv tool install nf-core==${{ steps.read_yml.outputs['nf_core_version'] }}
 
+      # Feature branches go to main during development, the release rules apply once the version has no "dev"
+      - name: Find out if this is a release version
+        id: version
+        run: |
+          if grep -qE "^\s+version\s*=\s*'[0-9.]+dev'" nextflow.config; then echo "dev=true"; else echo "dev=false"; fi | tee -a "$GITHUB_OUTPUT"
+
       - name: Run nf-core pipelines lint
-        if: ${{ github.base_ref != 'master' && github.base_ref != 'main' }}
+        if: ${{ steps.version.outputs.dev == 'true' }}
         env:
           GITHUB_COMMENTS_URL: ${{ github.event.pull_request.comments_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,7 +60,7 @@ jobs:
         run: nf-core -l lint_log.txt pipelines lint --dir ${GITHUB_WORKSPACE} --markdown lint_results.md
 
       - name: Run nf-core pipelines lint --release
-        if: ${{ github.base_ref == 'master' || github.base_ref == 'main' }}
+        if: ${{ steps.version.outputs.dev == 'false' }}
         env:
           GITHUB_COMMENTS_URL: ${{ github.event.pull_request.comments_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

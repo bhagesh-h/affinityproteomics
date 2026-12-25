@@ -1,6 +1,6 @@
 name: nf-core branch protection
 # This workflow is triggered on PRs to `main`/`master` branch on the repository
-# It fails when someone tries to make a PR against the nf-core `main`/`master` branch instead of `dev`
+# Features come from branches of this repository; pull requests from forks go to `dev`
 on:
   pull_request:
     branches:
@@ -13,13 +13,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # PRs to the nf-core repo main/master branch are only ok if coming from the nf-core repo `dev` or any `patch` branches
+      # PRs to main are only ok if they come from a branch of this repository
       - name: Check PRs
         if: github.repository == 'bhagesh-h/affinityproteomics'
         env:
-          HEAD_REPO:  ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          { [[ "$HEAD_REPO" == bhagesh-h/affinityproteomics ]] && [[ $GITHUB_HEAD_REF == "dev" ]]; } || [[ $GITHUB_HEAD_REF == "patch" ]]
+          [[ "$HEAD_REPO" == bhagesh-h/affinityproteomics ]]
 
       # If the above check failed, build a comment to be posted by the shared poster workflow
       - name: Build PR comment
@@ -45,8 +45,7 @@ jobs:
           Hi @${PR_USER},
 
           It looks like this pull-request is has been made against the [${HEAD_REPO}](https://github.com/${HEAD_REPO}) ${BASE_REF} branch.
-          The ${BASE_REF} branch on nf-core repositories should always contain code from the latest release.
-          Because of this, PRs to ${BASE_REF} are only allowed if they come from the [${HEAD_REPO}](https://github.com/${HEAD_REPO}) \`dev\` branch.
+          Pull requests from forks go to the \`dev\` branch.
 
           You do not need to close this PR, you can change the target branch to \`dev\` by clicking the _"Edit"_ button at the top of this page.
           Note that even after this, the test will continue to show as failing until you push a new commit.

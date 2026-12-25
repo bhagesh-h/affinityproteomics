@@ -1,0 +1,113 @@
+%%metro title: affinityproteomics
+%%metro files: npx_in | NPX | Exports
+%%metro file: samples_in | TSV | Samples
+%%metro file: models_in | YAML | Models
+%%metro file: sets_in | GMT | Gene sets
+%%metro file: check_out | TSV | Checks
+%%metro file: norm_out | Parquet | Values
+%%metro file: stats_out | TSV | Results
+%%metro file: report_out | HTML | Report
+%%metro off_track: samples_in, models_in, sets_in, check_out, norm_out, stats_out
+%%metro line: single | One dataset | #0072B2
+%%metro line: batches | Several batches, one product | #E69F00
+%%metro line: products | Several products | #009E73
+%%metro legend: bl
+%%metro font_scale: 1.6
+%%metro stroke_scale: 1.8
+%%metro section_x_gap: 24
+%%metro section_y_gap: 24
+%%metro center_ports: true
+%%metro grid: read | 0,0
+%%metro grid: quality | 1,0
+%%metro grid: normalise | 2,0
+%%metro grid: association | 2,1
+%%metro grid: enrichment | 1,1
+%%metro grid: report | 0,1
+
+graph LR
+    subgraph read [Read and check]
+        npx_in[ ]
+        samples_in[ ]
+        inspect[Inspect]
+        harmonise[Harmonise]
+        check[Check]
+        check_out[ ]
+
+        npx_in -->|single,batches,products| inspect
+        inspect -->|single,batches,products| harmonise
+        harmonise -->|single,batches,products| check
+        samples_in -->|single,batches,products| check
+        check -->|single,batches,products| check_out
+    end
+
+    subgraph quality [LOD and quality]
+        lod[LOD]
+        assayqc[Assay QC]
+        sampleqc[Sample QC]
+        identity[Identity]
+
+        lod -->|single,batches,products| assayqc
+        assayqc -->|single,batches,products| sampleqc
+        sampleqc -->|single,batches,products| identity
+    end
+
+    subgraph normalise [Normalise and bridge]
+        within[Within product]
+        median[Median bridge]
+        crossproduct[Product bridge]
+        evaluate[Evaluate bridge]
+        values[Values]
+        norm_out[ ]
+
+        within -->|batches| median
+        within -->|products| crossproduct
+        median -->|batches| evaluate
+        crossproduct -->|products| evaluate
+        within -->|single| values
+        evaluate -->|batches,products| values
+        values -->|single,batches,products| norm_out
+    end
+
+    subgraph association [Explore and test]
+        %%metro direction: RL
+        models_in[ ]
+        design[Design check]
+        limma[limma / dream]
+        robust[Robustness]
+        stats_out[ ]
+
+        models_in -->|single,batches,products| design
+        design -->|single,batches,products| limma
+        limma -->|single,batches,products| robust
+        robust -->|single,batches,products| stats_out
+    end
+
+    subgraph enrichment [Gene sets and modules]
+        %%metro direction: RL
+        sets_in[ ]
+        camera[cameraPR]
+        groups[Set groups]
+        modules[WGCNA]
+
+        sets_in -->|single,batches,products| camera
+        camera -->|single,batches,products| groups
+        groups -->|single,batches,products| modules
+    end
+
+    subgraph report [Interpret and report]
+        %%metro direction: RL
+        grade[Evidence]
+        multiqc[MultiQC]
+        quarto[Quarto]
+        report_out[ ]
+
+        grade -->|single,batches,products| multiqc
+        multiqc -->|single,batches,products| quarto
+        quarto -->|single,batches,products| report_out
+    end
+
+    check -->|single,batches,products| lod
+    identity -->|single,batches,products| within
+    values -->|single,batches,products| design
+    robust -->|single,batches,products| camera
+    modules -->|single,batches,products| grade
