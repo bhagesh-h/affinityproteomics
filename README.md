@@ -19,7 +19,7 @@
 
 > **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection and measures the quality of assays and samples. Normalisation, statistics, enrichment and interpretation are planned.
 
-The map shows the complete plan. Only the section "Read and check" and the stations "LOD", "Assay QC" and "Sample QC" work today.
+The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" work today.
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 

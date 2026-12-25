@@ -1,13 +1,12 @@
 %%metro title: affinityproteomics
-%%metro files: npx_in | NPX | Exports
-%%metro file: samples_in | TSV | Samples
-%%metro file: models_in | YAML | Models
-%%metro file: sets_in | GMT | Gene sets
-%%metro file: check_out | TSV | Checks
-%%metro file: norm_out | Parquet | Values
-%%metro file: stats_out | TSV | Results
-%%metro file: report_out | HTML | Report
-%%metro off_track: samples_in, models_in, sets_in, check_out, norm_out, stats_out
+%%metro files: npx_in | NPX
+%%metro file: samples_in | TSV
+%%metro file: models_in | YAML
+%%metro file: check_out | TSV
+%%metro file: norm_out | RDS
+%%metro file: stats_out | TSV
+%%metro file: report_out | HTML
+%%metro off_track: samples_in, models_in, check_out, norm_out, stats_out
 %%metro line: single | One dataset | #0072B2
 %%metro line: batches | Several batches, one product | #E69F00
 %%metro line: products | Several products | #009E73
@@ -28,86 +27,89 @@ graph LR
     subgraph read [Read and check]
         npx_in[ ]
         samples_in[ ]
-        inspect[Inspect]
-        harmonise[Harmonise]
-        check[Check]
+        arrow[PyArrow]
+        pandas[pandas]
+        checknpx[OlinkAnalyze]
         check_out[ ]
 
-        npx_in -->|single,batches,products| inspect
-        inspect -->|single,batches,products| harmonise
-        harmonise -->|single,batches,products| check
-        samples_in -->|single,batches,products| check
-        check -->|single,batches,products| check_out
+        npx_in -->|single,batches,products| arrow
+        arrow -->|single,batches,products| pandas
+        pandas -->|single,batches,products| checknpx
+        samples_in -->|single,batches,products| checknpx
+        checknpx -->|single,batches,products| check_out
     end
 
-    subgraph quality [LOD and quality]
-        lod[LOD]
-        assayqc[Assay QC]
-        sampleqc[Sample QC]
-        identity[Identity]
+    subgraph quality [Quality control]
+        lod[OlinkAnalyze]
+        assayqc[pandas]
+        sampleqc[NumPy]
 
         lod -->|single,batches,products| assayqc
         assayqc -->|single,batches,products| sampleqc
-        sampleqc -->|single,batches,products| identity
     end
 
-    subgraph normalise [Normalise and bridge]
-        within[Within product]
-        median[Median bridge]
-        crossproduct[Product bridge]
-        evaluate[Evaluate bridge]
-        values[Values]
+    subgraph normalise [Normalise and explore]
+        bridge[OlinkAnalyze]
+        se[SummarizedExperiment]
+        varpart[variancePartition]
         norm_out[ ]
 
-        within -->|batches| median
-        within -->|products| crossproduct
-        median -->|batches| evaluate
-        crossproduct -->|products| evaluate
-        within -->|single| values
-        evaluate -->|batches,products| values
-        values -->|single,batches,products| norm_out
+        bridge -->|batches,products| se
+        se -->|single,batches,products| varpart
+        varpart -->|single,batches,products| norm_out
     end
 
-    subgraph association [Explore and test]
+    subgraph association [Association]
         %%metro direction: RL
         models_in[ ]
-        design[Design check]
-        limma[limma / dream]
-        robust[Robustness]
+        limma[limma]
+        dream[dream]
+        survival[survival]
+        metafor[metafor]
         stats_out[ ]
 
-        models_in -->|single,batches,products| design
-        design -->|single,batches,products| limma
-        limma -->|single,batches,products| robust
-        robust -->|single,batches,products| stats_out
+        models_in -->|single,batches,products| limma
+        limma -->|single,batches,products| dream
+        dream -->|single,batches,products| survival
+        survival -->|batches,products| metafor
+        survival -->|single| stats_out
+        metafor -->|batches,products| stats_out
     end
 
-    subgraph enrichment [Gene sets and modules]
+    subgraph enrichment [Enrichment and networks]
         %%metro direction: RL
-        sets_in[ ]
+        msigdb[MSigDB]
+        reactome[Reactome]
         camera[cameraPR]
-        groups[Set groups]
-        modules[WGCNA]
+        wgcna[WGCNA]
+        string[STRING]
 
-        sets_in -->|single,batches,products| camera
-        camera -->|single,batches,products| groups
-        groups -->|single,batches,products| modules
+        msigdb -->|single,batches,products| reactome
+        reactome -->|single,batches,products| camera
+        camera -->|single,batches,products| wgcna
+        wgcna -->|single,batches,products| string
     end
 
-    subgraph report [Interpret and report]
+    subgraph report [Context and report]
         %%metro direction: RL
-        grade[Evidence]
+        uniprot[UniProt]
+        hpa[Human Protein Atlas]
+        opentargets[Open Targets]
         multiqc[MultiQC]
         quarto[Quarto]
         report_out[ ]
 
-        grade -->|single,batches,products| multiqc
+        uniprot -->|single,batches,products| hpa
+        hpa -->|single,batches,products| opentargets
+        opentargets -->|single,batches,products| multiqc
         multiqc -->|single,batches,products| quarto
         quarto -->|single,batches,products| report_out
     end
 
-    check -->|single,batches,products| lod
-    identity -->|single,batches,products| within
-    values -->|single,batches,products| design
-    robust -->|single,batches,products| camera
-    modules -->|single,batches,products| grade
+    checknpx -->|single,batches,products| lod
+    sampleqc -->|batches,products| bridge
+    sampleqc -->|single| se
+    varpart -->|single,batches,products| limma
+    survival -->|single| msigdb
+    metafor -->|batches,products| msigdb
+    string -->|single,batches,products| uniprot
