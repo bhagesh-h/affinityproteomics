@@ -6,6 +6,7 @@
 # OlinkAnalyze (AGPL-3.0-or-later) is installed unmodified.
 # Build from the repository root:
 #   docker build -t bhagesh/affinityproteomics-olinkanalyze:5.1.0 containers/olinkanalyze
+# After a change: push it under a new tag and write its digest into modules/local/olinkanalyze/*/main.nf
 #
 FROM rocker/r-ver:4.5.3@sha256:f5a72ffeea7ed592b2a5990f87101beef8ef3cae0e4ff7327088e80368f0aef9
 

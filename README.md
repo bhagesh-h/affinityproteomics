@@ -38,17 +38,10 @@ No value is removed or corrected. Errors stop the run after the check tables are
 
 You need [Nextflow](https://www.nextflow.io/docs/latest/install.html) 26.04.2 or later and [Docker](https://docs.docker.com/engine/install/).
 
-The image with OlinkAnalyze is not published yet, so build it once:
-
-```bash
-git clone https://github.com/bhagesh-h/affinityproteomics.git
-docker build -t bhagesh/affinityproteomics-olinkanalyze:5.1.0 affinityproteomics/containers/olinkanalyze
-```
-
 Test the pipeline with the small dataset that comes with it:
 
 ```bash
-nextflow run ./affinityproteomics -profile test,docker --outdir results
+nextflow run bhagesh-h/affinityproteomics -r main -profile test,docker --outdir results
 ```
 
 ## Use it on your data
@@ -65,7 +58,7 @@ cohort_b,cohort_b_oncology.csv,explore3072,serum
 Run the checks first. This lists every finding and does not stop at errors:
 
 ```bash
-nextflow run ./affinityproteomics \
+nextflow run bhagesh-h/affinityproteomics -r main \
    -profile docker \
    --input samplesheet.csv \
    --samples samples.csv \
