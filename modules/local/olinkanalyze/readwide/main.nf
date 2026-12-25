@@ -3,7 +3,8 @@ process OLINKANALYZE_READWIDE {
     label 'process_low'
 
     // OlinkAnalyze 5.0.0 or later is needed, conda-forge stops at 4.5.0
-    container "docker.io/bhagesh/affinityproteomics-olinkanalyze:5.1.0"
+    // Tag 5.1.0, built from containers/olinkanalyze. The digest makes sure that it never changes
+    container "docker.io/bhagesh/affinityproteomics-olinkanalyze@sha256:6c6fe835a98ddd95ea5a2e666e123cc52dcaf601830c43c0affb4c8f291eb980"
 
     input:
     tuple val(meta), path(npx_file)

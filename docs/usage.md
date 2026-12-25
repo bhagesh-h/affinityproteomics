@@ -201,7 +201,7 @@ Use this parameter to choose a configuration profile. Profiles can give configur
 Several generic profiles are bundled with the pipeline which instruct the pipeline to use software packaged using different methods (Docker, Singularity, Podman, Shifter, Charliecloud, Apptainer) - see below.
 
 > [!IMPORTANT]
-> The pipeline is tested with Docker. It cannot run with Conda, because conda-forge has no OlinkAnalyze 5.0.0 or later. The image with OlinkAnalyze has to be built once, see the [README](../README.md#quick-start).
+> The pipeline is tested with Docker. It cannot run with Conda, because conda-forge has no OlinkAnalyze 5.0.0 or later.
 
 The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
 
