@@ -1,0 +1,119 @@
+nextflow_process {
+
+    name "Test Process NPX_IDENTITY"
+    script "../main.nf"
+    process "NPX_IDENTITY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/identity"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+    tag "npx/check"
+    tag "npx/lod"
+    tag "olinkanalyze/checknpx"
+
+    setup {
+        run("NPX_INSPECT") {
+            script "../../inspect/main.nf"
+            process {
+                """
+                input[0] = [
+                    [id: 'quality', product: 'explore384', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/quality.csv.gz", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        run("NPX_HARMONISE") {
+            script "../../harmonise/main.nf"
+            process {
+                """
+                input[0] = channel.of([
+                    [id: 'quality', product: 'explore384', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/quality.csv.gz", checkIfExists: true)
+                ]).join(NPX_INSPECT.out.json)
+                input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                input[3] = []
+                """
+            }
+        }
+        run("OLINKANALYZE_CHECKNPX") {
+            script "../../../olinkanalyze/checknpx/main.nf"
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx
+                """
+            }
+        }
+        run("NPX_CHECK") {
+            script "../../check/main.nf"
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.join(NPX_HARMONISE.out.log).join(NPX_INSPECT.out.json).join(OLINKANALYZE_CHECKNPX.out.check)
+                input[1] = file("${projectDir}/tests/data/cases/quality_samples.csv", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/check_rules.yml", checkIfExists: true)
+                input[4] = 'exact'
+                """
+            }
+        }
+        run("NPX_LOD") {
+            script "../../lod/main.nf"
+            process {
+                """
+                input[0] = NPX_CHECK.out.npx.map { meta, npx -> [meta, npx, [], []] }
+                input[1] = 'auto'
+                """
+            }
+        }
+    }
+
+    test("explore - swapped samples and wrong sex") {
+        when {
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.join(NPX_CHECK.out.samples)
+                input[1] = file("${projectDir}/assets/identity_markers.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - without a sample table") {
+        when {
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.map { meta, npx -> [meta, npx, []] }
+                input[1] = file("${projectDir}/assets/identity_markers.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.join(NPX_CHECK.out.samples)
+                input[1] = file("${projectDir}/assets/identity_markers.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

@@ -27,7 +27,7 @@
                             "product": "explore384",
                             "quant_type": "NPX"
                         },
-                        "quality_assay_metrics.tsv:md5,69834feac113a0c875e1b68776485dcb"
+                        "quality_assay_metrics.tsv:md5,c7301190129cf99b3e439c9fc5bfabf6"
                     ]
                 ],
                 "multiqc": [
@@ -49,7 +49,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-25T20:12:25.862233849",
+        "timestamp": "2026-12-25T20:30:20.422705334",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

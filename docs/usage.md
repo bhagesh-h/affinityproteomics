@@ -129,6 +129,8 @@ Samples are compared by the spread, the median and the principal components of t
 | `--outlier_sd`            | Flag samples that are further than this from the mean of all samples, in standard deviations. Default 3, which needs at least 11 samples |
 | `--max_control_deviation` | Flag samples whose internal controls differ from the plate median by more than this. Default 0.3 NPX                                     |
 
+The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person, and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
+
 ## Other options
 
 | Parameter            | Description                                                                                         |

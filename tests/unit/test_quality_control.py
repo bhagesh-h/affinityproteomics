@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_npx_reader import CASES, REPO, script  # noqa: E402
 
 RULES = yaml.safe_load((REPO / "assets" / "qc_rules.yml").read_text())
-SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py"]
+SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py"]
 
 
 class Study(unittest.TestCase):
@@ -134,6 +134,49 @@ class SampleQuality(Study):
         metrics, flags = self.samples(self.with_values(change))
         self.assertLess(metrics.loc["0601", "median"], 10)
         self.assertEqual(set(flags.loc[flags["sample_id"] == "0601", "rule"]), {"sample_vendor_fail"})
+
+
+class Identity(Study):
+    def identity(self, npx="lod.parquet", samples="quality_samples.tsv"):
+        extra = ["--samples", samples] if samples else []
+        self.step("npx_identity.py", "--npx", npx, "--markers", REPO / "assets/identity_markers.yml", "--dataset", "quality", "--prefix", "i", *extra)
+        return self.table("i_identity.tsv").set_index("sample_id"), self.table("i_identity_checks.tsv").set_index("check"), self.table("i_identity_flags.tsv")
+
+    def test_planted_problems_and_nothing_else(self):
+        table, checks, flags = self.identity()
+        self.assertEqual(set(checks["possible"]), {"yes"})
+        found = {rule: set(group["sample_id"]) for rule, group in flags.groupby("rule")}
+        # 0624 and 0631 are swapped. With two samples per person their partners fit just as badly
+        self.assertEqual(found["matches_another_person"], {"0623", "0624", "0631", "0632"})
+        self.assertEqual(table.loc[["0624", "0631"], "closest_other_person"].tolist(), ["P16", "P12"])
+        self.assertEqual(found["red_cell_proteins"], {"0619"})
+        # The entry of the person P03 is wrong. The swapped people have the same sex
+        self.assertEqual(found["sex_disagrees"], {"0605", "0606"})
+
+    def test_without_a_sample_table(self):
+        table, checks, flags = self.identity(samples=None)
+        self.assertEqual(checks["possible"].to_dict(), {"reported sex": "no", "same person": "no", "haemolysis": "yes"})
+        self.assertEqual(set(flags["rule"]), {"red_cell_proteins"})
+        self.assertNotIn("subject_id", table)
+
+    def test_too_few_people_or_reported_sexes(self):
+        people = pd.read_csv(self.work / "quality_samples.tsv", sep="\t", dtype="str")
+        people["subject_id"] = people["sample_id"].where(people["subject_id"] > "P04", people["subject_id"])
+        people.loc[people["subject_id"] != "P01", "reported_sex"] = "female"
+        people.to_csv(self.work / "few.tsv", sep="\t", index=False)
+        table, checks, _ = self.identity(samples="few.tsv")
+        self.assertEqual(checks["possible"].to_dict(), {"reported sex": "no", "same person": "no", "haemolysis": "yes"})
+        self.assertIn("at least 5 people", checks.loc["same person", "detail"])
+        self.assertTrue(table["sex_check"].isna().all())
+
+    def test_markers_that_do_not_separate(self):
+        def change(data):
+            markers = data["assay"].isin(["KLK3", "INSL3"])
+            data.loc[markers, "value"] = data.loc[markers, "source_row"] % 7
+
+        _, checks, flags = self.identity(self.with_values(change))
+        self.assertIn("do not separate", checks.loc["reported sex", "detail"])
+        self.assertNotIn("sex_disagrees", set(flags["rule"]))
 
 
 class QcRules(unittest.TestCase):

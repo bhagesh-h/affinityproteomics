@@ -17,7 +17,7 @@
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection and measures the quality of assays and samples. Normalisation, statistics, enrichment and interpretation are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection measures the quality of assays and samples, and looks for swapped samples. Normalisation, statistics, enrichment and interpretation are planned.
 
 The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" work today.
 
@@ -32,7 +32,8 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 5. **Limit of detection.** It comes from the negative controls, from a fixed LOD file of the vendor or from the export. Every value is marked as above or below it, and every assay gets the share of samples below it.
 6. **Assay quality.** Every assay gets its precision from repeated controls, the warnings of the laboratory, and the agreement with other assays of the same protein.
 7. **Sample quality.** Samples are compared by the spread, the median and the principal components of their values, and by internal controls. Unusual samples are listed with the reason.
-8. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings, the detectability and the quality of assays and samples.
+8. **Sample identity.** Samples that do not fit the reported sex or the other samples of the same person are listed, and samples with proteins of broken red blood cells.
+9. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings, the detectability and the quality of assays and samples.
 
 No value is removed or corrected. Errors stop the run after the check tables are written.
 

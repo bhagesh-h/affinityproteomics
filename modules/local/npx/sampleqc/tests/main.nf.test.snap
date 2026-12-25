@@ -13,7 +13,7 @@
                             "product": "explore384",
                             "quant_type": "NPX"
                         },
-                        "quality_sample_flags.tsv:md5,098aacef988412e21b8e57eba0f1d563"
+                        "quality_sample_flags.tsv:md5,36d8a84a8767ae9c39fed845042dde26"
                     ]
                 ],
                 "metrics": [
@@ -27,7 +27,7 @@
                             "product": "explore384",
                             "quant_type": "NPX"
                         },
-                        "quality_sample_metrics.tsv:md5,d6318cca47373623cdcaf6d88f2c291b"
+                        "quality_sample_metrics.tsv:md5,c3df340733649b6ff3e2ce11088912a6"
                     ]
                 ],
                 "multiqc": [
@@ -49,7 +49,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-25T20:15:28.38459232",
+        "timestamp": "2026-12-25T20:30:20.342581914",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

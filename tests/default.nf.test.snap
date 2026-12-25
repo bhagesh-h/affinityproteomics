@@ -17,6 +17,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_IDENTITY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
                 "NPX_INSPECT": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -71,6 +76,7 @@
                 "multiqc/multiqc_data/multiqc_npx_assay_quality_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_checks_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_detectability_plot.txt",
+                "multiqc/multiqc_data/multiqc_npx_identity_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_lod_source_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
@@ -81,6 +87,7 @@
                 "multiqc/multiqc_plots/pdf/npx_checks_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_detectability_plot-cnt.pdf",
                 "multiqc/multiqc_plots/pdf/npx_detectability_plot-pct.pdf",
+                "multiqc/multiqc_plots/pdf/npx_identity_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_lod_source_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
                 "multiqc/multiqc_plots/png",
@@ -88,6 +95,7 @@
                 "multiqc/multiqc_plots/png/npx_checks_table.png",
                 "multiqc/multiqc_plots/png/npx_detectability_plot-cnt.png",
                 "multiqc/multiqc_plots/png/npx_detectability_plot-pct.png",
+                "multiqc/multiqc_plots/png/npx_identity_table.png",
                 "multiqc/multiqc_plots/png/npx_lod_source_table.png",
                 "multiqc/multiqc_plots/png/npx_overview_table.png",
                 "multiqc/multiqc_plots/svg",
@@ -95,6 +103,7 @@
                 "multiqc/multiqc_plots/svg/npx_checks_table.svg",
                 "multiqc/multiqc_plots/svg/npx_detectability_plot-cnt.svg",
                 "multiqc/multiqc_plots/svg/npx_detectability_plot-pct.svg",
+                "multiqc/multiqc_plots/svg/npx_identity_table.svg",
                 "multiqc/multiqc_plots/svg/npx_lod_source_table.svg",
                 "multiqc/multiqc_plots/svg/npx_overview_table.svg",
                 "multiqc/multiqc_report.html",
@@ -103,6 +112,9 @@
                 "quality_control",
                 "quality_control/reveal_assay_flags.tsv",
                 "quality_control/reveal_assay_metrics.tsv",
+                "quality_control/reveal_identity.tsv",
+                "quality_control/reveal_identity_checks.tsv",
+                "quality_control/reveal_identity_flags.tsv",
                 "quality_control/reveal_sample_flags.tsv",
                 "quality_control/reveal_sample_metrics.tsv"
             ],
@@ -121,15 +133,19 @@
                 "multiqc_npx_assay_quality_table.txt:md5,642167a5e08d55f3b53889ddc19480af",
                 "multiqc_npx_checks_table.txt:md5,39252ccd78d5e874c63aace0ec144666",
                 "multiqc_npx_detectability_plot.txt:md5,26959771cd83b4d84791ac39d14e4fcb",
+                "multiqc_npx_identity_table.txt:md5,380c72bde6f197996de2b08f9d7558c3",
                 "multiqc_npx_lod_source_table.txt:md5,29724f72f5e98e0e8e69c2cb76643be6",
                 "multiqc_npx_overview_table.txt:md5,fe9f2bc00c6bef3b15b982094640f17f",
                 "reveal_assay_flags.tsv:md5,5548929d5445e3ff387100617d683055",
                 "reveal_assay_metrics.tsv:md5,2bf12707894051aec66e7560501e70f5",
+                "reveal_identity.tsv:md5,d0e690399a1faff8b702aa7ba1edb87e",
+                "reveal_identity_checks.tsv:md5,6262f648fd85d96a453eebc2bd5a2b42",
+                "reveal_identity_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
                 "reveal_sample_flags.tsv:md5,35fa5b76d8c087dfc183c1724c340063",
                 "reveal_sample_metrics.tsv:md5,a24ecbf2f9e9b9dcf38ad06b35314fa2"
             ]
         ],
-        "timestamp": "2026-12-25T20:15:44.349134994",
+        "timestamp": "2026-12-25T20:31:37.328237098",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -1,0 +1,212 @@
+{
+    "explore - swapped samples and wrong sex": {
+        "content": [
+            {
+                "checks": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_checks.tsv:md5,44fe58936bd7cb96aba9eaa23f660081"
+                    ]
+                ],
+                "flags": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_flags.tsv:md5,2f8a9eac1625937897547bcf1b816013"
+                    ]
+                ],
+                "identity": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity.tsv:md5,04dedb324b11662b59f9201da0614923"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_mqc.tsv:md5,505fe98ef3ed7e36135585669d1c8d45"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,8f12535ad727c834794eb6212cb604dc"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:31:21.995382715",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - without a sample table": {
+        "content": [
+            {
+                "checks": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_checks.tsv:md5,8178e73a2c7327704b8ef74ffc6f1684"
+                    ]
+                ],
+                "flags": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_flags.tsv:md5,6122cee2a59e58e1605920e1176eabb0"
+                    ]
+                ],
+                "identity": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity.tsv:md5,a2345be4ec73e9e772d44a4d6fcefdaf"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_mqc.tsv:md5,691ecbba187ece81986028eb0e7f012c"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,8f12535ad727c834794eb6212cb604dc"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:31:35.261705809",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "checks": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_checks.tsv:md5,a3377fc34224127bdaabfa133981a934"
+                    ]
+                ],
+                "flags": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_flags.tsv:md5,cc041cf91380158595cbdf41d27644aa"
+                    ]
+                ],
+                "identity": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity.tsv:md5,ebf164744ae5e9c7f4cf8681a6d0735a"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_identity_mqc.tsv:md5,b348b813a7fbc4e831840367bd64a477"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,140495502f40559cb67052ec43a2ae0a"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:31:41.680639297",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}
