@@ -196,7 +196,8 @@ New columns in `<dataset>.parquet`:
 
 - `quality_control/`
   - `<dataset>_assay_metrics.tsv`: detectability, precision and vendor warnings of each assay
-  - `<dataset>_assay_flags.tsv`: every finding about an assay
+  - `<dataset>_sample_metrics.tsv`: vendor status, detected assays and position among the other samples, for each sample and panel
+  - `<dataset>_assay_flags.tsv` and `<dataset>_sample_flags.tsv`: every finding
 
 </details>
 
@@ -217,23 +218,47 @@ Nothing is removed in this step. With `--check_only` it does not run.
 
 NPX is on a log2 scale, so the usual formula SD / mean would be wrong. The CV is 100 × √(exp((ln 2 × SD)²) − 1), where SD is the standard deviation of the NPX values. Values near the limit of detection are less precise, so always compare the CV of an assay with its detectability. Three controls per plate give a rough estimate only.
 
-Columns of `<dataset>_assay_flags.tsv`:
+`<dataset>_sample_metrics.tsv` has one row per sample and panel. Values of blocks that the laboratory rejected are left out of the comparisons. Their internal controls are still checked, because they can explain the rejection:
 
-| Column                                                  | Description                                                                                                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `level`                                                 | What the finding is about: `assay`, `assay_plate` (one assay on one plate), `sample` or `sample_block` (one block of a panel in one sample) |
-| `sample_id`, `feature_id`, `panel`, `block`, `plate_id` | Where it was found. Empty if it does not apply                                                                                              |
-| `rule`                                                  | Rule, see the next table                                                                                                                    |
-| `value`                                                 | Measured value or status                                                                                                                    |
-| `limit`                                                 | Limit of the rule                                                                                                                           |
+| Column                                                            | Description                                                                                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `sample_id`, `sample_uid`, `plate_id`, `panel`                    | The sample and where it was measured                                                                                                 |
+| `assays`, `blocks`                                                | Assays and blocks of the panel                                                                                                       |
+| `failed_blocks`, `warned_blocks`                                  | Blocks with the vendor status `FAIL` or `WARN`                                                                                       |
+| `percent_failed`                                                  | Percent of the assays that are in a failed block                                                                                     |
+| `assays_with_lod`, `assays_detected`, `percent_detected`          | Assays with a value and a limit of detection, and those above the limit                                                              |
+| `iqr`, `median`                                                   | Interquartile range (spread of the middle half) and median of the values                                                             |
+| `pc1`, `pc2`                                                      | First two principal components. Proteins are scaled, and only assays with up to 25% of samples below the limit of detection are used |
+| `pca_assays`                                                      | Number of assays in the principal component analysis                                                                                 |
+| `pc1_percent`, `pc2_percent`                                      | Percent of the variation that the component explains                                                                                 |
+| `iqr_distance`, `median_distance`, `pc1_distance`, `pc2_distance` | Distance from the mean of all samples in standard deviations. Empty with too few samples for the limit `--outlier_sd`                |
+| `largest_control_deviation`                                       | Largest distance of an incubation or amplification control from the plate median in NPX. Empty if the export has no such controls    |
+
+An unusual sample is not always a bad sample. Strong biological effects look the same as technical ones, so these rules only flag. The comparison uses all samples of a panel. If groups differ strongly, for example different sample types, put them in separate datasets.
+
+Columns of the tables with findings:
+
+| Column                                                  | Description                                                                                                                                                                         |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`                                                 | What the finding is about: `assay`, `assay_plate` (one assay on one plate), `sample`, `sample_panel` (one panel of a sample) or `sample_block` (one block of a panel in one sample) |
+| `sample_id`, `feature_id`, `panel`, `block`, `plate_id` | Where it was found. Empty if it does not apply                                                                                                                                      |
+| `rule`                                                  | Rule, see the next table                                                                                                                                                            |
+| `value`                                                 | Measured value or status. For unusual samples the distance in standard deviations                                                                                                   |
+| `limit`                                                 | Limit of the rule                                                                                                                                                                   |
 
 <!-- qc rules -->
 
-| Rule                   | About         | Meaning                                                                             | What to do                                                                                                 |
-| ---------------------- | ------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `assay_vendor_warning` | `assay_plate` | The laboratory software marked this assay with a warning on this plate.             | Read the results of this assay with care, and compare plates with and without the warning.                 |
-| `high_intra_cv`        | `assay`       | Repeated sample controls on one plate differ by more than --max_intra_cv.           | Small effects of this assay are not reliable. Check whether many samples are below the limit of detection. |
-| `high_inter_cv`        | `assay`       | Repeated sample controls on all plates together differ by more than --max_inter_cv. | Check whether the plates differ in this assay, and adjust for the plate in the models.                     |
+| Rule                    | About          | Meaning                                                                                                                                   | What to do                                                                                                                 |
+| ----------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `assay_vendor_warning`  | `assay_plate`  | The laboratory software marked this assay with a warning on this plate.                                                                   | Read the results of this assay with care, and compare plates with and without the warning.                                 |
+| `high_intra_cv`         | `assay`        | Repeated sample controls on one plate differ by more than --max_intra_cv.                                                                 | Small effects of this assay are not reliable. Check whether many samples are below the limit of detection.                 |
+| `high_inter_cv`         | `assay`        | Repeated sample controls on all plates together differ by more than --max_inter_cv.                                                       | Check whether the plates differ in this assay, and adjust for the plate in the models.                                     |
+| `sample_vendor_fail`    | `sample_block` | The laboratory software rejected this block of the sample.                                                                                | Do not use the values of this block for this sample. The other blocks of the sample are not affected.                      |
+| `sample_vendor_warning` | `sample_block` | The laboratory software marked this block of the sample with a warning.                                                                   | Keep the values, and check whether your main results stay the same without these samples.                                  |
+| `unusual_spread`        | `sample_panel` | The values of this sample are spread much more widely or narrowly than those of the other samples (interquartile range).                  | Ask the laboratory about dilution, volume and handling of this sample. Check whether it is a different material.           |
+| `unusual_median`        | `sample_panel` | The values of this sample are much higher or lower overall than those of the other samples (median).                                      | Ask the laboratory about dilution, volume and handling of this sample. A severe disease can have the same effect.          |
+| `pca_outlier`           | `sample_panel` | The protein profile of this sample is far from all other samples on the first two principal components.                                   | Look for a technical reason first. Without one, keep the sample and check whether your main results depend on it.          |
+| `control_deviates`      | `sample_block` | An internal control that was added to every sample in the same amount differs from the plate median by more than --max_control_deviation. | The measurement of this block may have gone wrong in this sample. Check whether the sample is unusual in other checks too. |
 
 <!-- end of qc rules -->
 

@@ -222,7 +222,7 @@ def quality_study():
         for sample, sample_type, plate in wells:
             noise = numbers.gauss(0, 0.1)
             if kind != "assay":
-                value = 0 if kind == "ext_ctrl" else noise + (0.8 if sample == "0616" and kind == "inc_ctrl" and block == "1" else 0)
+                value = 0 if kind == "ext_ctrl" else noise / 2 + (0.8 if sample == "0616" and kind == "inc_ctrl" and block == "1" else 0)
             elif sample_type != "SAMPLE":
                 value = level[oid] + noise
             else:

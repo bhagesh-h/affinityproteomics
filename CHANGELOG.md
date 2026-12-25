@@ -18,6 +18,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - MultiQC tables of the datasets and the findings
 - Limit of detection from negative controls, a fixed LOD file or the export (`--lod_method`), with the share of samples below it for each assay
 - Precision, vendor warnings and agreement between assays of the same protein for each assay (`--max_intra_cv`, `--max_inter_cv`)
+- Unusual samples by spread, median, principal components and internal controls, with the vendor status of each block (`--outlier_sd`, `--max_control_deviation`)
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)
 - Documentation of the inputs, the outputs and every check
 

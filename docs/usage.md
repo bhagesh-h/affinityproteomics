@@ -118,12 +118,16 @@ If no source is possible, the report says so, and it stays unknown which protein
 
 ## Quality control
 
-Every assay gets its detectability, the warnings of the laboratory and its coefficient of variation (CV) from the sample controls. There is no common limit for the CV, because it depends on the product and on how small the effects are that you look for. Set your own limits in percent to get a list of assays above them:
+Every assay gets its detectability, the warnings of the laboratory and its coefficient of variation (CV) from the sample controls. There is no common limit for the CV, because it depends on the product and on how small the effects are that you look for. Set your own limits in percent to get a list of assays above them.
 
-| Parameter        | Description                                                       |
-| ---------------- | ----------------------------------------------------------------- |
-| `--max_intra_cv` | Flag assays with a larger CV within plates. No limit by default   |
-| `--max_inter_cv` | Flag assays with a larger CV over all plates. No limit by default |
+Samples are compared by the spread, the median and the principal components of their values, and by the internal controls that the laboratory adds to every sample.
+
+| Parameter                 | Description                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--max_intra_cv`          | Flag assays with a larger CV within plates. No limit by default                                                                          |
+| `--max_inter_cv`          | Flag assays with a larger CV over all plates. No limit by default                                                                        |
+| `--outlier_sd`            | Flag samples that are further than this from the mean of all samples, in standard deviations. Default 3, which needs at least 11 samples |
+| `--max_control_deviation` | Flag samples whose internal controls differ from the plate median by more than this. Default 0.3 NPX                                     |
 
 ## Other options
 

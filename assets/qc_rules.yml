@@ -1,6 +1,7 @@
 # Every rule of the quality control: what a finding is about, its meaning and what to do next.
 # The quality control tables, the MultiQC report and docs/output.md use these texts.
-#   level  assay, assay_plate (one assay on one plate), sample, or sample_block (one block of a panel in one sample)
+#   level  assay, assay_plate (one assay on one plate), sample, sample_panel (one panel of a sample),
+#          or sample_block (one block of a panel in one sample)
 
 assay_vendor_warning:
   level: assay_plate
@@ -14,3 +15,27 @@ high_inter_cv:
   level: assay
   meaning: Repeated sample controls on all plates together differ by more than --max_inter_cv.
   what_to_do: Check whether the plates differ in this assay, and adjust for the plate in the models.
+sample_vendor_fail:
+  level: sample_block
+  meaning: The laboratory software rejected this block of the sample.
+  what_to_do: Do not use the values of this block for this sample. The other blocks of the sample are not affected.
+sample_vendor_warning:
+  level: sample_block
+  meaning: The laboratory software marked this block of the sample with a warning.
+  what_to_do: Keep the values, and check whether your main results stay the same without these samples.
+unusual_spread:
+  level: sample_panel
+  meaning: The values of this sample are spread much more widely or narrowly than those of the other samples (interquartile range).
+  what_to_do: Ask the laboratory about dilution, volume and handling of this sample. Check whether it is a different material.
+unusual_median:
+  level: sample_panel
+  meaning: The values of this sample are much higher or lower overall than those of the other samples (median).
+  what_to_do: Ask the laboratory about dilution, volume and handling of this sample. A severe disease can have the same effect.
+pca_outlier:
+  level: sample_panel
+  meaning: The protein profile of this sample is far from all other samples on the first two principal components.
+  what_to_do: Look for a technical reason first. Without one, keep the sample and check whether your main results depend on it.
+control_deviates:
+  level: sample_block
+  meaning: An internal control that was added to every sample in the same amount differs from the plate median by more than --max_control_deviation.
+  what_to_do: The measurement of this block may have gone wrong in this sample. Check whether the sample is unusual in other checks too.

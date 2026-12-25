@@ -1,0 +1,90 @@
+name: npx_sampleqc
+description: Compares the samples of a dataset by spread, median, principal components and internal controls, and lists the vendor status of each block
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+  - principal component analysis
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of one dataset with the columns lod and below_lod
+        pattern: "*.parquet"
+        ontologies: []
+    - detectability:
+        type: file
+        description: Share of samples below the LOD for each assay
+        pattern: "*_detectability.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+output:
+  metrics:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_sample_metrics.tsv:
+          type: file
+          description: One row per sample and panel with all measures
+          pattern: "*_sample_metrics.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  flags:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_sample_flags.tsv:
+          type: file
+          description: Findings about the samples, one row per finding with the rule, the value and the limit
+          pattern: "*_sample_flags.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_mqc.tsv:
+          type: file
+          description: Tables for MultiQC
+          pattern: "*_mqc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

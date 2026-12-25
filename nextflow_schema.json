@@ -124,6 +124,22 @@
                     "description": "Flag assays whose coefficient of variation over all plates is above this percentage.",
                     "help_text": "Calculated from sample controls on at least two plates. Without a value the coefficient is only reported.",
                     "fa_icon": "fas fa-percent"
+                },
+                "outlier_sd": {
+                    "type": "number",
+                    "default": 3,
+                    "exclusiveMinimum": 0,
+                    "description": "Flag samples that are more than this number of standard deviations from the mean of all samples.",
+                    "help_text": "Used for the spread, the median and the first two principal components of each panel. The limit 3 needs at least 11 samples, because with fewer samples no distance can be that large.",
+                    "fa_icon": "fas fa-arrows-alt-h"
+                },
+                "max_control_deviation": {
+                    "type": "number",
+                    "default": 0.3,
+                    "exclusiveMinimum": 0,
+                    "description": "Flag samples whose internal controls differ from the plate median by more than this NPX value.",
+                    "help_text": "Used for the incubation and amplification controls. They are only in the exports of some products, such as Explore HT and Reveal.",
+                    "fa_icon": "fas fa-vial"
                 }
             }
         },

@@ -1,0 +1,80 @@
+nextflow_process {
+
+    name "Test Process NPX_SAMPLEQC"
+    script "../main.nf"
+    process "NPX_SAMPLEQC"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/sampleqc"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+    tag "npx/lod"
+
+    setup {
+        run("NPX_INSPECT") {
+            script "../../inspect/main.nf"
+            process {
+                """
+                input[0] = [
+                    [id: 'quality', product: 'explore384', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/quality.csv.gz", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        run("NPX_HARMONISE") {
+            script "../../harmonise/main.nf"
+            process {
+                """
+                input[0] = channel.of([
+                    [id: 'quality', product: 'explore384', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/quality.csv.gz", checkIfExists: true)
+                ]).join(NPX_INSPECT.out.json)
+                input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_LOD") {
+            script "../../lod/main.nf"
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.map { meta, npx -> [meta, npx, [], []] }
+                input[1] = 'auto'
+                """
+            }
+        }
+    }
+
+    test("explore - samples with planted problems") {
+        when {
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.join(NPX_LOD.out.detectability)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.join(NPX_LOD.out.detectability)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

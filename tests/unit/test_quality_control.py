@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_npx_reader import CASES, REPO, script  # noqa: E402
 
 RULES = yaml.safe_load((REPO / "assets" / "qc_rules.yml").read_text())
-SCRIPTS = ["npx_assay_qc.py"]
+SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py"]
 
 
 class Study(unittest.TestCase):
@@ -97,6 +97,45 @@ class AssayQuality(Study):
         self.assertTrue(metrics.loc[metrics["other_assays_of_protein"] == 0, "correlation_with_them"].isna().all())
 
 
+class SampleQuality(Study):
+    def samples(self, npx="lod.parquet", *extra):
+        self.step("npx_sample_qc.py", "--npx", npx, "--detectability", "lod_detectability.tsv", "--dataset", "quality", "--prefix", "s", *extra)
+        return self.table("s_sample_metrics.tsv").set_index("sample_id"), self.table("s_sample_flags.tsv")
+
+    def test_planted_problems_and_nothing_else(self):
+        metrics, flags = self.samples()
+        found = {(row.sample_id, row.rule, row.block) for row in flags.itertuples()}
+        self.assertEqual({(sample, rule) for sample, rule, _ in found}, {("0607", "sample_vendor_fail"), ("0611", "unusual_spread"), ("0611", "pca_outlier"), ("0616", "control_deviates")})
+        self.assertEqual({block for sample, _, block in found if sample in ("0607", "0616")}, {"1", "2"})
+        self.assertEqual(metrics.loc["0607", ["blocks", "failed_blocks", "percent_failed"]].tolist(), [2, 1, 50])
+        self.assertEqual(len(metrics), 40)
+
+    def test_detected_assays(self):
+        metrics, _ = self.samples()
+        samples = self.data[(self.data["sample_type"] == "SAMPLE") & (self.data["assay_type"] == "assay") & (self.data["sample_id"] == "0601")]
+        self.assertEqual(metrics.loc["0601", "assays_detected"], int((samples["value"] >= samples["lod"]).sum()))
+
+    def test_too_few_samples_for_the_limit(self):
+        few = self.data[(self.data["sample_type"] != "SAMPLE") | self.data["sample_id"].between("0607", "0616")]
+        few.to_parquet(self.work / "few.parquet")
+        metrics, flags = self.samples("few.parquet")
+        self.assertEqual(len(metrics), 10)
+        self.assertTrue(metrics[["iqr_distance", "median_distance", "pc1_distance"]].isna().all(axis=None))
+        self.assertFalse(set(flags["rule"]) & {"unusual_spread", "unusual_median", "pca_outlier"})
+        metrics, _ = self.samples("few.parquet", "--outlier_sd", 2)
+        self.assertTrue(metrics["iqr_distance"].notna().all())
+
+    def test_rejected_values_do_not_count(self):
+        def change(data):
+            block = (data["sample_id"] == "0601") & (data["block"] == "1") & (data["assay_type"] == "assay")
+            data.loc[block, "sample_qc"] = "FAIL"
+            data.loc[block, "value"] = 50
+
+        metrics, flags = self.samples(self.with_values(change))
+        self.assertLess(metrics.loc["0601", "median"], 10)
+        self.assertEqual(set(flags.loc[flags["sample_id"] == "0601", "rule"]), {"sample_vendor_fail"})
+
+
 class QcRules(unittest.TestCase):
     def test_every_rule_is_explained_used_and_documented(self):
         code = "".join((REPO / "bin" / name).read_text() for name in SCRIPTS)
@@ -105,7 +144,7 @@ class QcRules(unittest.TestCase):
             with self.subTest(rule):
                 self.assertIn(f'"{rule}"', code)
                 self.assertEqual(set(text), {"level", "meaning", "what_to_do"})
-                self.assertIn(text["level"], ("assay", "assay_plate", "sample", "sample_block"))
+                self.assertIn(text["level"], ("assay", "assay_plate", "sample", "sample_panel", "sample_block"))
                 self.assertRegex(page, rf"\| `{rule}` +\| `{text['level']}` +\| {re.escape(text['meaning'])} +\| {re.escape(text['what_to_do'])} +\|")
         self.assertLessEqual(set(re.findall(r'"rule": "(\w+)"', code)), set(RULES))
 

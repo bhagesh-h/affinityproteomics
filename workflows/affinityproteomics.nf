@@ -54,7 +54,7 @@ workflow AFFINITYPROTEOMICS {
         ch_multiqc_files = ch_multiqc_files.mix(LOD.out.multiqc.map { _meta, tables -> tables })
 
         //
-        // SUBWORKFLOW: Quality of the assays
+        // SUBWORKFLOW: Quality of the assays and the samples
         //
         QUALITY_CONTROL(LOD.out.npx, LOD.out.detectability)
         ch_multiqc_files = ch_multiqc_files.mix(QUALITY_CONTROL.out.multiqc.map { _meta, tables -> tables })

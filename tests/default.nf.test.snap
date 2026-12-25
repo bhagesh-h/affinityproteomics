@@ -27,6 +27,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_SAMPLEQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
                 "OLINKANALYZE_CHECKNPX": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
@@ -97,7 +102,9 @@
                 "pipeline_info/affinityproteomics_software_mqc_versions.yml",
                 "quality_control",
                 "quality_control/reveal_assay_flags.tsv",
-                "quality_control/reveal_assay_metrics.tsv"
+                "quality_control/reveal_assay_metrics.tsv",
+                "quality_control/reveal_sample_flags.tsv",
+                "quality_control/reveal_sample_metrics.tsv"
             ],
             [
                 "reveal_1_inspect.json:md5,928e5873faca62720633068c3e96c9f1",
@@ -117,10 +124,12 @@
                 "multiqc_npx_lod_source_table.txt:md5,29724f72f5e98e0e8e69c2cb76643be6",
                 "multiqc_npx_overview_table.txt:md5,fe9f2bc00c6bef3b15b982094640f17f",
                 "reveal_assay_flags.tsv:md5,5548929d5445e3ff387100617d683055",
-                "reveal_assay_metrics.tsv:md5,2bf12707894051aec66e7560501e70f5"
+                "reveal_assay_metrics.tsv:md5,2bf12707894051aec66e7560501e70f5",
+                "reveal_sample_flags.tsv:md5,35fa5b76d8c087dfc183c1724c340063",
+                "reveal_sample_metrics.tsv:md5,a24ecbf2f9e9b9dcf38ad06b35314fa2"
             ]
         ],
-        "timestamp": "2026-12-25T20:12:40.890720333",
+        "timestamp": "2026-12-25T20:15:44.349134994",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

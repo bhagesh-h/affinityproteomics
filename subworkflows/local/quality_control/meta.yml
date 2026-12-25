@@ -1,5 +1,5 @@
 name: quality_control
-description: Measures the quality of the assays and lists every finding without removing anything
+description: Measures the quality of the assays and the samples and lists every finding without removing anything
 keywords:
   - proteomics
   - olink
@@ -7,6 +7,7 @@ keywords:
   - quality control
 components:
   - npx/assayqc
+  - npx/sampleqc
 input:
   - ch_npx:
       type: file
@@ -24,10 +25,15 @@ output:
       description: |
         One row per assay with all measures
         Structure: [ val(meta), path(tsv) ]
+  - sample_metrics:
+      type: file
+      description: |
+        One row per sample and panel with all measures
+        Structure: [ val(meta), path(tsv) ]
   - flags:
       type: file
       description: |
-        One row per finding
+        One row per finding, one table per check
         Structure: [ val(meta), path(tsv) ]
   - multiqc:
       type: file

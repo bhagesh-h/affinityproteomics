@@ -27,6 +27,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_SAMPLEQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
                 "OLINKANALYZE_CHECKNPX": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
@@ -88,6 +93,7 @@
                 "multiqc/multiqc_data/multiqc_npx_detectability_plot.txt",
                 "multiqc/multiqc_data/multiqc_npx_lod_source_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_sample_quality_table.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
                 "multiqc/multiqc_plots",
@@ -98,6 +104,7 @@
                 "multiqc/multiqc_plots/pdf/npx_detectability_plot-pct.pdf",
                 "multiqc/multiqc_plots/pdf/npx_lod_source_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_sample_quality_table.pdf",
                 "multiqc/multiqc_plots/png",
                 "multiqc/multiqc_plots/png/npx_assay_quality_table.png",
                 "multiqc/multiqc_plots/png/npx_checks_table.png",
@@ -105,6 +112,7 @@
                 "multiqc/multiqc_plots/png/npx_detectability_plot-pct.png",
                 "multiqc/multiqc_plots/png/npx_lod_source_table.png",
                 "multiqc/multiqc_plots/png/npx_overview_table.png",
+                "multiqc/multiqc_plots/png/npx_sample_quality_table.png",
                 "multiqc/multiqc_plots/svg",
                 "multiqc/multiqc_plots/svg/npx_assay_quality_table.svg",
                 "multiqc/multiqc_plots/svg/npx_checks_table.svg",
@@ -112,16 +120,23 @@
                 "multiqc/multiqc_plots/svg/npx_detectability_plot-pct.svg",
                 "multiqc/multiqc_plots/svg/npx_lod_source_table.svg",
                 "multiqc/multiqc_plots/svg/npx_overview_table.svg",
+                "multiqc/multiqc_plots/svg/npx_sample_quality_table.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/affinityproteomics_software_mqc_versions.yml",
                 "quality_control",
                 "quality_control/controls_assay_flags.tsv",
                 "quality_control/controls_assay_metrics.tsv",
+                "quality_control/controls_sample_flags.tsv",
+                "quality_control/controls_sample_metrics.tsv",
                 "quality_control/exported_assay_flags.tsv",
                 "quality_control/exported_assay_metrics.tsv",
+                "quality_control/exported_sample_flags.tsv",
+                "quality_control/exported_sample_metrics.tsv",
                 "quality_control/fixed_assay_flags.tsv",
-                "quality_control/fixed_assay_metrics.tsv"
+                "quality_control/fixed_assay_metrics.tsv",
+                "quality_control/fixed_sample_flags.tsv",
+                "quality_control/fixed_sample_metrics.tsv"
             ],
             [
                 "controls_check.tsv:md5,ebca2cb71a0d8dc5dd0eb48360a6362f",
@@ -160,15 +175,22 @@
                 "multiqc_npx_detectability_plot.txt:md5,cbbd4dae88901d81b36f04ef4a30e2eb",
                 "multiqc_npx_lod_source_table.txt:md5,6d090950eaea9a8a4189a37a54502f81",
                 "multiqc_npx_overview_table.txt:md5,99d8f9635d4a61f5d4ced645940e7a36",
+                "multiqc_npx_sample_quality_table.txt:md5,7a793de25d93f84b477a4cdc18f7fa9a",
                 "controls_assay_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
                 "controls_assay_metrics.tsv:md5,9331fca9c82296a6e885d6dcd06ced4c",
+                "controls_sample_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
+                "controls_sample_metrics.tsv:md5,1298b6965539da5482d8fd0373c1b4b8",
                 "exported_assay_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
                 "exported_assay_metrics.tsv:md5,f1712a533b968a8692506a8c63a2a3da",
+                "exported_sample_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
+                "exported_sample_metrics.tsv:md5,0d29699541609c3b533511edd8727efd",
                 "fixed_assay_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
-                "fixed_assay_metrics.tsv:md5,bab5f8bd74ec380e326b8a0cc490f8db"
+                "fixed_assay_metrics.tsv:md5,bab5f8bd74ec380e326b8a0cc490f8db",
+                "fixed_sample_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
+                "fixed_sample_metrics.tsv:md5,917b429c1936405b00f42f1e05f8fec5"
             ]
         ],
-        "timestamp": "2026-12-25T20:12:41.640953682",
+        "timestamp": "2026-12-25T20:16:02.684869799",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
