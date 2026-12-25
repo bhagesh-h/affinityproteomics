@@ -1,0 +1,63 @@
+nextflow_process {
+
+    name "Test Process NPX_ENRICHMENT"
+    script "../main.nf"
+    process "NPX_ENRICHMENT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/association"
+    tag "npx/enrichment"
+
+    setup {
+        run("NPX_ASSOCIATION") {
+            script "../../association/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+    }
+
+    test("study - gene sets with known effects") {
+        when {
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/sets.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.gene_sets[0][2]).readLines().collect { line -> line.split('\t', -1) }
+            def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            assert process.success
+            assert snapshot(
+                rows.collect { row -> [row.set, row.direction, row.significant, row.measured, row.group, row.representative, row.rests_on_one_protein] },
+                path(process.out.notes[0][2]).readLines(),
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/sets.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

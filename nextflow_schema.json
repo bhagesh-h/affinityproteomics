@@ -313,6 +313,73 @@
                 }
             }
         },
+        "enrichment_options": {
+            "title": "Enrichment",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Test gene sets with the results of the models.",
+            "properties": {
+                "skip_enrichment": {
+                    "type": "boolean",
+                    "description": "Do not test gene sets.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "gene_sets": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.gmt$",
+                    "mimetype": "text/plain",
+                    "description": "GMT file with your own gene sets, used instead of a download.",
+                    "help_text": "The members can be gene names or UniProt IDs. With this file the pipeline needs no network.",
+                    "fa_icon": "fas fa-file"
+                },
+                "gene_set_collections": {
+                    "type": "string",
+                    "default": "hallmark,reactome",
+                    "pattern": "^(hallmark|reactome)(,(hallmark|reactome))*$",
+                    "description": "Collections to download, separated by commas: hallmark, reactome.",
+                    "fa_icon": "fas fa-download"
+                },
+                "enrichment_min_set": {
+                    "type": "integer",
+                    "default": 5,
+                    "minimum": 2,
+                    "description": "Smallest number of measured members of a gene set.",
+                    "fa_icon": "fas fa-compress"
+                },
+                "enrichment_max_set": {
+                    "type": "integer",
+                    "default": 500,
+                    "minimum": 10,
+                    "description": "Largest number of members of a gene set.",
+                    "fa_icon": "fas fa-expand"
+                },
+                "enrichment_min_coverage": {
+                    "type": "number",
+                    "default": 0.1,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Smallest share of the members that must be measured.",
+                    "fa_icon": "fas fa-percentage"
+                },
+                "enrichment_min_proteins": {
+                    "type": "integer",
+                    "default": 200,
+                    "minimum": 20,
+                    "description": "Smallest number of tested proteins. Smaller panels are too narrow for gene sets.",
+                    "fa_icon": "fas fa-ruler"
+                },
+                "set_overlap": {
+                    "type": "number",
+                    "default": 0.5,
+                    "exclusiveMinimum": 0,
+                    "maximum": 1,
+                    "description": "Gene sets that share at least this part of their measured proteins are shown as one group.",
+                    "fa_icon": "fas fa-object-group"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -482,6 +549,9 @@
         },
         {
             "$ref": "#/$defs/association_options"
+        },
+        {
+            "$ref": "#/$defs/enrichment_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

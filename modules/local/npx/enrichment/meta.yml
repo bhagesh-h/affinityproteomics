@@ -1,0 +1,83 @@
+name: npx_enrichment
+description: Tests gene sets with the results of a model, with the tested proteins as background, and groups similar sets
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - gene sets
+  - enrichment
+tools:
+  - limma:
+      description: Linear models and gene set tests
+      homepage: https://bioconductor.org/packages/limma/
+      licence: ["GPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - model:
+        type: map
+        description: Model of the user as a map
+    - results:
+        type: file
+        description: One row for each protein and comparison
+        pattern: "*_results.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - gene_sets:
+      type: file
+      description: Gene sets in the GMT format
+      pattern: "*.gmt"
+      ontologies: []
+output:
+  gene_sets:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_gene_sets.tsv:
+          type: file
+          description: One row for each tested gene set and comparison
+          pattern: "*_gene_sets.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  notes:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_gene_set_notes.tsv:
+          type: file
+          description: How many gene sets were tested, and why others were not
+          pattern: "*_gene_set_notes.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

@@ -1,0 +1,60 @@
+name: npx_genesets
+description: Downloads gene set collections with a fixed version, or checks the file of the user
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - gene sets
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - sources:
+      type: file
+      description: Address, version, licence and checksum of each collection
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+  - gene_sets:
+      type: file
+      description: GMT files of the user, or []
+      pattern: "*.gmt"
+      ontologies: []
+  - collections:
+      type: string
+      description: Names of the collections, separated by commas
+output:
+  gmt:
+    - "*.gmt":
+        type: file
+        description: Gene sets in the GMT format
+        pattern: "*.gmt"
+        ontologies: []
+  table:
+    - "gene_sets.tsv":
+        type: file
+        description: Version, licence and checksum of each collection
+        pattern: "gene_sets.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

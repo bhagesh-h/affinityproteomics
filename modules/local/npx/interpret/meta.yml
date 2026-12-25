@@ -1,0 +1,140 @@
+name: npx_interpret
+description: Grades the significant proteins by fixed rules and explains the results in sentences
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - interpretation
+  - evidence
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - model:
+        type: map
+        description: Model of the user as a map
+    - results:
+        type: file
+        description: One row for each protein and comparison
+        pattern: "*_results.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - model_json:
+        type: file
+        description: What was calculated
+        pattern: "*_model.json"
+        ontologies:
+          - edam: http://edamontology.org/format_3464
+    - design:
+        type: file
+        description: Checks of the study design
+        pattern: "*_design.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - context:
+        type: file
+        description: Numbers for each comparison
+        pattern: "*_context.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - robustness:
+        type: file
+        description: Repeated calculations for the significant proteins
+        pattern: "*_robustness.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - gene_sets:
+        type: file
+        description: Tested gene sets, or []
+        pattern: "*_gene_sets.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - assay_qc:
+      type: file
+      description: Results of the quality control for each assay, or []
+      pattern: "*_assay_qc.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - bridge_quality:
+      type: file
+      description: Quality of the bridging for each assay, or []
+      pattern: "*_bridge_quality.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - rules:
+      type: file
+      description: Limits of the grades
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+output:
+  graded:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_graded.tsv:
+          type: file
+          description: Results with grade, reasons and sentence
+          pattern: "*_graded.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_summary.json:
+          type: file
+          description: Answer to the question of the model
+          pattern: "*_summary.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  markdown:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_summary.md:
+          type: file
+          description: Answer to the question of the model as text
+          pattern: "*_summary.md"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

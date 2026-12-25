@@ -1,0 +1,42 @@
+{
+    "gmt - stub": {
+        "content": [
+            {
+                "gmt": [
+                    "stub.gmt:md5,dd96aee4768d49c4be34c59bfeda03fc"
+                ],
+                "table": [
+                    "gene_sets.tsv:md5,70abbe62146ce9d168a28cf2a34f9abf"
+                ],
+                "versions": [
+                    "versions.yml:md5,7d9378f6ae3d512aaff8fadfd9c78c82"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:50:07.048023072",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "gmt - file of the user": {
+        "content": [
+            {
+                "gmt": [
+                    "sets.gmt:md5,717d330bceab25d8cbaeda0ebca5347d"
+                ],
+                "table": [
+                    "gene_sets.tsv:md5,0333da9337fb27f7025ee74be9602d7f"
+                ],
+                "versions": [
+                    "versions.yml:md5,71d96c6be2200706de865e5436842db0"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:49:59.026843896",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

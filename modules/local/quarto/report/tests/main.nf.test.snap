@@ -1,0 +1,31 @@
+{
+    "study - stub": {
+        "content": [
+            {
+                "html": [
+                    "study_report.html:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "versions": [
+                    "versions.yml:md5,96e99a22cef7a94953744b7b0bc886f9"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:50:26.433965737",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - report": {
+        "content": [
+            [
+                "versions.yml:md5,15f006f1f7689b4f62a367ca3634f45c"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:50:21.293651503",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

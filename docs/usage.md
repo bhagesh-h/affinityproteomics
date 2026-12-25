@@ -188,6 +188,21 @@ The pipeline always compares the plates of a dataset. With `--models` it also te
 
 It works within one dataset only. It does not make several datasets comparable, and it is not possible for concentrations (`QUANT`).
 
+## Gene sets
+
+If models are given, gene sets are tested with their results. By default Hallmark (MSigDB) and Reactome are downloaded in a fixed version. This is the only step that needs the network.
+
+| Parameter                   | What it does                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `--gene_set_collections`    | `hallmark,reactome` (default), or one of them                                            |
+| `--gene_sets`               | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then             |
+| `--enrichment_min_set`      | Smallest number of measured members. Default 5                                           |
+| `--enrichment_max_set`      | Largest number of members. Default 500                                                   |
+| `--enrichment_min_coverage` | Smallest share of measured members. Default 0.1                                          |
+| `--enrichment_min_proteins` | Smallest number of tested proteins. Default 200                                          |
+| `--set_overlap`             | Sets that share this part of their measured proteins are shown as one group. Default 0.5 |
+| `--skip_enrichment`         | No gene sets                                                                             |
+
 ## Several datasets
 
 Datasets are only merged if some samples were measured in both, see [the output documentation](output.md#bridging). Give these samples the same `subject_id` and `timepoint` in the sample table. If a person has several samples and only some of them are the same material, mark the right ones with `is_bridge`.

@@ -26,6 +26,9 @@
 - [variancePartition and dream](https://doi.org/10.1093/bioinformatics/btaa687)
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
 - [metafor](https://doi.org/10.18637/jss.v036.i03)
+- [CAMERA gene set test](https://doi.org/10.1093/nar/gks461)
+- [MSigDB Hallmark](https://doi.org/10.1016/j.cels.2015.12.004)
+- [Reactome](https://doi.org/10.1093/nar/gkad1025)
 - [ashr](https://doi.org/10.1093/biostatistics/kxw041)
 - [Olink Explore and intensity normalisation](https://doi.org/10.1016/j.mcpro.2021.100168)
 

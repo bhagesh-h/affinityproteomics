@@ -11,16 +11,21 @@ nextflow_pipeline {
                 input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
                 samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
                 models            = "$projectDir/tests/data/cases/models_bridge.yml"
+                gene_sets         = "$projectDir/tests/data/cases/sets.gmt"
                 min_plate_samples = 15
                 outdir            = "$outputDir"
             }
         }
         then {
             assert workflow.success
+            assert path("$outputDir/report/study_report.html").text.contains("Do protein levels differ between women and men?")
             assert snapshot(
                 removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
                 getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),
-                getAllFilesFromDir("$outputDir/association", relative: false, includeDir: false).findAll { f -> f.name.endsWith('_design.tsv') }.collect { f -> f.text }
+                getAllFilesFromDir("$outputDir/association", relative: false, includeDir: false).findAll { f -> f.name.endsWith('_design.tsv') }.collect { f -> f.text },
+                getAllFilesFromDir("$outputDir/enrichment", relative: true, includeDir: true),
+                getAllFilesFromDir("$outputDir/interpretation", relative: true, includeDir: true),
+                path("$outputDir/interpretation/bridged_sex_all_summary.md").readLines().take(8)
             ).match()
         }
     }
