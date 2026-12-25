@@ -7,6 +7,7 @@ Runs the scripts as the pipeline does. Needs only the image of the NPX modules:
 
 import json
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -24,8 +25,22 @@ CASES = REPO / "tests" / "data" / "cases"
 RULES = yaml.safe_load((REPO / "assets" / "check_rules.yml").read_text())
 
 
-def script(name, *args, cwd):
-    return subprocess.run([sys.executable, REPO / "bin" / name, *map(str, args)], cwd=cwd, capture_output=True, text=True, check=False)
+def script(name, *args, cwd, limit=120):
+    """Runs a script of the pipeline. A script that does not end is stopped, and the error says where it was."""
+    command = [sys.executable, "-X", "faulthandler", REPO / "bin" / name, *map(str, args)]
+    with subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+        try:
+            out, err = process.communicate(timeout=limit)
+        except subprocess.TimeoutExpired:
+            # With this signal Python prints the stack of every thread
+            process.send_signal(signal.SIGABRT)
+            try:
+                _, err = process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                _, err = process.communicate()
+            raise AssertionError(f"{name} did not end within {limit} seconds:\n{err}") from None
+    return subprocess.CompletedProcess(command, process.returncode, out, err)
 
 
 class Reader(unittest.TestCase):
