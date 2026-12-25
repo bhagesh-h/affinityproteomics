@@ -3,14 +3,26 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v0.1.0dev - [unreleased<!-- TODO nf-core: replace with date on release -->]
+## v0.1.0dev - [unreleased]
 
 Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](https://nf-co.re/) template.
 
 ### `Added`
 
-### `Fixed`
+- Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
+- One common format for all exports, saved as Parquet, with a log of every change
+- Checks of the values, the sample IDs and the sample table, with severity, meaning and advice for each finding
+- `check_npx()` of OlinkAnalyze as a second opinion
+- Checks of the samplesheet, the sample table and the models before the first task
+- `--check_only` to list all findings without stopping
+- MultiQC tables of the datasets and the findings
+- Developer toolbox that runs all tools in Docker (`dev/nfdev`)
+- Documentation of the inputs, the outputs and every check
 
 ### `Dependencies`
 
-### `Deprecated`
+| Tool         | Version |
+| ------------ | ------- |
+| OlinkAnalyze | 5.1.0   |
+| pandas       | 3.0.3   |
+| pyarrow      | 23.0.1  |

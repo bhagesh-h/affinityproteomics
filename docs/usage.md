@@ -4,51 +4,116 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
+
+**Run the checks first:** `--check_only` lists every finding and does not stop at errors.
+
+## Export the files
+
+Ask the laboratory for an export with these properties:
+
+- **Long format**, one row per sample and assay. The Parquet file of NPX Map or the CSV file of the older software are both fine.
+- **NPX values.** Ct values cannot be used. For Target 48 and Flex, absolute concentrations are possible with `quant_type` set to `QUANT`.
+- **With controls.** Negative controls, plate controls and sample controls are needed for the limit of detection and the precision of the assays.
+- **With counts** (column `Count`), if the product is Explore HT, Reveal or Explore 3072. They are needed later to combine products.
+- **Unchanged.** Do not open and save the file in a spreadsheet program. This removes leading zeros from sample IDs and can change decimal signs.
+
+Wide exports (one column per assay) of Target 48, Target 96, Flex and Focus also work.
+
+Supported files are `.csv`, `.txt`, `.tsv`, `.parquet` and `.xlsx`, also inside `.zip` or `.gz`. The separator and the decimal sign are recognised automatically.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+One row per NPX file:
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+dataset,npx_file,product,matrix
+cohort_a,cohort_a_npx.parquet,explore_ht,plasma_edta
+cohort_b,cohort_b_inflammation.csv,explore3072,serum
+cohort_b,cohort_b_oncology.csv,explore3072,serum
 ```
 
-### Full samplesheet
+| Column       | Required | Description                                                                                                   |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `dataset`    | yes      | Name of the project. Files with the same name are joined. Letters, digits and `_`                             |
+| `npx_file`   | yes      | Path to the export, without spaces. A relative path starts at the folder of the samplesheet                   |
+| `product`    | yes      | `target48`, `target96`, `flex`, `focus`, `explore384`, `explore1536`, `explore3072`, `explore_ht` or `reveal` |
+| `matrix`     | yes      | Sample material: `plasma_edta`, `plasma_citrate`, `plasma_heparin`, `serum`, `csf` or `other`                 |
+| `quant_type` | no       | `NPX` (default) or `QUANT` for absolute concentrations                                                        |
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+All files of one dataset need the same product, material and kind of values. Serum and plasma values must not be mixed, so give them different dataset names.
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+
+## Sample table
+
+One row per sample of a dataset, as CSV or TSV:
+
+```bash
+--samples '[path to sample table]'
+```
+
+```csv title="samples.csv"
+dataset,sample_id,subject_id,timepoint,reported_sex,group,age
+cohort_a,0012,P01,V1,female,case,45
+cohort_a,0045,P01,V2,female,case,45
+cohort_a,0078,P02,V1,male,control,64
+```
+
+| Column                      | Required | Description                                                                                     |
+| --------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `dataset`                   | yes      | As in the samplesheet                                                                           |
+| `sample_id`                 | yes      | Written exactly as in the NPX file                                                              |
+| `subject_id`                | yes      | The person. Several samples of one person share it. Without repeated samples, use the sample ID |
+| `timepoint`                 | no       | Visit or time point                                                                             |
+| `replicate_group`           | no       | The same value for repeated measurements of one sample                                          |
+| `is_bridge`                 | no       | `true` for samples measured in several datasets to connect them                                 |
+| `reported_sex`              | no       | `female` or `male`                                                                              |
+| `collection_date`           | no       | Date of collection                                                                              |
+| `tube_type`                 | no       | Collection tube                                                                                 |
+| `time_to_centrifugation`    | no       | Hours                                                                                           |
+| `time_to_freezer`           | no       | Hours                                                                                           |
+| `storage_time`              | no       | Years                                                                                           |
+| `freeze_thaw`               | no       | Number of freeze and thaw cycles                                                                |
+| `exclude`, `exclude_reason` | no       | `true` leaves a sample out of the models. A reason is then required                             |
+| any other column            | no       | Phenotypes and covariates                                                                       |
+
+IDs are compared as text. If they agree only after leading zeros and spaces at the ends are removed, the run stops and shows the pairs. Correct the table, or accept the pairs with `--id_match relaxed`.
+
+The log and the error messages never show phenotype values.
+
+## Models
+
+`--models` takes a YAML file with the questions you want to ask. In this version the models are checked and not fitted, so that mistakes in the design are found early:
+
+```yaml title="models.yml"
+- name: case_control
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+  random: [subject_id]
+```
+
+The run stops when a model uses a column that does not exist, when a level is missing, when too few samples are left (`min_n`, 20 by default), or when several samples of one person would be treated as independent.
+
+## Other options
+
+| Parameter            | Description                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export |
+| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                   |
+| `--check_only`       | Lists all findings and does not stop at errors                                                      |
+
+All parameters are listed with `nextflow run bhagesh-h/affinityproteomics --help`.
 
 ## Running the pipeline
 
@@ -122,10 +187,10 @@ To further assist in reproducibility, you can use share and reuse [parameter fil
 
 Use this parameter to choose a configuration profile. Profiles can give configuration presets for different compute environments.
 
-Several generic profiles are bundled with the pipeline which instruct the pipeline to use software packaged using different methods (Docker, Singularity, Podman, Shifter, Charliecloud, Apptainer, Conda) - see below.
+Several generic profiles are bundled with the pipeline which instruct the pipeline to use software packaged using different methods (Docker, Singularity, Podman, Shifter, Charliecloud, Apptainer) - see below.
 
 > [!IMPORTANT]
-> We highly recommend the use of Docker or Singularity containers for full pipeline reproducibility, however when this is not possible, Conda is also supported.
+> The pipeline is tested with Docker. It cannot run with Conda, because conda-forge has no OlinkAnalyze 5.0.0 or later. The image with OlinkAnalyze has to be built once, see the [README](../README.md#quick-start).
 
 The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
 
@@ -151,8 +216,6 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
   - A generic configuration profile to be used with [Apptainer](https://apptainer.org/)
 - `wave`
   - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above (requires Nextflow `24.03.0-edge` or later).
-- `conda`
-  - A generic configuration profile to be used with [Conda](https://conda.io/docs/). Please only use Conda as a last resort i.e. when it's not possible to run the pipeline with Docker, Singularity, Podman, Shifter, Charliecloud, or Apptainer.
 
 ### `-resume`
 
