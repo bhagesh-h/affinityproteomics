@@ -1,0 +1,142 @@
+{
+    "explore - plates compared, nothing changed": {
+        "content": [
+            {
+                "balance": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_plate_balance.tsv:md5,b447951f373cfaf1e472d31c455766cf"
+                    ]
+                ],
+                "effects": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_plate_effects.tsv:md5,b8e740418c84e28d31abb0930ce35591"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_plates_mqc.tsv:md5,437a823179b48191d1d8e7036f2b21dc"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality.parquet:md5,dc317fab0ebfe30b486cf89ca07cd2ed"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,8be9d253d41798d27880570a24a17c0c"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T21:53:25.176209547",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "balance": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_plate_balance.tsv:md5,ac51d36654d8c7e93d97cbd56a98bac9"
+                    ]
+                ],
+                "effects": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_plate_effects.tsv:md5,bd3803f450bd5c8ebec785ed6b4e05c0"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_plates_mqc.tsv:md5,b98106c56aa6354de8f53684f6fac88a"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,780aaa692a8aee75c123e0cf2cb6d7d7"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T21:46:05.172737926",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

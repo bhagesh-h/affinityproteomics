@@ -154,6 +154,20 @@ The table `<dataset>_attrition.tsv` shows how many samples, assays and values ea
 
 The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person, and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
 
+## Differences between plates
+
+The pipeline always compares the plates of a dataset. With `--models` it also tests whether the traits of your models are spread over the plates, see [Plates](output.md#plates).
+
+| Parameter                        | Description                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--within_normalisation`         | `none` (default) keeps the normalisation of the laboratory. `intensity` gives every assay the same median on every plate |
+| `--min_plate_samples`            | Smallest number of samples on a plate for `intensity`. Default 24                                                        |
+| `--allow_unrandomised_intensity` | Use `intensity` although a trait differs between the plates, or could not be compared                                    |
+
+**Keep the default unless you know that the samples were randomised over the plates.** Intensity normalisation assumes that every plate has similar people. If one plate has more patients, it removes a part of the difference that you are looking for. For this reason the run stops if a trait of your models differs between the plates, if the traits cannot be compared, or if a plate has too few samples. With 8 samples on a plate, chance alone moves the median by about 0.27 NPX, and with 24 by about 0.13 NPX (measured in public data).
+
+It works within one dataset only. It does not make several datasets comparable, and it is not possible for concentrations (`QUANT`).
+
 ## Other options
 
 | Parameter            | Description                                                                                         |
@@ -161,6 +175,7 @@ The sample table makes two more checks possible. With `reported_sex` the pipelin
 | `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export |
 | `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                   |
 | `--check_only`       | Lists all findings and does not stop at errors                                                      |
+| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`       |
 
 All parameters are listed with `nextflow run bhagesh-h/affinityproteomics --help`.
 

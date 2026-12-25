@@ -1,0 +1,109 @@
+name: npx_normalise
+description: Compares the plates of a dataset, tests whether the traits of the models are spread over them, and applies intensity normalisation if it is asked for and can be trusted
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - normalisation
+  - batch effect
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of one dataset with the column use
+        pattern: "*.parquet"
+        ontologies: []
+    - shifts:
+        type: file
+        description: Shift of every assay on every plate from OLINKANALYZE_INTENSITY, or []
+        pattern: "*_shifts.parquet"
+        ontologies: []
+    - samples:
+        type: file
+        description: Matched sample table of NPX_CHECK, or []
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - traits:
+      type: list
+      description: Columns of the sample table with their type, for example group:categorical
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: All values with the column plate_shift
+          pattern: "*.parquet"
+          ontologies: []
+  effects:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_plate_effects.tsv:
+          type: file
+          description: Differences between the plates for each assay, before and after
+          pattern: "*_plate_effects.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  balance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_plate_balance.tsv:
+          type: file
+          description: Link between each trait and the plates
+          pattern: "*_plate_balance.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_mqc.tsv:
+          type: file
+          description: Tables for MultiQC
+          pattern: "*_mqc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

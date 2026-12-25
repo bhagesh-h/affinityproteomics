@@ -1,0 +1,54 @@
+name: normalise
+description: Compares the plates of each dataset and applies intensity normalisation if it is asked for
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - normalisation
+components:
+  - npx/normalise
+  - olinkanalyze/intensity
+input:
+  - ch_npx:
+      type: file
+      description: |
+        Values with the column use
+        Structure: [ val(meta), path(parquet) ]
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables, only for datasets that are in the sample table
+        Structure: [ val(meta), path(tsv) ]
+  - traits:
+      type: list
+      description: |
+        Columns of the sample table with their type, for example group:categorical
+  - within_normalisation:
+      type: string
+      description: |
+        none or intensity
+output:
+  - npx:
+      type: file
+      description: |
+        All values with the column plate_shift
+        Structure: [ val(meta), path(parquet) ]
+  - effects:
+      type: file
+      description: |
+        Differences between the plates for each assay
+        Structure: [ val(meta), path(tsv) ]
+  - balance:
+      type: file
+      description: |
+        Link between each trait and the plates
+        Structure: [ val(meta), path(tsv) ]
+  - multiqc:
+      type: file
+      description: |
+        Tables for MultiQC
+        Structure: [ val(meta), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

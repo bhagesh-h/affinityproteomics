@@ -1,0 +1,58 @@
+{
+    "explore - shifts of two plates": {
+        "content": [
+            {
+                "shifts": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_shifts.parquet:md5,b008a546186405bb06d4bdb3e66d2dc5"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,482fb5972a681bcb2f20e7d77879f4c0"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T21:45:54.969961623",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "shifts": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_shifts.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,77ddb91649b4114ceb550efd6703e30d"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T21:46:06.274451531",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

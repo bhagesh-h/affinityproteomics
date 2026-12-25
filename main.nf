@@ -31,6 +31,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     samplesheet // channel: [ val(meta), path(npx_file) ], one element per row of --input
     lod_files   // channel: [ val(dataset), path(lod_file) ]
     samples     //    path: sample table, or []
+    traits      //    list: traits of the models with their type
 
     main:
 
@@ -45,6 +46,9 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.id_match,
         params.check_only,
         params.lod_method,
+        params.qc_only,
+        params.within_normalisation,
+        traits,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -76,6 +80,8 @@ workflow {
         params.models,
         params.lod_method,
         params.lod_group,
+        params.within_normalisation,
+        params.allow_unrandomised_intensity,
         params.help,
         params.help_full,
         params.show_hidden
@@ -87,7 +93,8 @@ workflow {
     BHAGESHH_AFFINITYPROTEOMICS (
         PIPELINE_INITIALISATION.out.samplesheet,
         PIPELINE_INITIALISATION.out.lod_files,
-        PIPELINE_INITIALISATION.out.samples
+        PIPELINE_INITIALISATION.out.samples,
+        PIPELINE_INITIALISATION.out.traits
     )
     //
     // SUBWORKFLOW: Run completion tasks

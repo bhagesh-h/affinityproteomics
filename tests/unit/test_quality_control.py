@@ -319,6 +319,80 @@ class Summary(Study):
         self.assertEqual(set(assays["status"]), {"NOT_AVAILABLE"})
 
 
+class Plates(Study):
+    """Comparison and normalisation of the plates. Cases are on plate 1 and controls on plate 2, both sexes are on both plates."""
+
+    def setUp(self):
+        self.study = self.data.assign(use=(self.data["sample_type"] == "SAMPLE") & (self.data["assay_type"] == "assay") & self.data["value"].notna(), excluded_by=None)
+
+    def plates(self, *extra, traits=("reported_sex:categorical",), shifts=False, samples="quality_samples.tsv"):
+        self.study.to_parquet(self.work / "p.parquet")
+        if shifts:
+            # In the pipeline this comes from OlinkAnalyze
+            used = self.study[self.study["use"] & ~self.study["sample_qc"].isin(["WARN", "FAIL"])]
+            plate = used.groupby(["feature_id", "plate_id"])["value"].median().rename("shift").reset_index()
+            plate["shift"] = plate["feature_id"].map(used.groupby("feature_id")["value"].median()) - plate["shift"]
+            plate.to_parquet(self.work / "shifts.parquet")
+            extra = ("--shifts", "shifts.parquet", "--min_plate_samples", 15, *extra)
+        self.step("npx_normalise.py", "--npx", "p.parquet", "--samples", samples, "--traits", *traits, "--dataset", "quality", "--prefix", "n", *extra)
+        return pd.read_parquet(self.work / "n.parquet"), self.table("n_plate_effects.tsv").set_index("assay"), self.table("n_plate_balance.tsv").set_index("trait")
+
+    def test_nothing_is_changed_by_default(self):
+        data, effects, balance = self.plates(traits=("group:categorical", "reported_sex:categorical"))
+        self.assertTrue((data["plate_shift"] == 0).all())
+        self.assertTrue(data["value"].equals(self.study["value"]))
+        self.assertEqual(set(effects["normalised"]), {"no"})
+        self.assertEqual(balance["result"].to_dict(), {"group": "differs", "reported_sex": "no sign of a difference"})
+        self.assertEqual(balance["strength"].round(6)["group"], 1)
+        self.assertEqual(balance["number"].tolist(), [20, 20])
+        self.assertIn("@plate", balance.loc["group", "what_to_do"])
+
+    def test_plate_effect_is_removed_and_can_be_undone(self):
+        plate = (self.study["assay"] == "TNF") & (self.study["plate_id"] == "Plate2")
+        self.study.loc[plate, "value"] += 1.5
+        data, effects, _ = self.plates(shifts=True)
+        self.assertGreater(effects.loc["TNF", "control_difference"], 1.2)
+        self.assertLess(effects.loc["TNF", "control_difference_after"], effects.loc["TNF", "control_difference"] / 2)
+        self.assertLess(effects.loc["TNF", "plate_percent_after"], 5)
+        self.assertGreater(effects.loc["TNF", "plate_percent"], 20)
+        # The limit of detection moves with the values, and the shift gives the old values back
+        pd.testing.assert_series_equal(data["value"] - data["plate_shift"], self.study["value"], check_names=False)
+        pd.testing.assert_series_equal(data["value"] - data["lod"], self.study["value"] - self.study["lod"], check_names=False)
+        self.assertEqual(data["below_lod"].tolist(), self.study["below_lod"].tolist())
+        self.assertTrue((data.loc[data["assay_type"] != "assay", "plate_shift"] == 0).all())
+
+    def test_stops_if_the_samples_were_not_randomised(self):
+        with self.assertRaisesRegex(AssertionError, r"group: differs \(P = 0.0001\)"):
+            self.plates(traits=("group:categorical",), shifts=True)
+        with self.assertRaisesRegex(AssertionError, "No trait could be compared"):
+            self.plates(traits=(), shifts=True)
+        _, effects, _ = self.plates("--allow_unrandomised", traits=("group:categorical",), shifts=True)
+        self.assertEqual(set(effects["normalised"]), {"yes"})
+
+    def test_small_plates(self):
+        with self.assertRaisesRegex(AssertionError, "needs 24 samples on each plate"):
+            self.plates("--min_plate_samples", 24, shifts=True)
+        # One assay with too few values keeps the normalisation of the vendor on both plates
+        self.study.loc[(self.study["assay"] == "TNF") & (self.study["sample_id"] < "0610"), "use"] = False
+        data, effects, _ = self.plates(shifts=True)
+        self.assertEqual(effects.loc["TNF", ["normalised", "smallest_plate", "reason"]].tolist(), ["no", 11, "fewer than 15 samples on a plate"])
+        self.assertTrue((data.loc[data["assay"] == "TNF", "plate_shift"] == 0).all())
+
+    def test_continuous_traits_and_too_few_people(self):
+        people = pd.read_csv(self.work / "quality_samples.tsv", sep="\t", dtype="str", keep_default_na=False)
+        number = people["subject_id"].str[1:].astype(int)
+        people["age"] = (30 + number).astype(str)
+        people["bmi"] = (20 + number * 7 % 11).astype(str)
+        people["score"] = number.where(number % 4 == 0).astype("Int64").astype(str).replace("<NA>", "")
+        people["visit"] = people["sample_id"].astype(int) % 2
+        people.to_csv(self.work / "traits.tsv", sep="\t", index=False)
+        _, _, balance = self.plates(traits=("age:continuous", "bmi:continuous", "score:continuous", "visit:categorical"), samples="traits.tsv")
+        self.assertEqual(balance["result"].tolist(), ["differs", "no sign of a difference", "not possible", "no sign of a difference"])
+        self.assertIn("fewer than 10 people", balance.loc["score", "detail"])
+        # A trait that changes within a person is compared between samples
+        self.assertEqual(balance.loc["visit", ["compared", "number"]].tolist(), ["samples", 40])
+
+
 class QcRules(unittest.TestCase):
     def test_every_rule_is_explained_used_and_documented(self):
         code = "".join((REPO / "bin" / name).read_text() for name in SCRIPTS)

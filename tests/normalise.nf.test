@@ -1,0 +1,80 @@
+nextflow_pipeline {
+
+    name "Test the comparison and normalisation of plates"
+    script "../main.nf"
+    tag "pipeline"
+    tag "normalise"
+
+    test("intensity normalisation of a trait that is spread over the plates") {
+        when {
+            params {
+                input                = "$projectDir/tests/data/cases/samplesheet_quality.csv"
+                samples              = "$projectDir/tests/data/cases/quality_samples.csv"
+                models               = "$projectDir/tests/data/cases/models_sex.yml"
+                within_normalisation = 'intensity'
+                min_plate_samples    = 15
+                outdir               = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                getAllFilesFromDir("$outputDir/normalised", relative: true, includeDir: true),
+                getAllFilesFromDir("$outputDir/normalised", ignoreFile: 'tests/.nftignore'),
+                path("$outputDir/normalised/quality_plate_balance.tsv").readLines()
+            ).match()
+        }
+    }
+
+    test("intensity normalisation stops if a trait differs between the plates") {
+        when {
+            params {
+                input                = "$projectDir/tests/data/cases/samplesheet_quality.csv"
+                samples              = "$projectDir/tests/data/cases/quality_samples.csv"
+                models               = "$projectDir/tests/data/cases/models_group.yml"
+                within_normalisation = 'intensity'
+                min_plate_samples    = 15
+                outdir               = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("Compared between plates: group: differs")
+        }
+    }
+
+    test("intensity normalisation needs models") {
+        when {
+            params {
+                input                = "$projectDir/tests/data/cases/samplesheet_quality.csv"
+                samples              = "$projectDir/tests/data/cases/quality_samples.csv"
+                within_normalisation = 'intensity'
+                min_plate_samples    = 15
+                outdir               = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("--within_normalisation intensity needs --models")
+        }
+    }
+
+    test("qc_only stops after the quality control") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_quality.csv"
+                samples = "$projectDir/tests/data/cases/quality_samples.csv"
+                qc_only = true
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.success
+            assert path("$outputDir/quality_control/quality.parquet").exists()
+            assert path("$outputDir/multiqc/multiqc_report.html").exists()
+            assert !path("$outputDir/normalised").exists()
+        }
+    }
+}

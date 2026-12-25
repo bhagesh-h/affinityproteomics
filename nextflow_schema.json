@@ -69,6 +69,12 @@
                     "help_text": "Reports every problem without stopping at errors in the data. Recommended before the first full run.",
                     "fa_icon": "fas fa-clipboard-check"
                 },
+                "qc_only": {
+                    "type": "boolean",
+                    "description": "Stop after the quality control.",
+                    "help_text": "Use it to look at the findings and to decide what to exclude, before the rest of the analysis runs. Continue with `-resume`.",
+                    "fa_icon": "fas fa-hand-paper"
+                },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",
@@ -220,6 +226,36 @@
                     "description": "An assay is listed if the share is too large in all groups or in any group.",
                     "help_text": "`all` keeps proteins that are only detected in one group.",
                     "fa_icon": "fas fa-object-group"
+                }
+            }
+        },
+        "normalisation_options": {
+            "title": "Normalisation",
+            "type": "object",
+            "fa_icon": "fas fa-balance-scale",
+            "description": "Differences between the plates of one dataset.",
+            "properties": {
+                "within_normalisation": {
+                    "type": "string",
+                    "default": "none",
+                    "enum": ["none", "intensity"],
+                    "description": "How to make the plates of a dataset comparable.",
+                    "help_text": "`none` keeps the normalisation of the vendor. `intensity` moves every assay to the same median on every plate. This is only correct if the samples were randomised over the plates, otherwise it removes real differences.",
+                    "fa_icon": "fas fa-equals"
+                },
+                "min_plate_samples": {
+                    "type": "integer",
+                    "default": 24,
+                    "minimum": 2,
+                    "description": "Smallest number of samples on a plate for intensity normalisation.",
+                    "help_text": "With few samples the median of a plate depends on chance. In public data the error of the shift is about 0.27 NPX with 8 samples and 0.13 NPX with 24.",
+                    "fa_icon": "fas fa-users"
+                },
+                "allow_unrandomised_intensity": {
+                    "type": "boolean",
+                    "description": "Use intensity normalisation although the traits differ between the plates, or could not be compared.",
+                    "help_text": "Only if you know that the order of the samples was random.",
+                    "fa_icon": "fas fa-exclamation-triangle"
                 }
             }
         },
@@ -383,6 +419,9 @@
         },
         {
             "$ref": "#/$defs/quality_control_options"
+        },
+        {
+            "$ref": "#/$defs/normalisation_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

@@ -352,6 +352,62 @@ Columns of `<dataset>_findings.tsv`. The table also repeats the meaning, the adv
 
 <!-- end of qc rules -->
 
+## Plates
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `normalised/`
+  - `<dataset>_plate_balance.tsv`: whether the traits of your models are spread over the plates
+  - `<dataset>_plate_effects.tsv`: differences between the plates for each assay
+  - `<dataset>.parquet`: all values after the normalisation, only with `--within_normalisation intensity`
+
+</details>
+
+Samples are measured on plates, and every plate differs a little. If all patients are on one plate and all healthy people on another, nobody can tell the disease from the plate. This step shows whether your study has this problem.
+
+By default no value is changed, because the laboratory has already made the plates comparable with controls. In that case `quality_control/<dataset>.parquet` has the values to use.
+
+### Are the traits spread over the plates?
+
+`<dataset>_plate_balance.tsv` compares every trait of your models between the plates. It needs `--samples` and `--models`:
+
+| Column               | Description                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `panels`             | Panels with the same samples on the same plates                                                                                                                |
+| `trait`              | Column of the sample table                                                                                                                                     |
+| `compared`, `number` | How many `people` were compared, or `samples` if the trait changes within a person                                                                             |
+| `strength`           | Link between trait and plate, from 0 (none) to 1 (complete). Cramér's V for groups, correlation ratio of the ranks for numbers. Few samples give higher values |
+| `p_value`            | How often a random order gives a link of this strength (9,999 random orders)                                                                                   |
+| `result`             | `differs` if P is below 0.01, `no sign of a difference`, or `not possible`                                                                                     |
+| `detail`             | Why the comparison was not possible                                                                                                                            |
+| `what_to_do`         | Advice if the trait differs                                                                                                                                    |
+
+`no sign of a difference` is not a proof. In a small study even a strong imbalance can stay unnoticed, so look at the strength too.
+
+### How much do the plates differ?
+
+`<dataset>_plate_effects.tsv` has one row for each assay. The columns that end in `_after` are only filled after intensity normalisation:
+
+| Column                 | Description                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `plates`               | Plates with used values of this assay                                                                                     |
+| `smallest_plate`       | Smallest number of samples on a plate, without samples that have a warning                                                |
+| `normalised`, `reason` | Whether the assay was changed, and why not                                                                                |
+| `difference`           | Distance between the highest and the lowest plate median in NPX                                                           |
+| `plate_percent`        | Percent of the differences between samples that the plate explains (omega squared). It is about 0 if there is only chance |
+| `control_difference`   | The same distance for the sample controls. They are the same material on every plate, so this difference is technical     |
+
+The difference between plates has two sources: the measurement, and the people on the plates. The sample controls show only the first. If the samples differ much more than the controls, the people differ.
+
+### Intensity normalisation
+
+With `--within_normalisation intensity`, every assay gets the same median on every plate. The calculation is done by `olink_normalization()` of OlinkAnalyze, as the vendor describes it [(Wik et al. 2021)](https://doi.org/10.1016/j.mcpro.2021.100168). Samples with a warning do not count for the medians.
+
+The limit of detection moves together with the values, so values stay above or below it. The column `plate_shift` in the Parquet file has the change of each value. Subtract it to get the old value back.
+
+**Compare `control_difference` with `control_difference_after`.** If the controls are further apart after the normalisation, it has added a difference instead of removing one. This happens in real data: in the public dataset PAD000002, the difference of the controls grows from 0.47 to 0.84 NPX, because the two plates have different people.
+
 ## MultiQC
 
 <details markdown="1">

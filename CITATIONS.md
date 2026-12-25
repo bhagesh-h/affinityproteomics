@@ -22,6 +22,10 @@
 
   > Nevola K, Sun J, Guess M, et al. OlinkAnalyze: Facilitate Analysis of Proteomic Data from Olink. R package. https://cran.r-project.org/package=OlinkAnalyze
 
+- [Olink Explore and intensity normalisation](https://doi.org/10.1016/j.mcpro.2021.100168)
+
+  > Wik L, Nordberg N, Broberg J, et al. Proximity Extension Assay in Combination with Next-Generation Sequencing for High-throughput Proteome-wide Analysis. Mol Cell Proteomics. 2021;20:100168. doi: 10.1016/j.mcpro.2021.100168.
+
 - [pandas](https://doi.org/10.25080/Majora-92bf1922-00a)
 
   > McKinney W. Data Structures for Statistical Computing in Python. Proceedings of the 9th Python in Science Conference. 2010:56-61. doi: 10.25080/Majora-92bf1922-00a.
