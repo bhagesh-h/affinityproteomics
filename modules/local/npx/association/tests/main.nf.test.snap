@@ -1,0 +1,559 @@
+{
+    "study - three groups": {
+        "content": [
+            "[2-0:5, 2-1:3]",
+            [
+                "GENE70",
+                "GENE71",
+                "GENE72",
+                "GENE73",
+                "GENE74"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 90 samples have every value that the model needs",
+                "Repeated people\tok\t90 samples from 90 people",
+                "Samples per group\tok\t0: 29, 1: 30, 2: 31",
+                "Trait and plate\tok\tStrength of the link between 'stage' and the plate: 0.17 (0 none, 1 complete)",
+                "Trait and covariates\tok\tThe covariates explain 0% of the trait"
+            ],
+            {
+                "analysis": "study",
+                "name": "stage_groups",
+                "question": "Do protein levels differ between the stages?",
+                "status": "done",
+                "reason": "",
+                "method": "limma",
+                "sentence": "Each protein was compared between the groups with a linear model.",
+                "trait": "stage",
+                "trait_type": "categorical",
+                "effect_label": null,
+                "unit": null,
+                "unit_size": 1,
+                "samples": 90,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    
+                ],
+                "modifier": null,
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 5
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:29:44.642386637",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - two groups": {
+        "content": [
+            "[case-control:32]",
+            [
+                "GENE0",
+                "GENE1",
+                "GENE10",
+                "GENE11",
+                "GENE118",
+                "GENE12",
+                "GENE13",
+                "GENE14",
+                "GENE15",
+                "GENE16",
+                "GENE17",
+                "GENE18",
+                "GENE19",
+                "GENE2",
+                "GENE20",
+                "GENE21",
+                "GENE22",
+                "GENE23",
+                "GENE24",
+                "GENE26",
+                "GENE27",
+                "GENE28",
+                "GENE29",
+                "GENE3",
+                "GENE4",
+                "GENE5",
+                "GENE6",
+                "GENE7",
+                "GENE76",
+                "GENE8",
+                "GENE9",
+                "GENE98"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 90 samples have every value that the model needs",
+                "Repeated people\tok\t90 samples from 90 people",
+                "Samples per group\tok\tcase: 45, control: 45",
+                "Trait and plate\tok\tStrength of the link between 'group' and the plate: 0 (0 none, 1 complete)",
+                "Trait and covariates\tok\tThe covariates explain 1% of the trait"
+            ],
+            {
+                "analysis": "study",
+                "name": "group_v1",
+                "question": "Do protein levels differ between cases and controls at the first visit?",
+                "status": "done",
+                "reason": "",
+                "method": "limma",
+                "sentence": "Each protein was compared between the groups with a linear model that accounts for age, reported_sex and plate.",
+                "trait": "group",
+                "trait_type": "binary",
+                "effect_label": {
+                    "up": "higher in cases",
+                    "down": "lower in cases"
+                },
+                "unit": null,
+                "unit_size": 1,
+                "samples": 90,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    "age",
+                    "reported_sex",
+                    "plate"
+                ],
+                "modifier": null,
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 32
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:29:27.562441394",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - repeated measurements": {
+        "content": [
+            "[case-control:35]",
+            [
+                "GENE0",
+                "GENE1",
+                "GENE10",
+                "GENE11",
+                "GENE118",
+                "GENE12",
+                "GENE13",
+                "GENE14",
+                "GENE15",
+                "GENE16",
+                "GENE17",
+                "GENE18",
+                "GENE19",
+                "GENE192",
+                "GENE2",
+                "GENE20",
+                "GENE21",
+                "GENE22",
+                "GENE23",
+                "GENE24",
+                "GENE25",
+                "GENE26",
+                "GENE27",
+                "GENE28",
+                "GENE29",
+                "GENE3",
+                "GENE4",
+                "GENE5",
+                "GENE6",
+                "GENE7",
+                "GENE76",
+                "GENE8",
+                "GENE9",
+                "GENE98",
+                "GENE99"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 130 samples have every value that the model needs",
+                "Repeated people\tok\t130 samples from 90 people. The model accounts for the repeated measurements",
+                "Samples per group\tok\tcase: 65, control: 65",
+                "Trait and plate\tok\tStrength of the link between 'group' and the plate: 0 (0 none, 1 complete)",
+                "Trait and covariates\tok\tThe covariates explain 3% of the trait"
+            ],
+            {
+                "analysis": "study",
+                "name": "group_all",
+                "question": "Do protein levels differ between cases and controls over all visits?",
+                "status": "done",
+                "reason": "",
+                "method": "dream",
+                "sentence": "Each protein was compared between the groups with a mixed model for repeated measurements that accounts for age and reported_sex.",
+                "trait": "group",
+                "trait_type": "binary",
+                "effect_label": {
+                    "up": "higher in cases",
+                    "down": "lower in cases"
+                },
+                "unit": null,
+                "unit_size": 1,
+                "samples": 130,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    "age",
+                    "reported_sex"
+                ],
+                "modifier": null,
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 35
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:29:39.084737319",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - subgroups": {
+        "content": [
+            "[case-control in reported_sex female:26, case-control in reported_sex male:25]",
+            [
+                "GENE0",
+                "GENE1",
+                "GENE10",
+                "GENE11",
+                "GENE118",
+                "GENE12",
+                "GENE13",
+                "GENE14",
+                "GENE15",
+                "GENE16",
+                "GENE17",
+                "GENE18",
+                "GENE185",
+                "GENE19",
+                "GENE192",
+                "GENE2",
+                "GENE20",
+                "GENE21",
+                "GENE23",
+                "GENE24",
+                "GENE26",
+                "GENE27",
+                "GENE28",
+                "GENE29",
+                "GENE3",
+                "GENE4",
+                "GENE5",
+                "GENE6",
+                "GENE7",
+                "GENE76",
+                "GENE8",
+                "GENE9"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 90 samples have every value that the model needs",
+                "Repeated people\tok\t90 samples from 90 people",
+                "Samples per group\tok\tcase: 45, control: 45",
+                "Trait and plate\tok\tStrength of the link between 'group' and the plate: 0 (0 none, 1 complete)",
+                "Trait and covariates\tok\tThe covariates explain 1% of the trait"
+            ],
+            {
+                "analysis": "study",
+                "name": "group_by_sex",
+                "question": "Is the difference between cases and controls the same in women and men?",
+                "status": "done",
+                "reason": "",
+                "method": "limma",
+                "sentence": "Each protein was compared between the groups with a linear model, separately by reported_sex.",
+                "trait": "group",
+                "trait_type": "binary",
+                "effect_label": {
+                    "up": "higher in cases",
+                    "down": "lower in cases"
+                },
+                "unit": null,
+                "unit_size": 1,
+                "samples": 90,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    
+                ],
+                "modifier": "reported_sex",
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 32
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:30:01.226279745",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - curve": {
+        "content": [
+            "[age curve:10]",
+            [
+                "GENE30",
+                "GENE31",
+                "GENE32",
+                "GENE33",
+                "GENE34",
+                "GENE35",
+                "GENE36",
+                "GENE37",
+                "GENE38",
+                "GENE39"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 90 samples have every value that the model needs",
+                "Repeated people\tok\t90 samples from 90 people",
+                "Trait and covariates\tok\tThe covariates explain 0% of the trait"
+            ],
+            {
+                "analysis": "study",
+                "name": "age_curve",
+                "question": "Which proteins change with age, also if not in a straight line?",
+                "status": "done",
+                "reason": "",
+                "method": "limma",
+                "sentence": "Each protein was related to age with a linear model.",
+                "trait": "age",
+                "trait_type": "continuous",
+                "effect_label": {
+                    "up": "higher in older people",
+                    "down": "lower in older people"
+                },
+                "unit": null,
+                "unit_size": 1,
+                "samples": 90,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    
+                ],
+                "modifier": null,
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 0
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:29:55.701319922",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - time to an event": {
+        "content": [
+            "[died per NPX:1]",
+            [
+                "GENE75"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 90 samples have every value that the model needs",
+                "Repeated people\tok\t90 samples from 90 people",
+                "Events\tok\t71 events in 90 people, 36 for each parameter of the model"
+            ],
+            {
+                "analysis": "study",
+                "name": "survival",
+                "question": "Which proteins are related to survival?",
+                "status": "done",
+                "reason": "",
+                "method": "Cox model",
+                "sentence": "Each protein was related to the time to the event with a Cox model that accounts for age.",
+                "trait": "died",
+                "trait_type": "survival",
+                "effect_label": {
+                    "up": "higher risk",
+                    "down": "lower risk"
+                },
+                "unit": null,
+                "unit_size": 1,
+                "samples": 90,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    "age"
+                ],
+                "modifier": null,
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 0
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:30:06.591585508",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "context": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_context.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "design": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_design.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "model": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_model.json:md5,9015c9cecc5b5532f69a9dc650a0cae6"
+                    ]
+                ],
+                "results": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_results.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "robustness": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_robustness.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "untested": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_untested.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,20b7e4875ce146636f1a71b02eba7446"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:27:07.275769484",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - ordered stages": {
+        "content": [
+            "[stage:5]",
+            [
+                "GENE70",
+                "GENE71",
+                "GENE72",
+                "GENE73",
+                "GENE74"
+            ],
+            [
+                "check\tstatus\tdetail",
+                "Complete information\tok\tAll 90 samples have every value that the model needs",
+                "Repeated people\tok\t90 samples from 90 people",
+                "Samples per group\tok\t0: 29, 1: 30, 2: 31",
+                "Trait and plate\tok\tStrength of the link between 'stage' and the plate: 0.17 (0 none, 1 complete)",
+                "Trait and covariates\tok\tThe covariates explain 0% of the trait"
+            ],
+            {
+                "analysis": "study",
+                "name": "stage_trend",
+                "question": "Which proteins rise or fall steadily with the stage?",
+                "status": "done",
+                "reason": "",
+                "method": "limma",
+                "sentence": "Each protein was tested for a steady change over the levels of stage with a linear model.",
+                "trait": "stage",
+                "trait_type": "ordinal",
+                "effect_label": null,
+                "unit": null,
+                "unit_size": 1,
+                "samples": 90,
+                "people": 90,
+                "datasets": [
+                    "study"
+                ],
+                "accounted_for": [
+                    
+                ],
+                "modifier": null,
+                "fdr": 0.05,
+                "min_effect": 0,
+                "checked": 5
+            },
+            [
+                "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:29:50.052078361",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

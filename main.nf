@@ -31,7 +31,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     samplesheet // channel: [ val(meta), path(npx_file) ], one element per row of --input
     lod_files   // channel: [ val(dataset), path(lod_file) ]
     samples     //    path: sample table, or []
-    traits      //    list: traits of the models with their type
+    models      // channel: value, list of the models as maps
 
     main:
 
@@ -49,7 +49,8 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.qc_only,
         params.within_normalisation,
         params.skip_bridging,
-        traits,
+        models,
+        params.skip_differential,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -95,7 +96,7 @@ workflow {
         PIPELINE_INITIALISATION.out.samplesheet,
         PIPELINE_INITIALISATION.out.lod_files,
         PIPELINE_INITIALISATION.out.samples,
-        PIPELINE_INITIALISATION.out.traits
+        PIPELINE_INITIALISATION.out.models
     )
     //
     // SUBWORKFLOW: Run completion tasks

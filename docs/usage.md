@@ -89,7 +89,7 @@ The log and the error messages never show phenotype values.
 
 ## Models
 
-`--models` takes a YAML file with the questions you want to ask. In this version the models are checked and not fitted, so that mistakes in the design are found early:
+`--models` takes a YAML file with the questions you want to ask. Every model is checked first, so that mistakes are found before the calculation starts:
 
 ```yaml title="models.yml"
 - name: case_control
@@ -105,6 +105,26 @@ The log and the error messages never show phenotype values.
 ```
 
 The run stops when a model uses a column that does not exist, when a level is missing, when too few samples are left (`min_n`, 20 by default), or when several samples of one person would be treated as independent.
+
+| Entry                        | What it does                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `trait_type`                 | `binary`, `categorical`, `ordinal`, `continuous` or `survival`                                   |
+| `reference`                  | The group that the others are compared with                                                      |
+| `contrasts`                  | For `categorical`: the comparisons, for example `[mild-healthy, severe-mild]`                    |
+| `levels`                     | For `ordinal`: the levels from low to high                                                       |
+| `time`, `event`              | For `survival`: columns with the time and with 1 (event) or 0. At least 10 events per parameter  |
+| `unit_size`, `transform`     | For numbers: `10` gives the effect per 10 units. `log2` and others change the numbers first      |
+| `nonlinear`                  | For numbers: test a curve instead of a straight line                                             |
+| `covariates`                 | Columns to adjust for, or `@plate`, `@batch`, `@preanalytics` (red blood cell score), `@npx_pcs` |
+| `random`                     | `[subject_id]` if people have several samples                                                    |
+| `stratify_by`, `interaction` | Column with subgroups. Gives the effect in each subgroup and the difference between them         |
+| `strategy`                   | `meta` fits every dataset alone and joins the results. For datasets without shared samples       |
+| `min_effect`                 | Smallest difference in NPX that matters. The test then asks whether the difference is larger     |
+| `subset`                     | Use only some samples, for example `{column: timepoint, equals: V1}`                             |
+
+Decide on the covariates before you look at the results. Columns with numbers only are used as numbers, so write group names as words.
+
+`--fdr` sets the limit for significant proteins (0.05). `--skip_robustness` leaves out the repeated tests, and `--skip_differential` checks the models without fitting them.
 
 ## Limit of detection
 

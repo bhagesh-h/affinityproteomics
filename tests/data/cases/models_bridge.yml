@@ -1,0 +1,22 @@
+- name: sex_all
+  question: Do protein levels differ between women and men?
+  trait: reported_sex
+  trait_type: binary
+  reference: female
+  effect_label:
+    up: higher in men
+    down: lower in men
+  random: [subject_id]
+- name: sex_each_dataset
+  question: Is the difference between women and men similar in both datasets?
+  trait: reported_sex
+  trait_type: binary
+  reference: female
+  effect_label:
+    up: higher in men
+    down: lower in men
+  strategy: meta
+  min_n: 10
+  subset:
+    column: timepoint
+    equals: V1

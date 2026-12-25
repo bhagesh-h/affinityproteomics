@@ -1,0 +1,169 @@
+name: npx_association
+description: Fits one model to every protein, checks the design and tests how robust the significant results are
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - differential abundance
+  - mixed model
+  - survival
+  - meta-analysis
+tools:
+  - limma:
+      description: Linear models for many proteins
+      homepage: https://bioconductor.org/packages/limma/
+      licence: ["GPL-2.0-or-later"]
+  - variancePartition:
+      description: Mixed models for repeated measurements
+      homepage: https://bioconductor.org/packages/variancePartition/
+      licence: ["GPL-2.0-or-later"]
+  - survival:
+      description: Cox models and left-censored regression
+      homepage: https://cran.r-project.org/package=survival
+      licence: ["LGPL-2.0-or-later"]
+  - metafor:
+      description: Meta-analysis
+      homepage: https://cran.r-project.org/package=metafor
+      licence: ["GPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values with the column use, one or more datasets
+        pattern: "*.parquet"
+        ontologies: []
+    - model:
+        type: map
+        description: Model of the user as a map
+  - samples:
+      type: file
+      description: Matched sample tables
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - sample_qc:
+      type: file
+      description: Results of the quality control for each sample, or []
+      pattern: "*_sample_qc.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - assay_qc:
+      type: file
+      description: Results of the quality control for each assay, or []
+      pattern: "*_assay_qc.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  results:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_results.tsv:
+          type: file
+          description: One row for each protein and comparison
+          pattern: "*_results.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  model:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_model.json:
+          type: file
+          description: What was calculated
+          pattern: "*_model.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  design:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_design.tsv:
+          type: file
+          description: Checks of the study design
+          pattern: "*_design.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  context:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_context.tsv:
+          type: file
+          description: Numbers for each comparison
+          pattern: "*_context.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  robustness:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_robustness.tsv:
+          type: file
+          description: Repeated calculations for the significant proteins
+          pattern: "*_robustness.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  untested:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_untested.tsv:
+          type: file
+          description: Proteins without a test, with the reason
+          pattern: "*_untested.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

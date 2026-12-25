@@ -112,17 +112,13 @@ workflow PIPELINE_INITIALISATION {
         error("--within_normalisation intensity is for NPX values only. These datasets have concentrations: ${shortList(concentrations)}")
     }
     def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
-    def trait_list = []
-    if (models) {
-        trait_list = validateModels(models, sample_rows)
-        log.warn("Models: they were checked. This version does not fit them yet.")
-    }
+    def model_list = models ? validateModels(models, sample_rows) : []
 
     emit:
     samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
     lod_files   = channel.fromList(sheet.lod_files)               // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
     samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
-    traits      = trait_list                                      //    list: traits of the models with their type, for example 'group:categorical'
+    models      = channel.value(model_list)                       // channel: value, list of the models as maps
     versions    = ch_versions
 }
 
@@ -189,8 +185,8 @@ def validateDatasets(sheet, folder, lod_method) {
     def lod_files = sheet.findAll { _meta, _npx_file, lod_file -> lod_file }
         .groupBy { meta, _npx_file, _lod_file -> meta.id }
         .collectEntries { dataset, entries -> [dataset, entries.collect { _meta, _npx_file, lod_file -> resolved.call(lod_file) }.unique()] }
-    if (rows.any { meta, _npx_file -> meta.id == 'bridged' }) {
-        problems << "the name 'bridged' is used by the pipeline, choose another name for this dataset"
+    rows.collect { meta, _npx_file -> meta.id }.unique().findAll { id -> id in ['bridged', 'meta'] }.each { id ->
+        problems << "the name '${id}' is used by the pipeline, choose another name for this dataset"
     }
     def absent = (rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()).findAll { path -> !path.exists() }.collect { path -> path.toString() }
     if (absent) {
@@ -283,7 +279,7 @@ def validateSamples(samples, datasets, lod_group) {
 
 //
 // Models: columns exist, levels exist, enough samples, and repeated samples of one
-// subject are not treated as independent. Returns the traits with their type
+// subject are not treated as independent. Returns the models
 //
 def validateModels(models, sample_rows) {
     def path = file(models, checkIfExists: true)
@@ -334,8 +330,7 @@ def validateModels(models, sample_rows) {
         error("Models:\n  - ${problems.join('\n  - ')}")
     }
     log.info("Models: ${entries.size()} checked (${entries.collect { model -> model.name }.join(', ')})")
-    // The traits are compared between the plates. The trait of a survival model is a number
-    return entries.collect { model -> "${model.trait}:${model.trait_type in ['continuous', 'survival'] ? 'continuous' : 'categorical'}".toString() }.unique()
+    return entries
 }
 
 //
