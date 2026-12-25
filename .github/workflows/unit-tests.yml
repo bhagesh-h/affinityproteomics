@@ -1,0 +1,31 @@
+name: Unit tests
+# Runs the tests of the reading and checking rules (tests/unit) in the image of the NPX modules
+on:
+  pull_request:
+    paths:
+      - "bin/**"
+      - "assets/**"
+      - "modules/local/npx/**"
+      - "tests/data/**"
+      - "tests/unit/**"
+      - ".github/workflows/unit-tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run the unit tests
+        run: |
+          image="$(grep -oE "'community[^']+'" modules/local/npx/check/main.nf | tr -d "'")"
+          docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:$PWD:ro" -w /tmp "$image" \
+            python3 "$PWD/tests/unit/test_npx_reader.py"
