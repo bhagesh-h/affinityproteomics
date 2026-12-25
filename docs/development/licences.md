@@ -1,0 +1,32 @@
+# Licences
+
+The pipeline code is MIT licensed. This page lists the licence of every tool and dataset it uses. Update it together with `CITATIONS.md` when a tool is added.
+
+## Tools that run in the pipeline
+
+| Tool         | Licence           | Used in                     | How it is used                                                                                  |
+| ------------ | ----------------- | --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Nextflow     | Apache-2.0        | everything                  | Workflow engine                                                                                 |
+| nf-schema    | Apache-2.0        | start of the run            | Plugin                                                                                          |
+| Python       | PSF-2.0           | `NPX_*`                     | Language                                                                                        |
+| pandas       | BSD-3-Clause      | `NPX_*`                     | Library                                                                                         |
+| Apache Arrow | Apache-2.0        | `NPX_*`, `OLINKANALYZE_*`   | Library for Parquet files                                                                       |
+| openpyxl     | MIT               | `NPX_*`                     | Library for Excel files                                                                         |
+| PyYAML       | MIT               | `NPX_*`                     | Library                                                                                         |
+| R            | GPL-2.0-or-later  | `OLINKANALYZE_*`            | Language                                                                                        |
+| OlinkAnalyze | AGPL-3.0-or-later | `OLINKANALYZE_*`            | Unmodified package from CRAN, in its own process and container. No source code is copied from it |
+| MultiQC      | GPL-3.0-or-later  | `MULTIQC`                   | Command-line program                                                                            |
+
+## Test data
+
+| File                           | Source                      | Licence | Note                                                                       |
+| ------------------------------ | --------------------------- | ------- | -------------------------------------------------------------------------- |
+| `tests/data/reveal_subset.*`   | PRIDE Affinity, PAD000009   | CC0-1.0 | Reference plasma (NIST SRM 1950), no data from individual people           |
+| `tests/data/cases/*`           | `tests/data/make_cases.py`  | MIT     | Made-up values                                                             |
+
+## Code and data that must not be copied into this repository
+
+- **OlinkAnalyze source code** (AGPL-3.0-or-later). Call the package, do not copy functions or its example data.
+- **BAMBOO** has no licence. The method may be implemented again from the paper, the code may not be used.
+- **Fixed LOD files of the vendor** are supplied by the user.
+- **MSigDB gene sets** have their own terms and are downloaded by the user's run.
