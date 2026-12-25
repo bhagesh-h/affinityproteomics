@@ -16,7 +16,7 @@ import pyarrow.parquet as pq
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_npx_reader import CASES, REPO, script  # noqa: E402
+from test_npx_reader import CASES, REPO, main, script  # noqa: E402
 
 RULES = yaml.safe_load((REPO / "assets" / "qc_rules.yml").read_text())
 SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py", "npx_qc_summary.py"]
@@ -333,4 +333,4 @@ class QcRules(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    main()

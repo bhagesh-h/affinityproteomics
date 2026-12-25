@@ -5,8 +5,10 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import re
 import sys
+import traceback
 import zipfile
 from pathlib import Path
 
@@ -31,12 +33,29 @@ class InputError(Exception):
     """A problem in the input that the user has to solve."""
 
 
+def leave(code):
+    """End the program at once, without the usual clean-up of Python.
+
+    pyarrow closes a Parquet file in a background thread. If Python is already shutting down
+    at that moment, the thread waits forever, and the program never ends. All output files are
+    written and closed when this is called.
+    """
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
 def run(main):
     """Run a script and show input problems as one readable message."""
+    code = 1
     try:
         main()
+        code = 0
     except InputError as error:
-        sys.exit(f"ERROR: {error}")
+        print(f"ERROR: {error}", file=sys.stderr)
+    except Exception:
+        traceback.print_exc()
+    leave(code)
 
 
 def column_key(name):

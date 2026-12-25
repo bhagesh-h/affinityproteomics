@@ -337,5 +337,31 @@ class Rules(unittest.TestCase):
                 self.assertIn(f"`{column}`", page)
 
 
+class Programs(unittest.TestCase):
+    def test_every_script_ends_safely(self):
+        """run() ends the program without the clean-up in which pyarrow can wait forever."""
+        for path in (REPO / "bin").glob("npx_*.py"):
+            if path.name != "npx_common.py":
+                with self.subTest(path.name):
+                    self.assertTrue(path.read_text().endswith("\n\nrun(main)\n"))
+
+    def test_exit_codes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for body, code, message in (("print('done')", 0, ""), ("raise InputError('wrong file')", 1, "ERROR: wrong file\n"), ("raise ValueError('bug')", 1, "ValueError: bug\n")):
+                path = Path(folder) / "program.py"
+                path.write_text(f"import sys\nsys.path.insert(0, {str(REPO / 'bin')!r})\nfrom npx_common import InputError, run\n\n\ndef main():\n    {body}\n\n\nrun(main)\n")
+                result = subprocess.run([sys.executable, path], capture_output=True, text=True, check=False, timeout=60)
+                self.assertEqual(result.returncode, code)
+                self.assertTrue(result.stderr.endswith(message), result.stderr)
+                self.assertEqual(result.stdout, "" if code else "done\n")
+
+
+def main():
+    """The tests read Parquet files themselves, so they end in the same way as the scripts."""
+    result = unittest.main(module="__main__", verbosity=2, exit=False).result
+    # 5 means that the class has no tests, as in unittest
+    npx_common.leave(5 if not result.testsRun else 0 if result.wasSuccessful() else 1)
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    main()
