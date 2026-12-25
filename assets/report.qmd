@@ -1,0 +1,131 @@
+---
+title: "Study report"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    theme: default
+    fig-width: 8
+    fig-height: 5
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  folder: "tables"
+---
+
+```{r}
+library(ggplot2)
+files <- function(end) sort(list.files(params$folder, pattern = paste0(end, "$"), full.names = TRUE), method = "radix")
+read <- function(path) read.delim(path, quote = "", check.names = FALSE, colClasses = c(contrast = "character"))
+answers <- lapply(files("_summary.json"), jsonlite::fromJSON, simplifyVector = FALSE)
+names(answers) <- sub("_summary.json$", "", basename(files("_summary.json")))
+graded <- lapply(names(answers), function(name) read(file.path(params$folder, paste0(name, "_graded.tsv"))))
+names(graded) <- names(answers)
+# Colours that people with colour blindness can tell apart. The shape says the same as the colour
+colours <- c(B = "#0072B2", C = "#E69F00", D = "#D55E00", `not significant` = "grey75")
+shapes <- c(B = 16, C = 17, D = 15, `not significant` = 1)
+say <- function(...) cat(..., "\n\n", sep = "")
+```
+
+## In short
+
+```{r}
+#| results: asis
+for (one in answers) {
+    say("**", one$question, "** (", one$analysis, ")")
+    if (one$status != "done") say("Not calculated: ", one$reason, ".")
+    for (x in one$comparisons) say("- ", x$summary)
+    for (x in one$warnings) say("> **Attention.** ", x)
+}
+```
+
+## How to read a result
+
+1. **Is it significant?** The FDR says how many of the significant proteins are expected to be wrong.
+2. **How large is it?** An effect of 1 NPX is a doubling.
+3. **How far can it be trusted?** The evidence grade follows fixed rules. **B** passed all checks. **C** has one weakness. **D** must not be interpreted alone. The reason is always given.
+
+NPX values are relative. They can be compared between samples, but not between proteins.
+
+## What changed?
+
+```{r}
+#| results: asis
+volcano <- function(data) {
+    data$grade <- ifelse(data$significant == "yes", data$evidence, "not significant")
+    data <- data[is.finite(data$effect) & is.finite(data$p), ]
+    top <- head(data[data$significant == "yes", ], 15)
+    ggplot(data, aes(effect, -log10(p), colour = grade, shape = grade)) +
+        geom_vline(xintercept = 0, colour = "grey85") + geom_point(alpha = 0.8) +
+        ggrepel::geom_text_repel(data = top, aes(label = assay), size = 3, show.legend = FALSE, max.overlaps = 30, seed = 1) +
+        scale_colour_manual(values = colours) + scale_shape_manual(values = shapes) +
+        labs(x = "Effect (NPX, or logarithm of the risk for survival)", y = "-log10 P value", colour = "Evidence", shape = "Evidence") + theme_minimal(base_size = 12)
+}
+forest <- function(data) {
+    data <- head(data[data$significant == "yes" & is.finite(data$ci_low), ], 20)
+    if (!nrow(data)) return(NULL)
+    data$assay <- factor(data$assay, rev(unique(data$assay)))
+    ggplot(data, aes(effect, assay, colour = evidence, shape = evidence)) + geom_vline(xintercept = 0, colour = "grey70") +
+        geom_errorbar(aes(xmin = ci_low, xmax = ci_high), orientation = "y", width = 0.3) + geom_point(size = 2.5) +
+        scale_colour_manual(values = colours) + scale_shape_manual(values = shapes) + labs(x = "Effect with 95% interval", y = NULL, colour = "Evidence", shape = "Evidence") + theme_minimal(base_size = 12)
+}
+for (name in names(answers)) {
+    one <- answers[[name]]
+    if (one$status != "done") next
+    say("### ", one$question)
+    say(one$method)
+    for (x in one$comparisons) {
+        part <- graded[[name]][graded[[name]]$contrast == x$contrast, ]
+        say("#### ", x$contrast)
+        say(x$summary, " ", x$p_values)
+        print(volcano(part))
+        cat("\n\n")
+        plot <- forest(part)
+        if (!is.null(plot)) {
+            print(plot)
+            cat("\n\n")
+        }
+        for (line in x$top) cat("- ", line, "\n", sep = "")
+        cat("\n")
+        if (length(x$gene_sets)) say("**What the proteins have in common**")
+        for (line in x$gene_sets) cat("- ", line, "\n", sep = "")
+        cat("\n")
+    }
+}
+```
+
+## All significant proteins
+
+```{r}
+wanted <- c("model", "contrast", "assay", "uniprot", "direction", "effect", "fold_change", "hazard_ratio", "fdr", "percent_below_lod", "evidence", "reasons")
+all <- do.call(rbind, lapply(graded, function(x) {
+    if (!("evidence" %in% names(x)) || !any(x$significant == "yes")) return(NULL)
+    x[setdiff(wanted, names(x))] <- NA
+    x[x$significant == "yes", wanted]
+}))
+if (is.null(all) || !nrow(all)) cat("No protein passed the limit in any model.") else {
+    numbers <- vapply(all, is.numeric, logical(1))
+    all[numbers] <- lapply(all[numbers], signif, 3)
+    DT::datatable(all, rownames = FALSE, filter = "top", options = list(pageLength = 15, scrollX = TRUE))
+}
+```
+
+## What cannot be concluded
+
+- A protein that is not significant can still differ. The first section names the smallest difference that the study could find.
+- The results show relations, not causes.
+- A difference between groups can come from another difference between them that is not in the model.
+
+## Details
+
+```{r}
+#| results: asis
+for (name in names(answers)) {
+    say("### ", answers[[name]]$question)
+    print(knitr::kable(read.delim(file.path(params$folder, paste0(name, "_design.tsv")), quote = ""), format = "pipe"))
+    cat("\n\n")
+}
+```

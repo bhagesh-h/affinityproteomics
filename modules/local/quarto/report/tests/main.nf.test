@@ -1,0 +1,88 @@
+nextflow_process {
+
+    name "Test Process QUARTO_REPORT"
+    script "../main.nf"
+    process "QUARTO_REPORT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "quarto"
+    tag "quarto/report"
+    tag "npx/association"
+    tag "npx/enrichment"
+    tag "npx/interpret"
+
+    setup {
+        run("NPX_ASSOCIATION") {
+            script "../../../npx/association/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_ENRICHMENT") {
+            script "../../../npx/enrichment/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/sets.gmt", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_INTERPRET") {
+            script "../../../npx/interpret/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                    .join(NPX_ASSOCIATION.out.model, by: [0, 1])
+                    .join(NPX_ASSOCIATION.out.design, by: [0, 1])
+                    .join(NPX_ASSOCIATION.out.context, by: [0, 1])
+                    .join(NPX_ASSOCIATION.out.robustness, by: [0, 1])
+                    .join(NPX_ENRICHMENT.out.gene_sets, by: [0, 1])
+                input[1] = []
+                input[2] = []
+                input[3] = file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true)
+                """
+            }
+        }
+    }
+
+    test("study - report") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                """
+            }
+        }
+        then {
+            def html = path(process.out.html[0]).text
+            assert process.success
+            assert html.contains("32 of 260 proteins differ")
+            assert html.contains("Proteins of CASE_UP_TWIN were on average higher")
+            assert !(html =~ /(src|href)="https?:\/\/[^"]+\.(css|js|woff2?)"/)
+            assert snapshot(process.out.versions).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

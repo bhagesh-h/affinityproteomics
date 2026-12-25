@@ -31,6 +31,14 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_ENRICHMENT": {
+                    "R": "4.5.3",
+                    "limma": "3.66.0"
+                },
+                "NPX_GENESETS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -44,6 +52,10 @@
                 "NPX_INSPECT": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INTERPRET": {
+                    "pandas": "3.0.3",
                     "python": "3.13.18"
                 },
                 "NPX_LOD": {
@@ -81,6 +93,10 @@
                     "R": "4.5.3",
                     "arrow": "26.0.1.1"
                 },
+                "QUARTO_REPORT": {
+                    "ggplot2": "4.0.5",
+                    "quarto": "1.11.10"
+                },
                 "Workflow": {
                     "bhagesh-h/affinityproteomics": "v0.1.0dev"
                 }
@@ -103,9 +119,38 @@
             [
                 "check\tstatus\tdetail\nComplete information\tok\tAll 52 samples have every value that the model needs\nRepeated people\tok\t52 samples from 34 people. The model accounts for the repeated measurements\nSamples per group\tok\tfemale: 28, male: 24\nTrait and dataset\tok\tStrength of the link between 'reported_sex' and the dataset: 0.05 (0 none, 1 complete)\nTrait and plate\tok\tStrength of the link between 'reported_sex' and the plate: 0.14 (0 none, 1 complete)\nTrait and covariates\tok\tThe covariates explain 0% of the trait\n",
                 "check\tstatus\tdetail\nComplete information\tok\tAll 34 samples have every value that the model needs\nRepeated people (quality)\tok\t20 samples from 20 people\nSamples per group (quality)\twarning\tfemale: 11, male: 9. With fewer than 10 samples in a group only very large differences can be found\nTrait and plate (quality)\tok\tStrength of the link between 'reported_sex' and the plate: 0.1 (0 none, 1 complete)\nTrait and covariates (quality)\tok\tThe covariates explain 0% of the trait\nRepeated people (quality2)\tok\t14 samples from 14 people\nSamples per group (quality2)\twarning\tfemale: 7, male: 7. With fewer than 10 samples in a group only very large differences can be found\nTrait and covariates (quality2)\tok\tThe covariates explain 0% of the trait\n"
+            ],
+            [
+                "",
+                "bridged_sex_all_gene_set_notes.tsv",
+                "bridged_sex_all_gene_sets.tsv",
+                "collections",
+                "collections/gene_sets.tsv",
+                "collections/sets.gmt",
+                "meta_sex_each_dataset_gene_set_notes.tsv",
+                "meta_sex_each_dataset_gene_sets.tsv"
+            ],
+            [
+                "",
+                "bridged_sex_all_graded.tsv",
+                "bridged_sex_all_summary.json",
+                "bridged_sex_all_summary.md",
+                "meta_sex_each_dataset_graded.tsv",
+                "meta_sex_each_dataset_summary.json",
+                "meta_sex_each_dataset_summary.md"
+            ],
+            [
+                "## Do protein levels differ between women and men?",
+                "",
+                "Analysis `bridged`, model `sex_all`.",
+                "",
+                "Each protein was compared between the groups with a mixed model for repeated measurements that accounts for dataset.",
+                "",
+                "### male-female",
+                ""
             ]
         ],
-        "timestamp": "2026-12-25T22:28:34.330083423",
+        "timestamp": "2026-12-25T22:52:22.156216346",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

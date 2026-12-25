@@ -1,0 +1,75 @@
+name: interpret
+description: Grades the results by fixed rules, explains them in sentences and writes the study report
+keywords:
+  - proteomics
+  - interpretation
+  - report
+components:
+  - npx/interpret
+  - quarto/report
+input:
+  - ch_results:
+      type: file
+      description: |
+        One row for each protein and comparison
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_model:
+      type: file
+      description: |
+        What was calculated
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_design:
+      type: file
+      description: |
+        Checks of the study design
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_context:
+      type: file
+      description: |
+        Numbers for each comparison
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_robustness:
+      type: file
+      description: |
+        Repeated calculations for the significant proteins
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_gene_sets:
+      type: file
+      description: |
+        Tested gene sets, or []
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_assay_qc:
+      type: file
+      description: |
+        Results of the quality control for each assay
+        Structure: [ val(meta), path(tsv) ]
+  - ch_bridge_quality:
+      type: file
+      description: |
+        Quality of the bridging for each assay
+        Structure: [ val(meta), path(tsv) ]
+output:
+  - graded:
+      type: file
+      description: |
+        Results with grade, reasons and sentence
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - json:
+      type: file
+      description: |
+        Answer to the question of the model
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - markdown:
+      type: file
+      description: |
+        Answer to the question of the model as text
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - report:
+      type: file
+      description: |
+        Study report
+        Structure: path(html)
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

@@ -9,6 +9,8 @@ include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control'
 include { NORMALISE              } from '../subworkflows/local/normalise'
 include { BRIDGE                 } from '../subworkflows/local/bridge'
 include { ASSOCIATION            } from '../subworkflows/local/association'
+include { ENRICHMENT             } from '../subworkflows/local/enrichment'
+include { INTERPRET              } from '../subworkflows/local/interpret'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -36,6 +38,9 @@ workflow AFFINITYPROTEOMICS {
     skip_bridging        // boolean: analyse every dataset on its own
     models               // channel: value, list of the models as maps, empty without models
     skip_differential    // boolean: do not fit the models
+    skip_enrichment      // boolean: do not test gene sets
+    gene_sets            //    list: GMT files of the user, or []
+    gene_set_collections //  string: gene sets to download, separated by commas
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -90,6 +95,29 @@ workflow AFFINITYPROTEOMICS {
             if (!skip_differential) {
                 ASSOCIATION(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, QUALITY_CONTROL.out.assays, models)
                 ch_multiqc_files = ch_multiqc_files.mix(ASSOCIATION.out.multiqc)
+
+                //
+                // SUBWORKFLOW: Gene sets whose proteins change together
+                //
+                def ch_gene_sets = ASSOCIATION.out.results.map { meta, model, _table -> [meta, model, []] }
+                if (!skip_enrichment) {
+                    ENRICHMENT(ASSOCIATION.out.results, gene_sets, gene_set_collections)
+                    ch_gene_sets = ENRICHMENT.out.gene_sets
+                }
+
+                //
+                // SUBWORKFLOW: Evidence grades, sentences and the study report
+                //
+                INTERPRET(
+                    ASSOCIATION.out.results,
+                    ASSOCIATION.out.model,
+                    ASSOCIATION.out.design,
+                    ASSOCIATION.out.context,
+                    ASSOCIATION.out.robustness,
+                    ch_gene_sets,
+                    QUALITY_CONTROL.out.assays,
+                    BRIDGE.out.quality
+                )
             }
         }
     }

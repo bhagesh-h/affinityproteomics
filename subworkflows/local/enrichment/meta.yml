@@ -1,0 +1,38 @@
+name: enrichment
+description: Tests gene sets with the results of every model
+keywords:
+  - proteomics
+  - gene sets
+  - enrichment
+components:
+  - npx/enrichment
+  - npx/genesets
+input:
+  - ch_results:
+      type: file
+      description: |
+        One row for each protein and comparison
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - gene_sets:
+      type: list
+      description: |
+        GMT files of the user, or []
+  - collections:
+      type: string
+      description: |
+        Names of the collections to download, separated by commas
+output:
+  - gene_sets:
+      type: file
+      description: |
+        One row for each tested gene set and comparison
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - notes:
+      type: file
+      description: |
+        How many gene sets were tested, and why others were not
+        Structure: [ val(meta), val(model), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

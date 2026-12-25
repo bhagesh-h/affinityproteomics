@@ -1,0 +1,52 @@
+name: quarto_report
+description: Writes the study report as one HTML file that opens without internet
+keywords:
+  - report
+  - quarto
+  - proteomics
+tools:
+  - quarto:
+      description: Reports from notebooks
+      homepage: https://quarto.org/
+      licence: ["MIT"]
+  - ggplot2:
+      description: Plots in R
+      homepage: https://ggplot2.tidyverse.org/
+      licence: ["MIT"]
+input:
+  - notebook:
+      type: file
+      description: Quarto notebook
+      pattern: "*.qmd"
+      ontologies: []
+  - tables:
+      type: file
+      description: Graded results, summaries and design checks of all models
+      pattern: "*.{tsv,json}"
+      ontologies: []
+output:
+  html:
+    - "study_report.html":
+        type: file
+        description: Study report
+        pattern: "study_report.html"
+        ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

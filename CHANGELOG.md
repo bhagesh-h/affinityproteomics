@@ -27,6 +27,8 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Bridging of datasets that share samples, with OlinkAnalyze within a product and median centring between products, tested with samples that were not used for the calculation (`--min_bridges`, `--bridge_reference`, `--skip_bridging`)
 - Models for groups, numbers, ordered levels, repeated measurements, subgroups and survival, with limma, variancePartition and survival, and meta-analysis with metafor (`--fdr`, `--skip_differential`)
 - Checks of the study design, of values below the limit of detection, and of the robustness of significant proteins (`--skip_robustness`)
+- Gene sets with cameraPR and the measured proteins as background, from Hallmark, Reactome or your own file (`--gene_sets`, `--gene_set_collections`, `--enrichment_min_set`, `--enrichment_max_set`, `--enrichment_min_coverage`, `--enrichment_min_proteins`, `--set_overlap`, `--skip_enrichment`)
+- Evidence grades with reasons, results as sentences, and a study report in one HTML file
 - `--qc_only` to stop after the quality control
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)
 - Documentation of the inputs, the outputs and every check

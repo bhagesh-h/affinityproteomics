@@ -1,0 +1,11 @@
+# Gene set collections that can be downloaded. The checksum makes sure that the content never changes
+hallmark:
+  version: MSigDB 2026.1.Hs
+  licence: CC BY 4.0
+  url: https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/h.all.v2026.1.Hs.symbols.gmt
+  sha256: eecaf6dad908334ae885406ec72bdc0646d8917588ed7c219fac92fc5363f596
+reactome:
+  version: Reactome 99
+  licence: CC0 1.0
+  url: https://download.reactome.org/99/ReactomePathways.gmt.zip
+  sha256: 417d34232f689fbfcd9c6f292eaf4acc6d4b3c94da1151652fbb33a4024f4c36

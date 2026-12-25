@@ -524,6 +524,59 @@ The most significant proteins (up to 200) are tested again under other condition
 
 The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. A strong link between the groups and the plates is reported as `serious` or `warning`. No calculation can repair it.
 
+## Enrichment
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `enrichment/`
+  - `<analysis>_<model>_gene_sets.tsv`: one row for each tested gene set and comparison
+  - `<analysis>_<model>_gene_set_notes.tsv`: how many gene sets were tested, and why others were not
+  - `collections/`: the gene sets that were used, with their version, licence and checksum
+
+</details>
+
+A gene set is a list of proteins with something in common, for example a pathway. This step asks whether the proteins of a set change together more than the other **measured** proteins. The comparison with the measured proteins matters: a panel is a selection, and compared with all human proteins almost every inflammation panel would show inflammation ([Timmons et al. 2015](https://doi.org/10.1186/s13059-015-0761-7)).
+
+The test is `cameraPR` of limma. It uses the results of all proteins, not only of the significant ones, and allows for the fact that proteins of a set are related ([Wu and Smyth 2012](https://doi.org/10.1093/nar/gks461)). A protein with several assays counts once, with the assay that has the fewest values below the LOD.
+
+Without enough measured members a set is not tested. Panels with fewer than 200 tested proteins are too narrow for gene sets, and the notes say so.
+
+| Column                     | Description                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `direction`, `mean_effect` | Whether the proteins of the set are higher or lower on average                                                     |
+| `measured`, `total`        | Members with a result, and all members of the set                                                                  |
+| `fdr`, `significant`       | Result after correction for the number of sets                                                                     |
+| `fdr_strict`               | The same if the proteins of a set are more strongly related (correlation 0.05 instead of 0.01)                     |
+| `carried_by`               | The five proteins with the strongest signal                                                                        |
+| `rests_on_one_protein`     | `yes` if nothing is left without the strongest protein                                                             |
+| `over_represented_fdr`     | Second test: are there more significant proteins in the set than expected                                          |
+| `group`, `representative`  | Significant sets that share most of their proteins are one group. The representative has the most measured members |
+
+## Interpretation and report
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `report/study_report.html`: the results of all models in one file, with plots and sentences. It opens without internet
+- `interpretation/`
+  - `<analysis>_<model>_graded.tsv`: the result table with `evidence`, `reasons` and `sentence`
+  - `<analysis>_<model>_summary.md` and `_summary.json`: the answer to the question of the model in sentences
+
+</details>
+
+**Start with `study_report.html`.** It has the answer to each question, warnings about the design, plots, the significant proteins and what they have in common.
+
+Every significant protein gets a grade. The rules are fixed and are in [`assets/evidence_rules.yml`](../assets/evidence_rules.yml). The grade never changes a P value.
+
+| Grade | Meaning                | Rule                                                                                                                                                                                                     |
+| ----- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **B** | Good                   | Passed all checks                                                                                                                                                                                        |
+| **C** | Limited                | One weakness: a failed check, more than 25% of values below the LOD, an effect smaller than the error of one measurement, a quality finding, poor bridging, datasets that disagree, or no repeated tests |
+| **D** | Do not interpret alone | More than 50% of values below the LOD, a change of direction in a check, two failed checks, or groups that cannot be told apart from the plates or datasets                                              |
+
+Grade A is reserved for results that were repeated in independent data. This version cannot compare with another study, so it is never given.
+
 ## MultiQC
 
 <details markdown="1">
