@@ -408,6 +408,50 @@ The limit of detection moves together with the values, so values stay above or b
 
 **Compare `control_difference` with `control_difference_after`.** If the controls are further apart after the normalisation, it has added a difference instead of removing one. This happens in real data: in the public dataset PAD000002, the difference of the controls grows from 0.47 to 0.84 NPX, because the two plates have different people.
 
+## Bridging
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `bridging/`
+  - `bridged_bridge_plan.tsv`: which datasets are connected, and why others are not
+  - `bridged_bridges.tsv`: the samples that connect them
+  - `bridged_bridge_quality.tsv`: how well it worked for each assay
+  - `bridged_bridge_summary.tsv`: how well it worked in total
+  - `bridged.parquet`: all values of the connected datasets on one scale
+
+</details>
+
+NPX values of two projects are not comparable, even for the same assay. They can be compared if some samples were measured in both. These are called bridge samples. The difference of the bridge samples shows how far each assay has moved between the projects, and one project is shifted by this amount.
+
+This step runs if the samplesheet has more than one dataset and a sample table is given. Two samples are a bridge if they have the same `subject_id` and the same `timepoint`. **Datasets without bridge samples are never merged.** They are analysed on their own.
+
+One dataset is the reference and does not change. The LOD of the other datasets moves together with their values. The column `bridge_shift` has the change of each value. A bridge sample is the same material twice, so only its measurement in the reference is used afterwards. The other one is marked with `measured_in_reference`.
+
+### How the shift is calculated
+
+- **Same product:** `olink_normalization()` of OlinkAnalyze with bridge samples.
+- **Different products** (Explore 3072, Explore HT and Reveal): the assays are matched with the tables of OlinkAnalyze, and the shift is the median difference of the bridge samples. The quantile smoothing of OlinkAnalyze is not offered. It needs the sequencing counts of both datasets, and no public data exist to test it here.
+
+### Did it work?
+
+The shift always fits the samples it was calculated from. An honest test needs other samples. For this reason half of the bridge samples is used to calculate the shift, and the difference that is left is measured in the other half. This is repeated 50 times.
+
+`bridged_bridge_quality.tsv` has one row for each pair of assays:
+
+| Column                                          | Description                                                                                                |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `dataset`, `feature_id`, `reference_feature_id` | The shifted dataset, its assay, and the assay of the reference                                             |
+| `method`                                        | `bridge normalisation` or `median centring`                                                                |
+| `used`                                          | `yes`, or `no` if another assay of the same protein fits better                                            |
+| `result`                                        | `poor` if the difference in new samples is above 0.3 NPX or the correlation is below 0.5, otherwise `good` |
+| `shift`                                         | NPX that were added to the values                                                                          |
+| `difference_before`                             | Median difference between the datasets before the shift                                                    |
+| `difference_held_out`                           | Difference that is left in bridge samples that were not used for the calculation                           |
+| `correlation`                                   | Spearman correlation of the bridge samples. A low value means that the two assays do not measure the same  |
+
+Do not interpret an assay with the result `poor` from the joined data alone. In the public datasets PAD000022 (Explore 3072) and PAD000019 (Explore HT) with 80 shared samples, the median difference falls from 0.32 to 0.08 NPX, but 866 of 2,852 assays are `poor`, mostly because their values are close to the limit of detection.
+
 ## MultiQC
 
 <details markdown="1">

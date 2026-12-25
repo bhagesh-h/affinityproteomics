@@ -168,6 +168,29 @@ The pipeline always compares the plates of a dataset. With `--models` it also te
 
 It works within one dataset only. It does not make several datasets comparable, and it is not possible for concentrations (`QUANT`).
 
+## Several datasets
+
+Datasets are only merged if some samples were measured in both, see [the output documentation](output.md#bridging). Give these samples the same `subject_id` and `timepoint` in the sample table. If a person has several samples and only some of them are the same material, mark the right ones with `is_bridge`.
+
+| Parameter            | What it does                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `--skip_bridging`    | Analyse every dataset on its own                                                                  |
+| `--bridge_reference` | Dataset that stays unchanged. Default: the newest product, then the dataset with the most samples |
+| `--min_bridges`      | Smallest number of shared samples. With fewer the run stops. Default 8                            |
+
+Olink recommends these numbers of bridge samples. With fewer, the result has a note:
+
+| Datasets                           | Bridge samples |
+| ---------------------------------- | -------------- |
+| Target 96, Explore 384             | 8 to 16        |
+| Explore 1536, Explore 3072, Reveal | 16 to 24       |
+| Explore HT                         | 16 to 32       |
+| Explore 3072 and Explore HT        | 40 to 64       |
+| Explore 3072 and Reveal            | 32 to 48       |
+| Explore HT and Reveal              | 24 to 40       |
+
+Concentrations, different sample materials and products without a method in OlinkAnalyze are not bridged.
+
 ## Other options
 
 | Parameter            | Description                                                                                         |

@@ -1,0 +1,27 @@
+nextflow_pipeline {
+
+    name "Test the bridging of two datasets"
+    script "../main.nf"
+    tag "pipeline"
+    tag "bridge"
+
+    test("second batch with 12 shared samples") {
+        when {
+            params {
+                input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
+                min_plate_samples = 15
+                outdir            = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                getAllFilesFromDir("$outputDir/bridging", relative: true, includeDir: true),
+                getAllFilesFromDir("$outputDir/bridging", ignoreFile: 'tests/.nftignore'),
+                path("$outputDir/bridging/bridged_bridge_summary.tsv").readLines()
+            ).match()
+        }
+    }
+}

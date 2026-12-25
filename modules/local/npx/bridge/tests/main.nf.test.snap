@@ -1,0 +1,94 @@
+{
+    "explore - second batch joined to the first": {
+        "content": [
+            {
+                "multiqc": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridging_mqc.tsv:md5,8c13533c27b026a3abd472a76cd2a57f"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged.parquet:md5,e529313475024cabab6f6b8607a859d8"
+                    ]
+                ],
+                "quality": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_quality.tsv:md5,d019e07d760336d997d7a99051d0ee31"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_summary.tsv:md5,1e58ebb9dc6b9ecc6346fe60d1b38c1a"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,6fc7b6bbf5cfca001e82d869e8bb85ab"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:09:57.513566266",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "multiqc": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridging_mqc.tsv:md5,e89ded323fe4ae3ee19465a60174a374"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "quality": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_quality.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_summary.tsv:md5,134afa5c78a5198eebb85796d0b55450"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,0f7cfda00c0e600d4e99a51e8193cd76"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:10:02.437811958",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

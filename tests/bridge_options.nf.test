@@ -1,0 +1,42 @@
+nextflow_pipeline {
+
+    name "Test the options of the bridging"
+    script "../main.nf"
+    tag "pipeline"
+    tag "bridge"
+
+    test("too few shared samples stop the run") {
+        when {
+            params {
+                input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
+                min_plate_samples = 15
+                min_bridges       = 13
+                outdir            = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("Use --skip_bridging to analyse each dataset on its own")
+        }
+    }
+
+    test("skip_bridging keeps the datasets apart") {
+        when {
+            params {
+                input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
+                min_plate_samples = 15
+                skip_bridging     = true
+                outdir            = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.success
+            assert !path("$outputDir/bridging").exists()
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml")
+            ).match()
+        }
+    }
+}

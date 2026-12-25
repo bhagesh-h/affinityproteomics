@@ -1,0 +1,70 @@
+name: olinkanalyze_bridge
+description: Calculates the shift of every assay that makes a dataset comparable with the reference, with the vendor package
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - bridging
+  - normalisation
+tools:
+  - OlinkAnalyze:
+      description: R package of the vendor for reading and checking Olink exports
+      homepage: https://cran.r-project.org/package=OlinkAnalyze
+      licence: ["AGPL-3.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of all datasets with the column use, one file for each dataset
+        pattern: "*.parquet"
+        ontologies: []
+    - plan:
+        type: file
+        description: Which datasets are connected, and why others are not
+        pattern: "*_bridge_plan.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - bridges:
+        type: file
+        description: Samples that connect the datasets
+        pattern: "*_bridges.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - datasets:
+      type: string
+      description: JSON list with id, product, matrix and quant_type of each dataset
+output:
+  shifts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_bridge_shifts.parquet:
+          type: file
+          description: Shift of every assay
+          pattern: "*_bridge_shifts.parquet"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

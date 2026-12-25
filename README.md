@@ -17,9 +17,9 @@
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection measures the quality of assays and samples, and looks for swapped samples. Normalisation, statistics, enrichment and interpretation are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, and connects datasets that share samples. Statistics, enrichment and interpretation are planned.
 
-The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and the first station of "Normalise and explore" work today.
+The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and the first two stations of "Normalise and explore" work today.
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -35,7 +35,8 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 8. **Sample identity.** Samples that do not fit the reported sex or the other samples of the same person are listed, and samples with proteins of broken red blood cells.
 9. **Quality control summary.** Every sample and every assay gets one result with the reasons. You choose what is left out. A table shows how many samples, assays and values are left after each rule, next to the default of the vendor package.
 10. **Plates.** The plates of a dataset are compared, and the traits of your models are tested for an uneven spread over them. Intensity normalisation is possible, but only if the samples were randomised.
-11. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
+11. **Bridging.** Datasets that share samples are put on one scale. The result is tested with shared samples that were not used for the calculation. Datasets without shared samples are never merged.
+12. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
 No value is deleted, and by default no value is changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
 
