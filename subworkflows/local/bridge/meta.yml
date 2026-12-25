@@ -1,0 +1,55 @@
+name: bridge
+description: Connects datasets through samples that were measured in both. Datasets without enough bridge samples are never merged
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - bridging
+components:
+  - npx/bridge
+  - npx/bridgeplan
+  - olinkanalyze/bridge
+input:
+  - ch_npx:
+      type: file
+      description: |
+        Values with the column use, one element per dataset
+        Structure: [ val(meta), path(parquet) ]
+  - samples:
+      type: file
+      description: |
+        Sample table, or []
+  - skip_bridging:
+      type: boolean
+      description: |
+        Analyse every dataset on its own
+output:
+  - npx:
+      type: file
+      description: |
+        Values with one element per analysis: the connected datasets together, and every other dataset on its own
+        Structure: [ val(meta), path(parquet) ]
+  - plan:
+      type: file
+      description: |
+        Which datasets are connected, and why others are not
+        Structure: [ val(meta), path(tsv) ]
+  - quality:
+      type: file
+      description: |
+        Result for each pair of assays
+        Structure: [ val(meta), path(tsv) ]
+  - summary:
+      type: file
+      description: |
+        Result for each dataset
+        Structure: [ val(meta), path(tsv) ]
+  - multiqc:
+      type: file
+      description: |
+        Tables for MultiQC
+        Structure: [ val(meta), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

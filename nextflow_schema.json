@@ -259,6 +259,33 @@
                 }
             }
         },
+        "bridging_options": {
+            "title": "Bridging",
+            "type": "object",
+            "fa_icon": "fas fa-link",
+            "description": "Connect datasets through samples that were measured in both.",
+            "properties": {
+                "skip_bridging": {
+                    "type": "boolean",
+                    "description": "Analyse every dataset on its own.",
+                    "fa_icon": "fas fa-unlink"
+                },
+                "bridge_reference": {
+                    "type": "string",
+                    "description": "Dataset that stays unchanged. The others are moved to it.",
+                    "help_text": "Without it, the newest product is the reference, and among datasets of one product the one with the most samples.",
+                    "fa_icon": "fas fa-anchor"
+                },
+                "min_bridges": {
+                    "type": "integer",
+                    "default": 8,
+                    "minimum": 3,
+                    "description": "Smallest number of shared samples. With fewer the run stops.",
+                    "help_text": "Olink recommends 8 to 64, depending on the products.",
+                    "fa_icon": "fas fa-users"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -422,6 +449,9 @@
         },
         {
             "$ref": "#/$defs/normalisation_options"
+        },
+        {
+            "$ref": "#/$defs/bridging_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

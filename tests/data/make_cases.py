@@ -135,6 +135,12 @@ def main():
         handle.write(text(table).encode())
     write("quality_samples.csv", "\n".join(",".join(row) for row in people) + "\n")
     write("samplesheet_quality.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\n")
+    # --- bridging ---
+    second, both = second_batch(table, people)
+    with open(FOLDER / "quality2.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
+        handle.write(text(second).encode())
+    write("bridge_samples.csv", "\n".join(",".join(row) for row in both) + "\n")
+    write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)
     with open(FOLDER / "samples.csv", "w", newline="", encoding="utf-8") as handle:
@@ -246,6 +252,34 @@ def quality_study():
         out = name == "0640"
         rows.append(["quality", name, person, "V1" if person == "P05" else f"V{visit + 1}", "male" if reported else "female", "case" if int(person[1:]) <= 10 else "control", "R1" if person == "P05" else "", str(out).lower(), "consent withdrawn" if out else ""])
     return table, rows
+
+
+def second_batch(table, samples):
+    """Second batch of the quality study: 12 samples of the first batch again, and 14 other people. Every assay is shifted.
+
+    Returns the export and the sample table of both batches.
+    """
+    numbers = random.Random(43)
+    values = [row for row in table if row["PlateID"] == "Plate1" and row["SampleType"] == "SAMPLE" or row["SampleID"].startswith("SAMPLE_CONTROL_1")]
+    shift = {row["OlinkID"]: numbers.gauss(0, 0.6) for row in table}
+    head, *rows = samples
+    # First visits without planted problems
+    again = {name: f"08{number:02d}" for number, name in enumerate(["0601", "0603", "0605", "0609", "0613", "0615", "0617", "0621", "0625", "0627", "0629", "0633"], 1)}
+    others = {f"{number:04d}": f"09{number - 600:02d}" for number in range(601, 615)}
+    batch, people = [], []
+    for row in [*values, *(row for row in table if row["PlateID"] == "Plate2" and row["SampleID"] in again)]:
+        for source, new in ((again, 0.1), (others, 0.7)):
+            name = source.get(row["SampleID"], row["SampleID"] if source is again and row["SampleType"] != "SAMPLE" else None)
+            if name is None:
+                continue
+            value = "" if row["NPX"] == "NA" else float(row["NPX"]) + shift[row["OlinkID"]] + numbers.gauss(0, new if row["AssayType"] == "assay" else 0.05)
+            batch.append({**row, "SampleID": name, "PlateID": "Plate3", "NPX": "NA" if value == "" else f"{value:.4f}", "LOD": f"{float(row['LOD']) + shift[row['OlinkID']]:.4f}"})
+    known = {row[1]: row for row in rows}
+    for name, new in again.items():
+        people.append(["quality2", new, *known[name][2:]])
+    for number, new in enumerate(others.values(), 21):
+        people.append(["quality2", new, f"P{number}", "V1", "male" if number % 2 else "female", "case" if number % 4 < 2 else "control", "", "false", ""])
+    return batch, [head, *rows, *people]
 
 
 main()

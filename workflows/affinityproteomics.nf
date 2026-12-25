@@ -7,6 +7,7 @@ include { READ_NPX               } from '../subworkflows/local/read_npx'
 include { LOD                    } from '../subworkflows/local/lod'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control'
 include { NORMALISE              } from '../subworkflows/local/normalise'
+include { BRIDGE                 } from '../subworkflows/local/bridge'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -31,6 +32,7 @@ workflow AFFINITYPROTEOMICS {
     lod_method           //  string: auto, negative_controls, fixed, imported or none
     qc_only              // boolean: stop after the quality control
     within_normalisation //  string: none or intensity
+    skip_bridging        // boolean: analyse every dataset on its own
     traits               //    list: traits of the models with their type, for example 'group:categorical'
     multiqc_config
     multiqc_logo
@@ -69,8 +71,14 @@ workflow AFFINITYPROTEOMICS {
         //
         if (!qc_only) {
             NORMALISE(QUALITY_CONTROL.out.npx, READ_NPX.out.samples, traits, within_normalisation)
-            ch_npx = NORMALISE.out.npx
             ch_multiqc_files = ch_multiqc_files.mix(NORMALISE.out.multiqc.map { _meta, tables -> tables })
+
+            //
+            // SUBWORKFLOW: Connect datasets that share samples
+            //
+            BRIDGE(NORMALISE.out.npx, samples, skip_bridging)
+            ch_npx = BRIDGE.out.npx
+            ch_multiqc_files = ch_multiqc_files.mix(BRIDGE.out.multiqc.map { _meta, tables -> tables })
         }
     }
 

@@ -48,6 +48,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.lod_method,
         params.qc_only,
         params.within_normalisation,
+        params.skip_bridging,
         traits,
         params.multiqc_config,
         params.multiqc_logo,

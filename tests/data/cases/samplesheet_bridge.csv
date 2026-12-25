@@ -1,0 +1,3 @@
+dataset,npx_file,product,matrix
+quality,quality.csv.gz,explore384,serum
+quality2,quality2.csv.gz,explore384,serum

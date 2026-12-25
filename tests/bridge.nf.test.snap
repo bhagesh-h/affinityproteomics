@@ -1,0 +1,105 @@
+{
+    "second batch with 12 shared samples": {
+        "content": [
+            {
+                "NPX_ASSAYQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_BRIDGE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_BRIDGEPLAN": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_CHECK": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_HARMONISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_IDENTITY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INSPECT": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_LOD": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_NORMALISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_QCSUMMARY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_SAMPLEQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "OLINKANALYZE_BRIDGE": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CLEANNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "Workflow": {
+                    "bhagesh-h/affinityproteomics": "v0.1.0dev"
+                }
+            },
+            [
+                "",
+                "bridged.parquet",
+                "bridged_bridge_plan.tsv",
+                "bridged_bridge_quality.tsv",
+                "bridged_bridge_summary.tsv",
+                "bridged_bridges.tsv"
+            ],
+            [
+                "bridged.parquet:md5,782ae382022007bd7cc86a8a74f8744e",
+                "bridged_bridge_plan.tsv:md5,85d015cde8e8641d62ef2d8fdfd0e0ba",
+                "bridged_bridge_quality.tsv:md5,d019e07d760336d997d7a99051d0ee31",
+                "bridged_bridge_summary.tsv:md5,1e58ebb9dc6b9ecc6346fe60d1b38c1a",
+                "bridged_bridges.tsv:md5,495903788685ad37bf6519313fe41df9"
+            ],
+            [
+                "Dataset\tReference\tKind\tBridge samples\tRecommended\tAssays\tPoorly bridged\tDifference before\tDifference in new samples\tCorrelation\tNote\tVariance by dataset before\tVariance by dataset after",
+                "quality2\tquality\tsame product\t12\t8 to 16\t40\t0\t0.447475\t0.0545705\t0.979021\t\t5.81984\t1.1011"
+            ]
+        ],
+        "timestamp": "2026-12-25T22:10:26.113338721",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -1,0 +1,11 @@
+# Recommended number of bridge samples, from the documentation of OlinkAnalyze 5.1.0
+# Same product: product. Different products: both names in alphabetical order
+target96: [8, 16]
+explore384: [8, 16]
+explore1536: [16, 24]
+explore3072: [16, 24]
+explore_ht: [16, 32]
+reveal: [16, 24]
+explore3072_to_explore_ht: [40, 64]
+explore3072_to_reveal: [32, 48]
+explore_ht_to_reveal: [24, 40]

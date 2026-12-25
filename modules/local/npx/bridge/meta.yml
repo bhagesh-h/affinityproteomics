@@ -1,0 +1,112 @@
+name: npx_bridge
+description: Joins connected datasets and measures in samples that were not used for the calculation how well the bridging worked
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - bridging
+  - normalisation
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of all datasets with the column use, one file for each dataset
+        pattern: "*.parquet"
+        ontologies: []
+    - plan:
+        type: file
+        description: Which datasets are connected, and why others are not
+        pattern: "*_bridge_plan.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - bridges:
+        type: file
+        description: Samples that connect the datasets
+        pattern: "*_bridges.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - shifts:
+        type: file
+        description: Shift of every assay
+        pattern: "*_bridge_shifts.parquet"
+        ontologies: []
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: All values of the connected datasets with the column bridge_shift
+          pattern: "*.parquet"
+          ontologies: []
+  quality:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_bridge_quality.tsv:
+          type: file
+          description: Result for each pair of assays
+          pattern: "*_bridge_quality.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  summary:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_bridge_summary.tsv:
+          type: file
+          description: Result for each dataset
+          pattern: "*_bridge_summary.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_mqc.tsv:
+          type: file
+          description: Tables for MultiQC
+          pattern: "*_mqc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

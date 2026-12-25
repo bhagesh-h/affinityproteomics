@@ -1,0 +1,58 @@
+nextflow_process {
+
+    name "Test Process OLINKANALYZE_BRIDGE"
+    script "../main.nf"
+    process "OLINKANALYZE_BRIDGE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/bridgeplan"
+    tag "olinkanalyze"
+    tag "olinkanalyze/bridge"
+
+    setup {
+        run("NPX_BRIDGEPLAN") {
+            script "../../../npx/bridgeplan/main.nf"
+            process {
+                """
+                input[0] = [[id: 'bridged'], [file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), file("${projectDir}/tests/data/cases/checked2.parquet", checkIfExists: true)]]
+                input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
+                input[2] = file("${projectDir}/tests/data/cases/bridge_samples.csv", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
+                """
+            }
+        }
+    }
+
+    test("explore - shifts of the second batch") {
+        when {
+            process {
+                """
+                input[0] = channel.of([[id: 'bridged'], [file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), file("${projectDir}/tests/data/cases/checked2.parquet", checkIfExists: true)]]).join(NPX_BRIDGEPLAN.out.plan).join(NPX_BRIDGEPLAN.out.bridges)
+                input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([[id: 'bridged'], [file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), file("${projectDir}/tests/data/cases/checked2.parquet", checkIfExists: true)]]).join(NPX_BRIDGEPLAN.out.plan).join(NPX_BRIDGEPLAN.out.bridges)
+                input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

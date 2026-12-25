@@ -1,0 +1,46 @@
+nextflow_process {
+
+    name "Test Process NPX_BRIDGEPLAN"
+    script "../main.nf"
+    process "NPX_BRIDGEPLAN"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/bridgeplan"
+
+    test("explore - two batches with 12 shared samples") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'bridged'], [file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), file("${projectDir}/tests/data/cases/checked2.parquet", checkIfExists: true)]]
+                input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
+                input[2] = file("${projectDir}/tests/data/cases/bridge_samples.csv", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'bridged'], [file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), file("${projectDir}/tests/data/cases/checked2.parquet", checkIfExists: true)]]
+                input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
+                input[2] = file("${projectDir}/tests/data/cases/bridge_samples.csv", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

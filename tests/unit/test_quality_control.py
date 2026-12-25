@@ -4,6 +4,7 @@
 The problems are listed in quality_study() in tests/data/make_cases.py.
 """
 
+import json
 import math
 import re
 import sys
@@ -19,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_npx_reader import CASES, REPO, main, script  # noqa: E402
 
 RULES = yaml.safe_load((REPO / "assets" / "qc_rules.yml").read_text())
-SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py", "npx_qc_summary.py"]
+SCRIPTS = ["npx_bridge.py", "npx_bridge_plan.py", "npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py", "npx_qc_summary.py"]
 
 
 class Study(unittest.TestCase):
@@ -30,15 +31,19 @@ class Study(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         cls.work = Path(folder.name)
-        export = CASES / "quality.csv.gz"
+        cls.data = cls.read("quality", CASES / "quality_samples.csv")
+
+    @classmethod
+    def read(cls, name, samples):
+        export = CASES / f"{name}.csv.gz"
         cls.step("npx_inspect.py", "--input", export, "--output", "i.json")
-        cls.step("npx_harmonise.py", "--input", export, "--inspect", "i.json", "--dataset", "quality", "--prefix", "h", "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv")
+        cls.step("npx_harmonise.py", "--input", export, "--inspect", "i.json", "--dataset", name, "--prefix", "h", "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv")
         cls.step(
-            "npx_check.py", "--npx", "h.parquet", "--logs", "h_harmonise_log.tsv", "--inspect", "i.json", "--dataset", "quality", "--product", "explore384", "--matrix", "serum",
-            "--platforms", REPO / "assets/platforms.yml", "--rules", REPO / "assets/check_rules.yml", "--samples", CASES / "quality_samples.csv", "--prefix", "quality",
+            "npx_check.py", "--npx", "h.parquet", "--logs", "h_harmonise_log.tsv", "--inspect", "i.json", "--dataset", name, "--product", "explore384", "--matrix", "serum",
+            "--platforms", REPO / "assets/platforms.yml", "--rules", REPO / "assets/check_rules.yml", "--samples", samples, "--prefix", name,
         )  # fmt: skip
-        cls.step("npx_lod.py", "--npx", "quality.parquet", "--dataset", "quality", "--prefix", "lod")
-        cls.data = pd.read_parquet(cls.work / "lod.parquet")
+        cls.step("npx_lod.py", "--npx", f"{name}.parquet", "--dataset", name, "--prefix", "lod")
+        return pd.read_parquet(cls.work / "lod.parquet")
 
     @classmethod
     def step(cls, name, *args):
@@ -317,6 +322,93 @@ class Summary(Study):
         self.assertEqual(samples["status"].tolist(), ["NOT_AVAILABLE", "NOT_AVAILABLE", "FAIL"])
         self.assertEqual(samples.loc["0603", "findings"], "not_measured")
         self.assertEqual(set(assays["status"]), {"NOT_AVAILABLE"})
+
+
+class Bridge(Study):
+    """Second batch with 12 samples of the first. Every assay of it is shifted by a known amount."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        both = cls.read("quality", CASES / "bridge_samples.csv"), cls.read("quality2", CASES / "bridge_samples.csv")
+        cls.both = [data.assign(use=(data["sample_type"] == "SAMPLE") & (data["assay_type"] == "assay") & data["value"].notna(), excluded_by=pd.Series(pd.NA, index=data.index, dtype="str"), plate_shift=0.0) for data in both]
+
+    def setUp(self):
+        self.first, self.second = (data.copy() for data in self.both)
+        self.meta = [{"id": name, "product": "explore384", "matrix": "serum", "quant_type": "NPX"} for name in ("quality", "quality2")]
+
+    def plan(self, *extra, samples=CASES / "bridge_samples.csv"):
+        self.first.to_parquet(self.work / "one.parquet")
+        self.second.to_parquet(self.work / "two.parquet")
+        (self.work / "meta.json").write_text(json.dumps(self.meta))
+        self.step("npx_bridge_plan.py", "--npx", "one.parquet", "two.parquet", "--meta", "meta.json", "--samples", samples, "--guidance", REPO / "assets/bridge_guidance.yml", "--prefix", "b", *extra)
+        return self.table("b_bridge_plan.tsv").iloc[0], pd.read_csv(self.work / "b_bridges.tsv", sep="\t", dtype="str")
+
+    def join(self, extra=()):
+        """In the pipeline the shifts come from OlinkAnalyze."""
+        _, pairs = self.plan()
+        one, two = (data[data["use"]].pivot(index="feature_id", columns="sample_id", values="value") for data in (self.first, self.second))
+        shift = (one[pairs["sample_id_reference"]].to_numpy() - two.reindex(one.index)[pairs["sample_id"]].to_numpy()).tolist()
+        rows = [("quality2", name, name, float(pd.Series(values).median()), "test") for name, values in zip(one.index, shift, strict=True)]
+        pd.DataFrame([*rows, *extra], columns=["dataset", "feature_id", "reference_feature_id", "shift", "method"]).to_parquet(self.work / "shifts.parquet")
+        self.step("npx_bridge.py", "--npx", "one.parquet", "two.parquet", "--plan", "b_bridge_plan.tsv", "--bridges", "b_bridges.tsv", "--shifts", "shifts.parquet", "--prefix", "b")
+        return pd.read_parquet(self.work / "b.parquet"), self.table("b_bridge_quality.tsv"), self.table("b_bridge_summary.tsv").iloc[0]
+
+    def test_plan(self):
+        plan, pairs = self.plan()
+        self.assertEqual(plan[["reference", "kind", "bridge_samples", "connected"]].tolist(), ["quality", "same product", 12, "yes"])
+        self.assertEqual(pairs.loc[0, ["subject_id", "sample_id_reference", "sample_id"]].tolist(), ["P01", "0601", "0801"])
+        plan, pairs = self.plan("--reference", "quality2")
+        self.assertEqual([plan["dataset"], pairs.loc[0, "sample_id_reference"]], ["quality", "0801"])
+
+    def test_datasets_that_cannot_be_connected(self):
+        for key, value, reason in (("matrix", "csf", "Different sample materials"), ("quant_type", "QUANT", "Concentrations are not bridged"), ("product", "target96", "has no method")):
+            before, self.meta[1][key] = self.meta[1][key], value
+            plan, pairs = self.plan()
+            self.meta[1][key] = before
+            self.assertEqual([plan["connected"], len(pairs)], ["no", 0])
+            self.assertIn(reason, plan["detail"])
+        with self.assertRaisesRegex(AssertionError, "share 12 samples .* --min_bridges is 13. Use --skip_bridging"):
+            self.plan("--min_bridges", 13)
+        with self.assertRaisesRegex(AssertionError, "other is not a dataset of the samplesheet"):
+            self.plan("--reference", "other")
+
+    def test_only_marked_samples_are_bridges(self):
+        people = pd.read_csv(CASES / "bridge_samples.csv", dtype="str", keep_default_na=False)
+        people["is_bridge"] = (~people["sample_id"].isin(["0601", "0803"])).astype(str)
+        people.to_csv(self.work / "marked.csv", index=False)
+        _, pairs = self.plan(samples="marked.csv")
+        self.assertEqual(len(pairs), 10)
+
+    def test_join(self):
+        data, quality, summary = self.join()
+        # No value is lost, and the shift gives the old values back
+        second = data[data["dataset"] == "quality2"]
+        old = self.second.set_index(["feature_id", "sample_id"])["value"]
+        pd.testing.assert_series_equal(second.set_index(["feature_id", "sample_id"]).eval("value - bridge_shift").sort_index(), old[old.index.isin(second.set_index(["feature_id", "sample_id"]).index)].sort_index(), check_names=False)
+        self.assertTrue((data.loc[data["dataset"] == "quality", "bridge_shift"] == 0).all())
+        # Material that was measured twice counts once
+        twice = second[second["excluded_by"] == "measured_in_reference"]
+        self.assertEqual(twice["sample_id"].nunique(), 12)
+        self.assertFalse(twice["use"].any())
+        self.assertEqual(quality["used"].unique().tolist(), ["yes"])
+        self.assertLess(summary["Difference in new samples"], 0.1)
+        self.assertGreater(summary["Difference before"], 0.3)
+        self.assertLess(summary["Variance by dataset after"], summary["Variance by dataset before"])
+
+    def test_assay_that_does_not_agree(self):
+        bad = self.second["assay"] == "TNF"
+        self.second.loc[bad, "value"] = self.second.loc[bad, "value"].to_numpy()[::-1]
+        _, quality, summary = self.join()
+        self.assertEqual(quality.set_index("assay").loc["TNF", "result"], "poor")
+        self.assertGreaterEqual(summary["Poorly bridged"], 1)
+
+    def test_every_assay_is_used_once(self):
+        ids = self.first.loc[self.first["assay"] == "TNF", "feature_id"].iloc[0], self.first.loc[self.first["assay"] == "CRP", "feature_id"].iloc[0]
+        data, quality, _ = self.join(extra=[("quality2", ids[0], ids[1], 0.0, "test"), ("quality2", ids[1], ids[0], 0.0, "test")])
+        used = quality[quality["used"] == "yes"]
+        self.assertFalse(used.duplicated("feature_id").any() or used.duplicated("reference_feature_id").any())
+        self.assertFalse(data.duplicated(["dataset", "sample_id", "feature_id"]).any())
 
 
 class Plates(Study):

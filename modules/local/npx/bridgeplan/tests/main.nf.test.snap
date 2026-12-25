@@ -1,0 +1,62 @@
+{
+    "explore - two batches with 12 shared samples": {
+        "content": [
+            {
+                "bridges": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridges.tsv:md5,495903788685ad37bf6519313fe41df9"
+                    ]
+                ],
+                "plan": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_plan.tsv:md5,85d015cde8e8641d62ef2d8fdfd0e0ba"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,4e573ffb25d89de07d141fded5fb9241"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:09:43.144300922",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "bridges": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridges.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "plan": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_plan.tsv:md5,a5e6c8585613dd433158007f00a3f0ff"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,c150a8d7d13aa59a12d9bd5693a9be92"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T22:09:47.040365212",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

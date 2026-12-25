@@ -14,6 +14,7 @@
 #   NFDEV_IMAGE      devkit image tag (default: affinityproteomics-devkit:dev)
 #   NFDEV_JAVA_OPTS  JVM options for Nextflow (default: -Xms512m -Xmx4g)
 #   NFDEV_TASK_MEMORY_GB  memory cap in GB for all tasks of a run together (default: 28)
+#   NFDEV_CPUS            CPU cap for all tasks of a run together, and for each container (default: 8)
 #
 # NXF_VER=<version> in the calling environment runs that Nextflow release instead
 # of the pinned one (as in the CI matrix). Its -dist binary is downloaded once
@@ -69,6 +70,8 @@ NFDEV_RUN_DIRS="${NFDEV_RUN_DIRS:-}"
 NFDEV_IMAGE="${NFDEV_IMAGE:-affinityproteomics-devkit:dev}"
 NFDEV_JAVA_OPTS="${NFDEV_JAVA_OPTS:--Xms512m -Xmx4g}"
 NFDEV_TASK_MEMORY_GB="${NFDEV_TASK_MEMORY_GB:-28}"
+# All tasks of a run, and every container started here, get at most this many CPUs
+NFDEV_CPUS="${NFDEV_CPUS:-8}"
 
 [[ "${NFDEV_OUT_ROOT}" = /* ]] || die "NFDEV_OUT_ROOT must be an absolute path"
 [[ -d "${NFDEV_OUT_ROOT}" ]] || die "NFDEV_OUT_ROOT does not exist: ${NFDEV_OUT_ROOT}"
@@ -91,9 +94,11 @@ mkdir -p "${NFDEV_OUT_ROOT}/logs" "${NFDEV_OUT_ROOT}/cache/home" "${NFDEV_OUT_RO
 #   lowers this further. With the Nextflow JVM (NFDEV_JAVA_OPTS -Xmx) on top,
 #   the defaults keep a run under 32 GB.
 [[ "${NFDEV_TASK_MEMORY_GB}" =~ ^[1-9][0-9]*$ ]] || die "NFDEV_TASK_MEMORY_GB must be a whole number of GB"
+[[ "${NFDEV_CPUS}" =~ ^[1-9][0-9]*$ ]] || die "NFDEV_CPUS must be a whole number"
 cat > "${NFDEV_OUT_ROOT}/cache/nextflow/config" <<EOF
 // Written by dev/nfdev on every run; change the settings in .nfdev.env instead.
 executor.memory = '${NFDEV_TASK_MEMORY_GB} GB'
+executor.cpus = ${NFDEV_CPUS}
 process.resourceLimits = [ memory: ${NFDEV_TASK_MEMORY_GB}.GB ]
 EOF
 
@@ -140,7 +145,7 @@ run_in_devkit() {
         fi
         version_opts=( -v "${dist}:/usr/local/bin/nextflow:ro" )
     fi
-    local cmd=( docker run --rm --init "${tty_flags[@]}"
+    local cmd=( docker run --rm --init --cpus "${NFDEV_CPUS}" "${tty_flags[@]}"
         --user "$(id -u):$(id -g)"
         "${docker_opts[@]}"
         "${mounts[@]}"
@@ -176,7 +181,7 @@ case "${COMMAND}" in
         ;;
     unit)
         image="$(grep -oE "'community[^']+'" "${REPO}/modules/local/npx/check/main.nf" | tr -d "'")"
-        docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OMP_NUM_THREADS=2 \
+        docker run --rm --network none --cpus "${NFDEV_CPUS}" --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OMP_NUM_THREADS=2 \
             -v "${REPO}:${REPO}:ro" -w /tmp "${image}" "${REPO}/tests/unit/run.sh" 2>&1 | tee "${LOG}"
         exit "${PIPESTATUS[0]}"
         ;;

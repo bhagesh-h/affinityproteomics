@@ -189,6 +189,9 @@ def validateDatasets(sheet, folder, lod_method) {
     def lod_files = sheet.findAll { _meta, _npx_file, lod_file -> lod_file }
         .groupBy { meta, _npx_file, _lod_file -> meta.id }
         .collectEntries { dataset, entries -> [dataset, entries.collect { _meta, _npx_file, lod_file -> resolved.call(lod_file) }.unique()] }
+    if (rows.any { meta, _npx_file -> meta.id == 'bridged' }) {
+        problems << "the name 'bridged' is used by the pipeline, choose another name for this dataset"
+    }
     def absent = (rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()).findAll { path -> !path.exists() }.collect { path -> path.toString() }
     if (absent) {
         problems << "these files do not exist: ${absent.join(', ')}"
