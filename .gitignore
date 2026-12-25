@@ -1,3 +1,11 @@
+# Local planning notes and reference material (never published)
+ref
+test
+todo*
+.nfdev.env
+.env
+
+# nf-core template
 .nextflow*
 work/
 data/
@@ -6,7 +14,22 @@ results/
 testing/
 testing*
 *.pyc
+__pycache__/
 null/
 .lineage/
 .nf-test/
 .nf-test.log
+.nf-test*.log
+
+# Study data must never be committed
+inputs/
+*.xlsx
+*.xls
+*.parquet
+*.npx.csv
+*.adat
+
+# Small test files (public or made up) are tracked
+!tests/data/
+!tests/data/**
+!modules/local/**/tests/**

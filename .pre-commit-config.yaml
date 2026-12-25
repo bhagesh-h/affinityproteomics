@@ -48,3 +48,8 @@ repos:
         name: Prevent committing output from pipeline test runs to the pipeline code itself
         entry: ./.hooks/block_pipeline_outdir.sh
         language: script
+      - id: block-study-data
+        name: Block protein data outside the test folders (study data must stay outside the repository)
+        entry: ./.hooks/block_study_data.sh
+        language: script
+        pass_filenames: false
