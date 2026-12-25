@@ -105,6 +105,28 @@
                 }
             }
         },
+        "quality_control_options": {
+            "title": "Quality control",
+            "type": "object",
+            "fa_icon": "fas fa-clipboard-check",
+            "description": "Limits for the quality of assays and samples.",
+            "properties": {
+                "max_intra_cv": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Flag assays whose coefficient of variation within plates is above this percentage.",
+                    "help_text": "Calculated from repeated sample controls. Without a value the coefficient is only reported.",
+                    "fa_icon": "fas fa-percent"
+                },
+                "max_inter_cv": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Flag assays whose coefficient of variation over all plates is above this percentage.",
+                    "help_text": "Calculated from sample controls on at least two plates. Without a value the coefficient is only reported.",
+                    "fa_icon": "fas fa-percent"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -262,6 +284,9 @@
         },
         {
             "$ref": "#/$defs/lod_options"
+        },
+        {
+            "$ref": "#/$defs/quality_control_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

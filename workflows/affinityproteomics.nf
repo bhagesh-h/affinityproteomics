@@ -5,6 +5,7 @@
 */
 include { READ_NPX               } from '../subworkflows/local/read_npx'
 include { LOD                    } from '../subworkflows/local/lod'
+include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -51,6 +52,12 @@ workflow AFFINITYPROTEOMICS {
         LOD(READ_NPX.out.npx, ch_lod_files, lod_method)
         ch_npx = LOD.out.npx
         ch_multiqc_files = ch_multiqc_files.mix(LOD.out.multiqc.map { _meta, tables -> tables })
+
+        //
+        // SUBWORKFLOW: Quality of the assays
+        //
+        QUALITY_CONTROL(LOD.out.npx, LOD.out.detectability)
+        ch_multiqc_files = ch_multiqc_files.mix(QUALITY_CONTROL.out.multiqc.map { _meta, tables -> tables })
     }
 
     //

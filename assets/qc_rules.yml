@@ -1,0 +1,16 @@
+# Every rule of the quality control: what a finding is about, its meaning and what to do next.
+# The quality control tables, the MultiQC report and docs/output.md use these texts.
+#   level  assay, assay_plate (one assay on one plate), sample, or sample_block (one block of a panel in one sample)
+
+assay_vendor_warning:
+  level: assay_plate
+  meaning: The laboratory software marked this assay with a warning on this plate.
+  what_to_do: Read the results of this assay with care, and compare plates with and without the warning.
+high_intra_cv:
+  level: assay
+  meaning: Repeated sample controls on one plate differ by more than --max_intra_cv.
+  what_to_do: Small effects of this assay are not reliable. Check whether many samples are below the limit of detection.
+high_inter_cv:
+  level: assay
+  meaning: Repeated sample controls on all plates together differ by more than --max_inter_cv.
+  what_to_do: Check whether the plates differ in this assay, and adjust for the plate in the models.

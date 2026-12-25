@@ -116,6 +116,15 @@ The run stops when a model uses a column that does not exist, when a level is mi
 
 If no source is possible, the report says so, and it stays unknown which proteins were detected. If you name one source and it cannot be used, the run stops with the reason. `none` skips the calculation.
 
+## Quality control
+
+Every assay gets its detectability, the warnings of the laboratory and its coefficient of variation (CV) from the sample controls. There is no common limit for the CV, because it depends on the product and on how small the effects are that you look for. Set your own limits in percent to get a list of assays above them:
+
+| Parameter        | Description                                                       |
+| ---------------- | ----------------------------------------------------------------- |
+| `--max_intra_cv` | Flag assays with a larger CV within plates. No limit by default   |
+| `--max_inter_cv` | Flag assays with a larger CV over all plates. No limit by default |
+
 ## Other options
 
 | Parameter            | Description                                                                                         |
