@@ -1,0 +1,5 @@
+dataset,npx_file,product,matrix,lod_file
+exported,panel_inflammation.csv,explore3072,serum,
+exported,panel_oncology.csv,explore3072,serum,
+controls,negative_controls.csv,explore_ht,serum,
+fixed,few_negative_controls.csv,explore_ht,serum,fixed_lod.csv

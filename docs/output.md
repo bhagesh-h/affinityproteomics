@@ -8,6 +8,7 @@ Start with `multiqc/multiqc_report.html`. It shows the size of each dataset and 
 
 - [Checks](#checks): what was found in the files, with advice
 - [Harmonised values](#harmonised-values): all values of a dataset in one format
+- [Limit of detection](#limit-of-detection): which values are below the limit of detection
 - [MultiQC](#multiqc): the report
 - [Pipeline information](#pipeline-information): versions, parameters and run times
 
@@ -144,6 +145,49 @@ Read it with `pandas.read_parquet()` in Python or `arrow::read_parquet()` in R. 
 | `normalization`              | How the vendor normalised the values                                                                                                           |
 | `software_version`           | Version of the vendor software                                                                                                                 |
 | `source_file`, `source_row`  | Where the value comes from                                                                                                                     |
+
+## Limit of detection
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `lod/`
+  - `<dataset>.parquet`: the harmonised values with three more columns
+  - `<dataset>_detectability.tsv`: share of samples below the limit for each assay
+  - `<dataset>_lod_sources.tsv`: which source was used, and why the others were not
+
+</details>
+
+The limit of detection (LOD) is the value above which a signal can be told apart from an empty sample. Results for assays that are mostly below it are uncertain. No value is changed or removed here. With `--check_only` this step does not run.
+
+New columns in `<dataset>.parquet`:
+
+| Column       | Description                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `lod`        | Limit of detection for this value, in the unit of `value`. For assays with few counts it differs between samples                      |
+| `lod_source` | `negative_controls`, `fixed` or `imported`. Empty without an LOD                                                                      |
+| `below_lod`  | `true` if the value is below the limit. Empty if the value or the limit is missing, which does not mean that the protein was detected |
+
+`<dataset>_detectability.tsv`, one row per assay. Controls are not counted:
+
+| Column                                             | Description                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `dataset`                                          | Name of the dataset                                                            |
+| `feature_id`, `uniprot`, `assay`, `panel`, `block` | The assay                                                                      |
+| `samples_measured`                                 | Samples with a value                                                           |
+| `samples_with_lod`                                 | Samples with a value and a limit                                               |
+| `samples_below_lod`                                | Samples below the limit                                                        |
+| `percent_below_lod`                                | Percent of the samples with a limit                                            |
+| `detectability`                                    | `up to 25%`, `25 to 50%` or `over 50%` of samples below the limit, or `no LOD` |
+| `lod_source`                                       | Source used for the dataset                                                    |
+
+`<dataset>_lod_sources.tsv`:
+
+| Column             | Description                                                  |
+| ------------------ | ------------------------------------------------------------ |
+| `source`           | Source, in the order in which `--lod_method auto` tries them |
+| `possible`, `used` | `yes` or `no`                                                |
+| `detail`           | Reason                                                       |
 
 ## MultiQC
 

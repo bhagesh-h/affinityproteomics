@@ -17,9 +17,9 @@
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports. Quality control, normalisation, statistics, enrichment and interpretation are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports and finds the values below the limit of detection. Quality control, normalisation, statistics, enrichment and interpretation are planned.
 
-The map shows the complete plan. Only the section "Read and check" works today.
+The map shows the complete plan. Only the section "Read and check" and the station "LOD" work today.
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -29,7 +29,8 @@ The map shows the complete plan. Only the section "Read and check" works today.
 2. **Inspect.** The build of each file is recognised: CSV, TXT, Parquet, Excel, zip or gz, the separator, the decimal sign, and long or wide layout. Files with Ct values are refused.
 3. **Harmonise.** Every export gets the same columns. IDs are read as text, so leading zeros stay. Every change is written to a log.
 4. **Check.** Fixed rules look for duplicated samples, damaged IDs, missing panels, mixed normalisations and more. The `check_npx()` function of [OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze) gives a second opinion.
-5. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset and all findings.
+5. **Limit of detection.** It comes from the negative controls, from a fixed LOD file of the vendor or from the export. Every value is marked as above or below it, and every assay gets the share of samples below it.
+6. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings and the detectability.
 
 No value is removed or corrected. Errors stop the run after the check tables are written.
 

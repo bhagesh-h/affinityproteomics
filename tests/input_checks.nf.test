@@ -25,6 +25,26 @@ nextflow_pipeline {
         }
     }
 
+    test("samplesheet - fixed LOD files") {
+        when {
+            params {
+                input      = "$projectDir/tests/data/cases/samplesheet_wrong_lod.csv"
+                samples    = null
+                lod_method = "fixed"
+                outdir     = "$outputDir"
+            }
+        }
+        then {
+            def text = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert text.contains("dataset 'cases' has several files in column 'lod_file': fixed_lod.csv, plain.csv") },
+                { assert text.contains("--lod_method fixed needs the column 'lod_file' for: other") }
+            )
+        }
+    }
+
     test("models - repeated samples of a subject treated as independent") {
         when {
             params {

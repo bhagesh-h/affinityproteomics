@@ -1,0 +1,86 @@
+{
+    "explore ht - stub": {
+        "content": [
+            {
+                "lod": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_vendor_lod.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "status": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_vendor_lod.tsv:md5,f51677a9a2ca9344dca5d84dd16c3740"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,f71d0503e75e7f20768360c92857eb17"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:56:01.232698884",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore ht - negative controls and fixed file": {
+        "content": [
+            {
+                "lod": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_vendor_lod.parquet:md5,218a23600a628565a6c2f96a3782493a"
+                    ]
+                ],
+                "status": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_vendor_lod.tsv:md5,45d3b02540a27a900f0184d6fc30a580"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,5b8ab6700c22523eb9a95fe1b8de5ea8"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:58:56.410629695",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

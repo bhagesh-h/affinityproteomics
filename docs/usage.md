@@ -44,6 +44,7 @@ cohort_b,cohort_b_oncology.csv,explore3072,serum
 | `product`    | yes      | `target48`, `target96`, `flex`, `focus`, `explore384`, `explore1536`, `explore3072`, `explore_ht` or `reveal` |
 | `matrix`     | yes      | Sample material: `plasma_edta`, `plasma_citrate`, `plasma_heparin`, `serum`, `csf` or `other`                 |
 | `quant_type` | no       | `NPX` (default) or `QUANT` for absolute concentrations                                                        |
+| `lod_file`   | no       | Fixed LOD file of the vendor for this dataset (`.csv`), see [Limit of detection](#limit-of-detection)         |
 
 All files of one dataset need the same product, material and kind of values. Serum and plasma values must not be mixed, so give them different dataset names.
 
@@ -104,6 +105,16 @@ The log and the error messages never show phenotype values.
 ```
 
 The run stops when a model uses a column that does not exist, when a level is missing, when too few samples are left (`min_n`, 20 by default), or when several samples of one person would be treated as independent.
+
+## Limit of detection
+
+`--lod_method` sets where the limit of detection comes from. `auto` (default) takes the first possible source:
+
+1. `negative_controls`: calculated by OlinkAnalyze, for Explore HT and Reveal. At least 10 negative controls must have passed quality control, and the export needs the columns `Count`, `ExtNPX` and `PCNormalizedNPX`, the plate controls and the internal control assays. Without these controls, assays with few counts get no limit.
+2. `fixed`: a fixed LOD file of the vendor. Download the file for your reagent lot from the website of Olink and write its path in the column `lod_file`.
+3. `imported`: the LOD column of the export (Target and Explore 384 to 3072).
+
+If no source is possible, the report says so, and it stays unknown which proteins were detected. If you name one source and it cannot be used, the run stops with the reason. `none` skips the calculation.
 
 ## Other options
 

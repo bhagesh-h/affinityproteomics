@@ -29,6 +29,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
 
     take:
     samplesheet // channel: [ val(meta), path(npx_file) ], one element per row of --input
+    lod_files   // channel: [ val(dataset), path(lod_file) ]
     samples     //    path: sample table, or []
 
     main:
@@ -38,10 +39,12 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     //
     AFFINITYPROTEOMICS (
         samplesheet,
+        lod_files,
         samples,
         params.panel_annotation ? file(params.panel_annotation, checkIfExists: true) : [],
         params.id_match,
         params.check_only,
+        params.lod_method,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -71,6 +74,7 @@ workflow {
         params.input,
         params.samples,
         params.models,
+        params.lod_method,
         params.help,
         params.help_full,
         params.show_hidden
@@ -81,6 +85,7 @@ workflow {
     //
     BHAGESHH_AFFINITYPROTEOMICS (
         PIPELINE_INITIALISATION.out.samplesheet,
+        PIPELINE_INITIALISATION.out.lod_files,
         PIPELINE_INITIALISATION.out.samples
     )
     //

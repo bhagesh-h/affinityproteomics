@@ -1,0 +1,108 @@
+name: npx_lod
+description: Chooses the limit of detection of a dataset, marks the values below it and counts them for each assay
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - limit of detection
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Checked values of one dataset
+        pattern: "*.parquet"
+        ontologies: []
+    - vendor_lod:
+        type: file
+        description: LOD of every row from OLINKANALYZE_LOD, or []
+        pattern: "*.parquet"
+        ontologies: []
+    - vendor_status:
+        type: file
+        description: Possible sources from OLINKANALYZE_LOD, or []
+        pattern: "*.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - lod_method:
+      type: string
+      description: auto, negative_controls, fixed, imported or none
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: Values with the columns lod, lod_source and below_lod
+          pattern: "*.parquet"
+          ontologies: []
+  detectability:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_detectability.tsv:
+          type: file
+          description: Share of samples below the LOD for each assay
+          pattern: "*_detectability.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  sources:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_lod_sources.tsv:
+          type: file
+          description: Which source was used and why
+          pattern: "*_lod_sources.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_mqc.tsv:
+          type: file
+          description: Tables for MultiQC
+          pattern: "*_mqc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

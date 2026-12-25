@@ -17,7 +17,17 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_LOD": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
                 "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_LOD": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
                     "arrow": "26.0.1.1"
@@ -37,6 +47,10 @@
                 "checks/reveal_samples.tsv",
                 "harmonised",
                 "harmonised/reveal.parquet",
+                "lod",
+                "lod/reveal.parquet",
+                "lod/reveal_detectability.tsv",
+                "lod/reveal_lod_sources.tsv",
                 "multiqc",
                 "multiqc/multiqc_data",
                 "multiqc/multiqc_data/llms-full.txt",
@@ -45,18 +59,29 @@
                 "multiqc/multiqc_data/multiqc_citations.txt",
                 "multiqc/multiqc_data/multiqc_data.json",
                 "multiqc/multiqc_data/multiqc_npx_checks_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_detectability_plot.txt",
+                "multiqc/multiqc_data/multiqc_npx_lod_source_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
                 "multiqc/multiqc_plots",
                 "multiqc/multiqc_plots/pdf",
                 "multiqc/multiqc_plots/pdf/npx_checks_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_detectability_plot-cnt.pdf",
+                "multiqc/multiqc_plots/pdf/npx_detectability_plot-pct.pdf",
+                "multiqc/multiqc_plots/pdf/npx_lod_source_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
                 "multiqc/multiqc_plots/png",
                 "multiqc/multiqc_plots/png/npx_checks_table.png",
+                "multiqc/multiqc_plots/png/npx_detectability_plot-cnt.png",
+                "multiqc/multiqc_plots/png/npx_detectability_plot-pct.png",
+                "multiqc/multiqc_plots/png/npx_lod_source_table.png",
                 "multiqc/multiqc_plots/png/npx_overview_table.png",
                 "multiqc/multiqc_plots/svg",
                 "multiqc/multiqc_plots/svg/npx_checks_table.svg",
+                "multiqc/multiqc_plots/svg/npx_detectability_plot-cnt.svg",
+                "multiqc/multiqc_plots/svg/npx_detectability_plot-pct.svg",
+                "multiqc/multiqc_plots/svg/npx_lod_source_table.svg",
                 "multiqc/multiqc_plots/svg/npx_overview_table.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
@@ -70,12 +95,17 @@
                 "reveal_completeness.tsv:md5,669bd91fd3efcb43f5e2867557209550",
                 "reveal_samples.tsv:md5,2959e173c93309ed97881f585007e767",
                 "reveal.parquet:md5,2adf02f47028522d4ba8407668cfa879",
+                "reveal.parquet:md5,bec40b998a383424d185ed13faebe4c2",
+                "reveal_detectability.tsv:md5,c18b839e4854984d14595022f62bed6f",
+                "reveal_lod_sources.tsv:md5,865e134136d8db2cbd8d1615bb180ba3",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "multiqc_npx_checks_table.txt:md5,39252ccd78d5e874c63aace0ec144666",
+                "multiqc_npx_detectability_plot.txt:md5,26959771cd83b4d84791ac39d14e4fcb",
+                "multiqc_npx_lod_source_table.txt:md5,29724f72f5e98e0e8e69c2cb76643be6",
                 "multiqc_npx_overview_table.txt:md5,fe9f2bc00c6bef3b15b982094640f17f"
             ]
         ],
-        "timestamp": "2026-12-25T19:43:57.805650669",
+        "timestamp": "2026-12-25T19:56:53.709339644",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

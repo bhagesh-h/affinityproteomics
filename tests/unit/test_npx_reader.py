@@ -243,6 +243,64 @@ class Errors(Reader):
         self.assertIn("quant_type", self.refused("plain.csv", "npx_harmonise.py", quant_type="QUANT"))
 
 
+class Lod(Reader):
+    """The choice of the LOD source. The calculation itself is done by OlinkAnalyze."""
+
+    def lod(self, file, method="auto", vendor=None, product="explore3072", expect=0):
+        self.read(CASES / file, product=product)
+        extra = []
+        if vendor:
+            data = pd.read_parquet(self.work / "out.parquet")
+            table = pd.DataFrame({"row_id": range(1, len(data) + 1)})
+            for name in ("negative_controls", "fixed"):
+                table[name] = data["feature_id"].map(vendor.get(name, {})).astype("float64")
+            table.sample(frac=1, random_state=1).to_parquet(self.work / "vendor.parquet")  # the order of the rows must not matter
+            lines = [f"{name}\t{'yes' if name in vendor else 'no'}\tmade up" for name in ("negative_controls", "fixed")]
+            (self.work / "vendor.tsv").write_text("source\tpossible\tdetail\n" + "\n".join(lines) + "\n")
+            extra = ["--vendor_lod", "vendor.parquet", "--vendor_status", "vendor.tsv"]
+        result = script("npx_lod.py", "--npx", "out.parquet", "--lod_method", method, "--dataset", "cases", "--prefix", "lod", *extra, cwd=self.work)
+        self.assertEqual(result.returncode, expect, result.stderr)
+        if expect:
+            return result.stderr
+        table = pd.read_csv(self.work / "lod_detectability.tsv", sep="\t", keep_default_na=False).set_index("feature_id")
+        return pd.read_parquet(self.work / "lod.parquet"), table
+
+    def test_imported(self):
+        data, table = self.lod("plain.csv")
+        self.assertEqual(set(data["lod_source"]), {"imported"})
+        self.assertTrue((data["lod"] == data["lod_imported"]).all())
+        self.assertEqual(table["samples_measured"].unique().tolist(), [12])
+        samples = data[data["sample_type"] == "SAMPLE"]
+        below = (samples["value"] < samples["lod_imported"]).groupby(samples["feature_id"]).sum()
+        self.assertEqual(below.to_dict(), table["samples_below_lod"].to_dict())
+
+    def test_order_of_sources(self):
+        both = {"negative_controls": {"OID40001": 1.0}, "fixed": {"OID40001": 2.0}}
+        data, table = self.lod("negative_controls.csv", vendor=both, product="explore_ht")
+        self.assertEqual(data.loc[data["feature_id"] == "OID40001", "lod"].unique().tolist(), [1.0])
+        self.assertEqual(table.loc["OID40002", "detectability"], "no LOD")
+        self.assertTrue(data.loc[data["feature_id"] == "OID40002", "below_lod"].isna().all())
+        data, _ = self.lod("negative_controls.csv", vendor={"fixed": {"OID40001": 2.0}}, product="explore_ht")
+        self.assertEqual(set(data["lod_source"].dropna()), {"fixed"})
+        data, _ = self.lod("negative_controls.csv", vendor=both, product="explore_ht", method="fixed")
+        self.assertEqual(data["lod"].max(), 2.0)
+
+    def test_no_source(self):
+        data, table = self.lod("negative_controls.csv", product="explore_ht")
+        self.assertEqual(set(table["detectability"]), {"no LOD"})
+        self.assertEqual(set(table["percent_below_lod"]), {""})
+        self.assertTrue(data["below_lod"].isna().all())
+
+    def test_requested_source_that_is_not_possible(self):
+        message = self.lod("negative_controls.csv", product="explore_ht", method="imported", expect=1)
+        self.assertIn("--lod_method imported is not possible: the export has no LOD values", message)
+
+    def test_no_value_is_changed(self):
+        data, _ = self.lod("plain.csv")
+        before = pd.read_parquet(self.work / "out.parquet")
+        pd.testing.assert_frame_equal(data[before.columns], before)
+
+
 class Rules(unittest.TestCase):
     def test_every_rule_in_the_code_is_explained(self):
         code = "".join((REPO / "bin" / name).read_text() for name in ("npx_check.py", "npx_harmonise.py"))
@@ -259,7 +317,7 @@ class Rules(unittest.TestCase):
         for rule, text in RULES.items():
             with self.subTest(rule):
                 self.assertRegex(page, rf"\| `{rule}` +\| {text['severity']} +\| {re.escape(text['meaning'])} +\| {re.escape(text['what_to_do'])} +\|")
-        for column in npx_common.CANONICAL:
+        for column in [*npx_common.CANONICAL, "lod", "lod_source", "below_lod"]:
             with self.subTest(column):
                 self.assertIn(f"`{column}`", page)
 

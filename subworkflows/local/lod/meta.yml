@@ -1,0 +1,49 @@
+name: lod
+description: Limit of detection of each dataset from the first possible source, and the share of samples below it
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - limit of detection
+components:
+  - npx/lod
+  - olinkanalyze/lod
+input:
+  - ch_npx:
+      type: file
+      description: |
+        One checked table per dataset
+        Structure: [ val(meta), path(parquet) ]
+  - ch_lod_files:
+      type: file
+      description: |
+        Fixed LOD files of the vendor, only for datasets that have one
+        Structure: [ val(dataset), path(lod_file) ]
+  - lod_method:
+      type: string
+      description: auto, negative_controls, fixed, imported or none
+output:
+  - npx:
+      type: file
+      description: |
+        Values with the columns lod, lod_source and below_lod
+        Structure: [ val(meta), path(parquet) ]
+  - detectability:
+      type: file
+      description: |
+        Share of samples below the LOD for each assay
+        Structure: [ val(meta), path(tsv) ]
+  - sources:
+      type: file
+      description: |
+        Which source was used and why
+        Structure: [ val(meta), path(tsv) ]
+  - multiqc:
+      type: file
+      description: |
+        Tables for MultiQC
+        Structure: [ val(meta), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

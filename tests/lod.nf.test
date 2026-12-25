@@ -1,0 +1,41 @@
+nextflow_pipeline {
+
+    name "Test the sources of the limit of detection"
+    script "../main.nf"
+    tag "pipeline"
+    tag "lod"
+
+    test("each source once, in one run") {
+
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_lod.csv"
+                samples = null
+                outdir  = "$outputDir"
+            }
+        }
+
+        then {
+            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            // stable_content: All files in ${params.outdir}/ with stable content
+            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            assert workflow.success
+            def used = ['controls', 'exported', 'fixed'].collectEntries { dataset ->
+def rows = path("$outputDir/lod/${dataset}_lod_sources.tsv").readLines().drop(1).collect { line -> line.split('\t') }
+                [dataset, rows.findAll { row -> row[3] == 'yes' }.collect { row -> row[1] }]
+            }
+            assert used == [controls: ['negative_controls'], exported: ['imported'], fixed: ['fixed']]
+            assertAll(
+                { assert snapshot(
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                    // All stable path name, with a relative path
+                    stable_path,
+                    // All files with stable contents
+                    stable_content
+                ).match() }
+            )
+        }
+    }
+}

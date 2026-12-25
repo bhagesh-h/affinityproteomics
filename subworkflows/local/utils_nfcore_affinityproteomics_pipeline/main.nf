@@ -34,6 +34,7 @@ workflow PIPELINE_INITIALISATION {
     input             //  string: Path to input samplesheet
     samples           //  string: Path to the sample table (optional)
     models            //  string: Path to the model definitions (optional)
+    lod_method        //  string: Source of the limit of detection
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -85,9 +86,10 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
-    // Samplesheet: one element per NPX file, [ meta, npx_file ]
+    // Samplesheet: one element per NPX file, [ meta, npx_file ], and the fixed LOD file of each dataset
     //
-    def files = validateDatasets(samplesheetToList(input, "${projectDir}/assets/schema_input.json"), file(input).parent)
+    def sheet = validateDatasets(samplesheetToList(input, "${projectDir}/assets/schema_input.json"), file(input).parent, lod_method)
+    def files = sheet.files
 
     //
     // Sample table and models: check that they agree with the samplesheet and
@@ -104,6 +106,7 @@ workflow PIPELINE_INITIALISATION {
 
     emit:
     samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
+    lod_files   = channel.fromList(sheet.lod_files)               // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
     samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
     versions    = ch_versions
 }
@@ -163,11 +166,15 @@ workflow PIPELINE_COMPLETION {
 // Every file of a dataset must describe the same project: one product, one sample
 // material and one kind of values. Adds the platform and a fixed file number.
 //
-def validateDatasets(sheet, folder) {
+def validateDatasets(sheet, folder, lod_method) {
     def problems = []
     // Relative paths start at the folder of the samplesheet
-    def rows = sheet.collect { meta, path -> [meta, path ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(path) : folder.resolve(path)] }
-    def absent = rows.findAll { _meta, npx_file -> !npx_file.exists() }.collect { _meta, npx_file -> npx_file.toString() }
+    def resolved = { path -> path ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(path) : folder.resolve(path) }
+    def rows = sheet.collect { meta, npx_file, _lod_file -> [meta, resolved.call(npx_file)] }
+    def lod_files = sheet.findAll { _meta, _npx_file, lod_file -> lod_file }
+        .groupBy { meta, _npx_file, _lod_file -> meta.id }
+        .collectEntries { dataset, entries -> [dataset, entries.collect { _meta, _npx_file, lod_file -> resolved.call(lod_file) }.unique()] }
+    def absent = (rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()).findAll { path -> !path.exists() }.collect { path -> path.toString() }
     if (absent) {
         problems << "these files do not exist: ${absent.join(', ')}"
     }
@@ -180,6 +187,13 @@ def validateDatasets(sheet, folder) {
             }
         }
     }
+    lod_files.findAll { _dataset, paths -> paths.size() > 1 }.each { dataset, paths ->
+        problems << "dataset '${dataset}' has several files in column 'lod_file': ${paths.collect { path -> path.name }.join(', ')}. Give one file for the whole dataset"
+    }
+    def without = lod_method == 'fixed' ? rows.collect { meta, _npx_file -> meta.id }.unique() - lod_files.keySet() : []
+    if (without) {
+        problems << "--lod_method fixed needs the column 'lod_file' for: ${without.join(', ')}"
+    }
     def repeated = rows.countBy { _meta, npx_file -> npx_file.toString() }.findAll { _path, n -> n > 1 }.keySet()
     if (repeated) {
         problems << "these files are listed more than once: ${repeated.collect { path -> file(path).name }.join(', ')}"
@@ -189,10 +203,11 @@ def validateDatasets(sheet, folder) {
     }
     def sizes = rows.countBy { meta, _npx_file -> meta.id }
     def number = [:]
-    return rows.collect { meta, npx_file ->
+    def files = rows.collect { meta, npx_file ->
         number[meta.id] = (number[meta.id] ?: 0) + 1
         [meta + [platform: 'olink', file_index: number[meta.id], n_files: sizes[meta.id]], npx_file]
     }
+    return [files: files, lod_files: lod_files.collect { dataset, paths -> [dataset, paths[0]] }]
 }
 
 //

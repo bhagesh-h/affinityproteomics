@@ -1,0 +1,72 @@
+name: olinkanalyze_lod
+description: Calculates the limit of detection with olink_lod() of the vendor package, from negative controls and from a fixed LOD file as far as possible
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - limit of detection
+tools:
+  - OlinkAnalyze:
+      description: R package of the vendor for reading and checking Olink exports
+      homepage: https://cran.r-project.org/package=OlinkAnalyze
+      licence: ["AGPL-3.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Checked values of one dataset
+        pattern: "*.parquet"
+        ontologies: []
+    - lod_file:
+        type: file
+        description: Fixed LOD file of the vendor, or [] without one
+        pattern: "*.csv"
+        ontologies:
+          - edam: http://edamontology.org/format_3752
+output:
+  lod:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: LOD of every row and source
+          pattern: "*.parquet"
+          ontologies: []
+  status:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.tsv:
+          type: file
+          description: Which sources were possible, with the reason
+          pattern: "*.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"
