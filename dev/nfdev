@@ -101,6 +101,9 @@ LOG="${NFDEV_OUT_ROOT}/logs/nfdev_$(date +%Y%m%d_%H%M%S)_${COMMAND}.log"
 # daemon resolves the bind mounts that Nextflow generates for task containers.
 mounts=( -v "${REPO}:${REPO}"
          -v "${NFDEV_OUT_ROOT}:${NFDEV_OUT_ROOT}" )
+# A linked git worktree keeps its git data in the main repository.
+git_dir="$(git -C "${REPO}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+[[ -n "${git_dir}" && "${git_dir}" != "${REPO}/.git" ]] && mounts+=( -v "${git_dir}:${git_dir}" )
 if [[ -n "${NFDEV_DATA_DIRS}" ]]; then
     IFS=':' read -r -a data_dirs <<< "${NFDEV_DATA_DIRS}"
     for d in "${data_dirs[@]}"; do

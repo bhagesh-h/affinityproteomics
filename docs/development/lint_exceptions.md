@@ -15,7 +15,9 @@ The nf-core/tools 4.2.2 template adds these entries for custom (non-nf-core) pip
 
 ## Exceptions added for this pipeline
 
-None yet.
+| Lint test         | Entry                          | Reason                                                                                                                   | Added      |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `files_unchanged` | `.github/workflows/branch.yml` | The template accepts only `dev` into `main`. Here each feature has its own pull request from a branch of this repository | 2026-12-25 |
 
 ## How to lint
 

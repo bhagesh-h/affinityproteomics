@@ -14,12 +14,12 @@ results/
 testing/
 testing*
 *.pyc
-__pycache__/
 null/
 .lineage/
 .nf-test/
 .nf-test.log
 .nf-test*.log
+__pycache__/
 
 # Study data must never be committed
 inputs/
