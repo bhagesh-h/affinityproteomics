@@ -1,0 +1,258 @@
+{
+    "explore - findings and default actions": {
+        "content": [
+            {
+                "assays": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_qc.tsv:md5,710573bba14628d2da4df69616542d2f"
+                    ]
+                ],
+                "attrition": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_attrition.tsv:md5,dd14f38698f2b357953fefd0b14da965"
+                    ]
+                ],
+                "exclusions": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_exclusions.tsv:md5,d642b73825daf3ba4f110077f5c96741"
+                    ]
+                ],
+                "findings": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_findings.tsv:md5,2d12a0ba30f79d994e399b23941a2741"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        [
+                            "quality_qc_attrition_mqc.tsv:md5,8bf68a4ba801610a865cb4bf8c7b3639",
+                            "quality_qc_findings_mqc.tsv:md5,f8912788cb835a825994512215056869",
+                            "quality_qc_summary_mqc.tsv:md5,07b56b23e0e61a1d189472f29afc9c0c"
+                        ]
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality.parquet:md5,1f0b3a9bcf4f7f01e193cc83b4a1e563"
+                    ]
+                ],
+                "samples": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_sample_qc.tsv:md5,d9a2b4666a7a3ad60f959f8cb8470bb7"
+                    ]
+                ],
+                "vendor_default": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_vendor_default.tsv:md5,164ce74ec80845019a83f2df7a6f0047"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,7203b3c4883b2a93ff6da7f3aca8ac91"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:40:32.853355667",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "assays": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_qc.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "attrition": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_attrition.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "exclusions": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_exclusions.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "findings": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_findings.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_qc_summary_mqc.tsv:md5,5ca4b878b4b19ffccbd471da684ef130"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "samples": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_sample_qc.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "vendor_default": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_vendor_default.tsv:md5,83fd341e0ebfbafe7789929abf78b3eb"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,d3c7c95c589784ae74a5f13f0e4ea95b"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:40:39.979901891",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

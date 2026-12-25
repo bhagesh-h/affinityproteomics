@@ -109,7 +109,7 @@
             "title": "Quality control",
             "type": "object",
             "fa_icon": "fas fa-clipboard-check",
-            "description": "Limits for the quality of assays and samples.",
+            "description": "Limits for the quality of assays and samples, and what to do with those that do not meet them.",
             "properties": {
                 "max_intra_cv": {
                     "type": "number",
@@ -140,6 +140,86 @@
                     "description": "Flag samples whose internal controls differ from the plate median by more than this NPX value.",
                     "help_text": "Used for the incubation and amplification controls. They are only in the exports of some products, such as Explore HT and Reveal.",
                     "fa_icon": "fas fa-vial"
+                },
+                "sample_fail_action": {
+                    "type": "string",
+                    "default": "mask_block",
+                    "enum": ["mask_block", "exclude", "flag"],
+                    "description": "What to do with blocks of a sample that the laboratory software rejected.",
+                    "help_text": "`mask_block` leaves out the values of the rejected block, `exclude` leaves out the whole sample, and `flag` keeps everything.",
+                    "fa_icon": "fas fa-ban"
+                },
+                "max_failed_fraction": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Leave out a sample completely if more than this share of its values is in rejected blocks.",
+                    "help_text": "Only used with `--sample_fail_action mask_block`.",
+                    "fa_icon": "fas fa-percent"
+                },
+                "outlier_action": {
+                    "type": "string",
+                    "default": "flag",
+                    "enum": ["flag", "exclude"],
+                    "description": "What to do with samples that are unusual in spread, median or principal components.",
+                    "help_text": "`exclude` leaves out the panel in which the sample is unusual. Strong biological effects look the same as technical ones, so look at the samples first.",
+                    "fa_icon": "fas fa-user-slash"
+                },
+                "identity_action": {
+                    "type": "string",
+                    "default": "flag",
+                    "enum": ["flag", "exclude"],
+                    "description": "What to do with samples that do not fit the reported sex or their own person.",
+                    "help_text": "With two samples per person, a swap puts all samples of both people on the list, and `exclude` leaves all of them out.",
+                    "fa_icon": "fas fa-id-card"
+                },
+                "replicate_handling": {
+                    "type": "string",
+                    "default": "best_qc",
+                    "enum": ["best_qc", "first", "keep"],
+                    "description": "Which sample to use if the sample table has several with the same replicate_group.",
+                    "help_text": "`best_qc` uses the sample with the fewest findings, then the most values, then the most detected proteins. `first` uses the first in the export, and `keep` uses all.",
+                    "fa_icon": "fas fa-clone"
+                },
+                "assay_warn_action": {
+                    "type": "string",
+                    "default": "flag",
+                    "enum": ["flag", "mask", "exclude"],
+                    "description": "What to do with assays that have a warning of the laboratory software.",
+                    "help_text": "`mask` leaves out the assay on the plates with the warning, and `exclude` leaves it out on all plates.",
+                    "fa_icon": "fas fa-exclamation-triangle"
+                },
+                "lod_action": {
+                    "type": "string",
+                    "default": "report",
+                    "enum": ["report", "exclude"],
+                    "description": "What to do with assays that have too many samples below the limit of detection.",
+                    "help_text": "The limit is `--max_below_lod`.",
+                    "fa_icon": "fas fa-ruler-vertical"
+                },
+                "max_below_lod": {
+                    "type": "number",
+                    "default": 0.25,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Largest accepted share of samples below the limit of detection for an assay.",
+                    "help_text": "Counted in the samples that are used after the quality control.",
+                    "fa_icon": "fas fa-percent"
+                },
+                "lod_group": {
+                    "type": "string",
+                    "description": "Column of the sample table. The share below the limit of detection is then counted in each group.",
+                    "help_text": "Useful if a protein is only present in one group, for example only in patients. Needs `--samples`.",
+                    "fa_icon": "fas fa-users"
+                },
+                "lod_group_rule": {
+                    "type": "string",
+                    "default": "all",
+                    "enum": ["all", "any"],
+                    "description": "An assay is listed if the share is too large in all groups or in any group.",
+                    "help_text": "`all` keeps proteins that are only detected in one group.",
+                    "fa_icon": "fas fa-object-group"
                 }
             }
         },

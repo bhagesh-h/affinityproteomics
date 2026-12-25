@@ -35,6 +35,7 @@ workflow PIPELINE_INITIALISATION {
     samples           //  string: Path to the sample table (optional)
     models            //  string: Path to the model definitions (optional)
     lod_method        //  string: Source of the limit of detection
+    lod_group         //  string: Column of the sample table for the share below the limit of detection (optional)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -98,7 +99,10 @@ workflow PIPELINE_INITIALISATION {
     if (models && !samples) {
         error("--models needs --samples, the table with one row per sample.")
     }
-    def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique()) : []
+    if (lod_group && !samples) {
+        error("--lod_group needs --samples, the table with one row per sample.")
+    }
+    def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
     if (models) {
         validateModels(models, sample_rows)
         log.warn("Models: they were checked. This version does not fit them yet.")
@@ -222,7 +226,7 @@ def shortList(entries) {
 // Read as text, so that IDs keep their leading zeros. Messages name columns and
 // samples, never phenotype values.
 //
-def validateSamples(samples, datasets) {
+def validateSamples(samples, datasets, lod_group) {
     def path = file(samples, checkIfExists: true)
     def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
     def problems = []
@@ -242,6 +246,15 @@ def validateSamples(samples, datasets) {
     def unexplained = rows.findAll { row -> row.exclude?.toLowerCase() == 'true' && !row.exclude_reason }.collect { row -> row.sample_id }
     if (unexplained) {
         problems << "these samples are excluded without an exclude_reason: ${shortList(unexplained)}"
+    }
+    if (lod_group && !rows[0].containsKey(lod_group)) {
+        problems << "it has no column '${lod_group}', which --lod_group asks for"
+    }
+    else if (lod_group) {
+        def ungrouped = datasets.findAll { dataset -> !rows.any { row -> row.dataset == dataset && row[lod_group] } }
+        if (ungrouped) {
+            problems << "the column '${lod_group}' of --lod_group is empty for the dataset(s): ${shortList(ungrouped)}"
+        }
     }
     if (problems) {
         error("Sample table:\n  - ${problems.join('\n  - ')}")

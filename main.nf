@@ -75,6 +75,7 @@ workflow {
         params.samples,
         params.models,
         params.lod_method,
+        params.lod_group,
         params.help,
         params.help_full,
         params.show_hidden

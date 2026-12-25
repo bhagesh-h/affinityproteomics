@@ -1,0 +1,185 @@
+name: npx_qcsummary
+description: Joins the findings of all quality checks, marks the values that the chosen actions leave out and counts what is left after each rule
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+  - filtering
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of one dataset with the columns lod and below_lod
+        pattern: "*.parquet"
+        ontologies: []
+    - assay_metrics:
+        type: file
+        description: Measures of NPX_ASSAYQC
+        pattern: "*_assay_metrics.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - sample_metrics:
+        type: file
+        description: Measures of NPX_SAMPLEQC
+        pattern: "*_sample_metrics.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - identity:
+        type: file
+        description: Results of NPX_IDENTITY
+        pattern: "*_identity.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - flags:
+        type: file
+        description: Findings of the three quality modules
+        pattern: "*_flags.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - vendor_default:
+        type: file
+        description: Counts of OLINKANALYZE_CLEANNPX
+        pattern: "*_cleannpx.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Matched sample table of NPX_CHECK, or []
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - rules:
+      type: file
+      description: Level, meaning and advice of every rule
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: All values with the columns use and excluded_by
+          pattern: "*.parquet"
+          ontologies: []
+  samples:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_sample_qc.tsv:
+          type: file
+          description: Result for each sample
+          pattern: "*_sample_qc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  assays:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_assay_qc.tsv:
+          type: file
+          description: Result for each assay
+          pattern: "*_assay_qc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  findings:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_findings.tsv:
+          type: file
+          description: All findings with meaning, advice and action
+          pattern: "*_findings.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  exclusions:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_exclusions.tsv:
+          type: file
+          description: What was left out, with the rule and the number of values
+          pattern: "*_exclusions.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  attrition:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_attrition.tsv:
+          type: file
+          description: Samples, assays and values that are left after each rule
+          pattern: "*_attrition.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  vendor_default:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_vendor_default.tsv:
+          type: file
+          description: Comparison with the default of the vendor package
+          pattern: "*_vendor_default.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_mqc.tsv:
+          type: file
+          description: Tables for MultiQC
+          pattern: "*_mqc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

@@ -129,6 +129,29 @@ Samples are compared by the spread, the median and the principal components of t
 | `--outlier_sd`            | Flag samples that are further than this from the mean of all samples, in standard deviations. Default 3, which needs at least 11 samples |
 | `--max_control_deviation` | Flag samples whose internal controls differ from the plate median by more than this. Default 0.3 NPX                                     |
 
+### What to leave out
+
+By default, the pipeline leaves out only what the laboratory rejected, what you exclude in the sample table, and repeated measurements of the same sample. Everything else is flagged, and you decide:
+
+| Parameter               | Values                          | Description                                                                                                                                                           |
+| ----------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--sample_fail_action`  | `mask_block`, `exclude`, `flag` | A rejected block of a sample: leave out the block (default), leave out the whole sample, or keep it                                                                   |
+| `--max_failed_fraction` | 0 to 1                          | With `mask_block`, leave out the whole sample if more than this share is rejected. Default 0.5                                                                        |
+| `--outlier_action`      | `flag`, `exclude`               | Samples that are unusual in spread, median or principal components                                                                                                    |
+| `--identity_action`     | `flag`, `exclude`               | Samples that do not fit the reported sex or their person                                                                                                              |
+| `--replicate_handling`  | `best_qc`, `first`, `keep`      | Samples with the same `replicate_group`: use the one with the fewest findings, then the most values, then the most detected proteins (default), use the first, or all |
+| `--assay_warn_action`   | `flag`, `mask`, `exclude`       | Assays with a warning of the laboratory: keep (default), leave out on the plates with the warning, or leave out on all plates                                         |
+| `--lod_action`          | `report`, `exclude`             | Assays with too many samples below the limit of detection                                                                                                             |
+| `--max_below_lod`       | 0 to 1                          | Largest accepted share of samples below the limit of detection. Default 0.25                                                                                          |
+| `--lod_group`           | column of the sample table      | Count the share in each group, for example in patients and in healthy people                                                                                          |
+| `--lod_group_rule`      | `all`, `any`                    | List an assay if the share is too large in all groups (default) or in any group                                                                                       |
+
+Think twice before you use `--lod_action exclude`. In a public Explore HT dataset it leaves 1,544 of 5,416 assays, and a protein that appears only in patients is a good marker. With `--lod_group` and the rule `all`, such proteins stay.
+
+The table `<dataset>_attrition.tsv` shows how many samples, assays and values each rule left out. See [What is used](output.md#what-is-used).
+
+### Checks that need the sample table
+
 The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person, and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
 
 ## Other options

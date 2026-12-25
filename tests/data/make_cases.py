@@ -199,6 +199,7 @@ def quality_study():
       0624, 0631  swapped tubes: the values belong to the other person
       0605  reported_sex is wrong for both visits of the person (0605, 0606)
       0640  excluded by hand in the sample table
+      0609, 0610  the same visit measured twice (replicate_group)
       FST   vendor warning on plate 2 only
       LIF   below the LOD in every sample, CSF2 in some
     """
@@ -239,11 +240,11 @@ def quality_study():
                 "Panel": "Inflammation", "Block": block, "Panel_Lot_Nr": "B1", "NPX": "NA" if failed else f"{value:.4f}", "LOD": f"{lod:.4f}", "Normalization": "Plate control",
                 "SampleQC": "FAIL" if failed else "PASS", "AssayQC": "WARN" if name == "FST" and plate == "Plate2" else "PASS",
             })  # fmt: skip
-    rows = [["dataset", "sample_id", "subject_id", "timepoint", "reported_sex", "group", "exclude", "exclude_reason"]]
+    rows = [["dataset", "sample_id", "subject_id", "timepoint", "reported_sex", "group", "replicate_group", "exclude", "exclude_reason"]]
     for name, (person, visit) in samples.items():
         reported = male[person] != (person == "P03")
         out = name == "0640"
-        rows.append(["quality", name, person, f"V{visit + 1}", "male" if reported else "female", "case" if int(person[1:]) <= 10 else "control", str(out).lower(), "consent withdrawn" if out else ""])
+        rows.append(["quality", name, person, "V1" if person == "P05" else f"V{visit + 1}", "male" if reported else "female", "case" if int(person[1:]) <= 10 else "control", "R1" if person == "P05" else "", str(out).lower(), "consent withdrawn" if out else ""])
     return table, rows
 
 

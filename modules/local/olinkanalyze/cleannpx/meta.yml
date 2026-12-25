@@ -1,0 +1,55 @@
+name: olinkanalyze_cleannpx
+description: Counts what clean_npx() of the vendor package would keep with its default settings, for comparison only
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+tools:
+  - OlinkAnalyze:
+      description: R package of the vendor for reading and checking Olink exports
+      homepage: https://cran.r-project.org/package=OlinkAnalyze
+      licence: ["AGPL-3.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of one dataset with the columns lod and below_lod
+        pattern: "*.parquet"
+        ontologies: []
+output:
+  kept:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_cleannpx.tsv:
+          type: file
+          description: Number of samples, assays and values that are left, or the reason why the function stopped
+          pattern: "*_cleannpx.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

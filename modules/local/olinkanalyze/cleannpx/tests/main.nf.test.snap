@@ -1,0 +1,58 @@
+{
+    "explore - what the vendor default keeps": {
+        "content": [
+            {
+                "kept": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_cleannpx.tsv:md5,038074eb5ffa00e43e895a5070c1593f"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,84055911757132274d11a08747fe81b5"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:40:31.109621779",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "kept": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_cleannpx.tsv:md5,d683eed1a885307cc6ee85a0222e7e9c"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,7d1dee5c333d0562bf91e77769c4583b"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:40:37.571030294",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -35,4 +35,31 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("actions that remove samples and assays") {
+
+        when {
+            params {
+                input              = "$projectDir/tests/data/cases/samplesheet_quality.csv"
+                samples            = "$projectDir/tests/data/cases/quality_samples.csv"
+                sample_fail_action = 'exclude'
+                outlier_action     = 'exclude'
+                identity_action    = 'exclude'
+                replicate_handling = 'first'
+                assay_warn_action  = 'mask'
+                lod_action         = 'exclude'
+                lod_group          = 'group'
+                outdir             = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert snapshot(
+                path("$outputDir/quality_control/quality_attrition.tsv").readLines(),
+                path("$outputDir/quality_control/quality_exclusions.tsv"),
+                path("$outputDir/quality_control/quality_vendor_default.tsv").readLines()
+            ).match()
+        }
+    }
 }
