@@ -124,7 +124,8 @@ jobs:
           path: pr-comment-fragment/
 
   confirm-pass:
-    needs: [nf-test]
+    # Also fails if the tests could not be listed. Otherwise "no test was run" would look like "all tests passed"
+    needs: [nf-test-changes, nf-test]
     if: always()
     runs-on: # use GitHub runners
       - "ubuntu-latest"
