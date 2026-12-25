@@ -1,0 +1,98 @@
+{
+    "check_only - correct models and findings without stopping": {
+        "content": [
+            {
+                "NPX_CHECK": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_HARMONISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INSPECT": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "Workflow": {
+                    "bhagesh-h/affinityproteomics": "v0.1.0dev"
+                }
+            },
+            [
+                "checks",
+                "checks/cases_check.tsv",
+                "checks/cases_completeness.tsv",
+                "checks/cases_samples.tsv",
+                "checks/doubled_check.tsv",
+                "checks/doubled_completeness.tsv",
+                "checks/doubled_samples.tsv",
+                "checks/files",
+                "checks/files/cases_1_inspect.json",
+                "checks/files/cases_1_npx_harmonise_log.tsv",
+                "checks/files/cases_1_olinkanalyze.tsv",
+                "checks/files/doubled_1_inspect.json",
+                "checks/files/doubled_1_npx_harmonise_log.tsv",
+                "checks/files/doubled_1_olinkanalyze.tsv",
+                "harmonised",
+                "harmonised/cases.parquet",
+                "harmonised/doubled.parquet",
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/llms-full.txt",
+                "multiqc/multiqc_data/multiqc.log",
+                "multiqc/multiqc_data/multiqc.parquet",
+                "multiqc/multiqc_data/multiqc_citations.txt",
+                "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_npx_checks_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
+                "multiqc/multiqc_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/npx_checks_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
+                "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/npx_checks_table.png",
+                "multiqc/multiqc_plots/png/npx_overview_table.png",
+                "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/npx_checks_table.svg",
+                "multiqc/multiqc_plots/svg/npx_overview_table.svg",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/affinityproteomics_software_mqc_versions.yml"
+            ],
+            [
+                "cases_check.tsv:md5,952c14362085f2adab9648247b68e258",
+                "cases_completeness.tsv:md5,7d3cee5fca17e1454316d4c71c8a4c96",
+                "cases_samples.tsv:md5,156f6b94b255cd57408266152dcf35af",
+                "doubled_check.tsv:md5,3dc1fc316e561027d3d2612764e18b0b",
+                "doubled_completeness.tsv:md5,7d3cee5fca17e1454316d4c71c8a4c96",
+                "doubled_samples.tsv:md5,7f7c592d06fa694a7f0d05a389c9557c",
+                "cases_1_inspect.json:md5,56e4afca59ea048733ce2675c315ecdf",
+                "cases_1_npx_harmonise_log.tsv:md5,9a44ddf34b03046fbd72ed07cde373e8",
+                "cases_1_olinkanalyze.tsv:md5,555d49c60568da21b2061203bb61cc6c",
+                "doubled_1_inspect.json:md5,effdf46ecc7f08bcc2b048c0cab12f57",
+                "doubled_1_npx_harmonise_log.tsv:md5,5abee6405547a41565fb2cfb0c6d0024",
+                "doubled_1_olinkanalyze.tsv:md5,fda200b3350cbd87d2f1b676b1c505ca",
+                "cases.parquet:md5,e7b9aeced231c18c9c02afa68890a62c",
+                "doubled.parquet:md5,5e0a85f7cdd243fa5a1d98bd6c780f7d",
+                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "multiqc_npx_checks_table.txt:md5,742d6e3b2f4c74cc2b289ef5bf0e8a74",
+                "multiqc_npx_overview_table.txt:md5,b2bef6f17855a4e88dac74ae730d424b"
+            ]
+        ],
+        "timestamp": "2026-12-25T19:44:18.11418182",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

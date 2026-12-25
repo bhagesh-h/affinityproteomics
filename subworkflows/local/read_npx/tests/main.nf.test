@@ -1,0 +1,77 @@
+nextflow_workflow {
+
+    name "Test Subworkflow READ_NPX"
+    script "../main.nf"
+    workflow "READ_NPX"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "subworkflows/read_npx"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+    tag "npx/check"
+    tag "olinkanalyze/readwide"
+    tag "olinkanalyze/checknpx"
+
+    test("two files in one dataset and one wide file") {
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [[id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 2], file("${projectDir}/tests/data/cases/panel_inflammation.csv", checkIfExists: true)],
+                    [[id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 2, n_files: 2], file("${projectDir}/tests/data/cases/panel_oncology.csv", checkIfExists: true)],
+                    [[id: 'wide', product: 'target96', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1], file("${projectDir}/tests/data/cases/wide_npx.csv", checkIfExists: true)]
+                )
+                input[1] = []
+                input[2] = []
+                input[3] = 'exact'
+                input[4] = false
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(sanitizeOutput(workflow.out)).match()
+        }
+    }
+
+    test("a finding of severity error stops the run") {
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [[id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1], file("${projectDir}/tests/data/cases/duplicated.csv", checkIfExists: true)]
+                )
+                input[1] = []
+                input[2] = []
+                input[3] = 'exact'
+                input[4] = false
+                """
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("The input checks found")
+        }
+    }
+
+    test("check_only reports the error and goes on") {
+        when {
+            workflow {
+                """
+                input[0] = channel.of(
+                    [[id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1], file("${projectDir}/tests/data/cases/duplicated.csv", checkIfExists: true)]
+                )
+                input[1] = []
+                input[2] = []
+                input[3] = 'exact'
+                input[4] = true
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(sanitizeOutput(workflow.out)).match()
+        }
+    }
+}

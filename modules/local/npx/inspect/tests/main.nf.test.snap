@@ -1,0 +1,58 @@
+{
+    "explore - semicolon and decimal comma": {
+        "content": [
+            {
+                "json": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_inspect.json:md5,546dbd77519e6d9e4369d2942acd6981"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,e12f137681a4e9c56f48a8cc3204f315"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:36:29.968847801",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "json": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_inspect.json:md5,c3b147064290e55e4db5b5bfb3c7e2d6"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,eb1253a19cb1994ffa52c391e0ddd629"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:36:44.909212438",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

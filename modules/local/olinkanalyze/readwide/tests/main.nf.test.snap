@@ -1,0 +1,58 @@
+{
+    "target 96 - stub": {
+        "content": [
+            {
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "target96",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_long.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,0997bfe17880f63825edd56792391ead"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:37:00.439136531",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "target 96 - wide": {
+        "content": [
+            {
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "target96",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_long.parquet:md5,d5ee5e72ac991d3c49aff88fb45b12eb"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,971b4bf6af656fe67dd3d6bb7c74eddf"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:36:51.529935263",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -28,7 +28,8 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_affi
 workflow BHAGESHH_AFFINITYPROTEOMICS {
 
     take:
-    samplesheet // channel: samplesheet read in from --input
+    samplesheet // channel: [ val(meta), path(npx_file) ], one element per row of --input
+    samples     //    path: sample table, or []
 
     main:
 
@@ -37,6 +38,10 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     //
     AFFINITYPROTEOMICS (
         samplesheet,
+        samples,
+        params.panel_annotation ? file(params.panel_annotation, checkIfExists: true) : [],
+        params.id_match,
+        params.check_only,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -64,6 +69,8 @@ workflow {
         args,
         params.outdir,
         params.input,
+        params.samples,
+        params.models,
         params.help,
         params.help_full,
         params.show_hidden
@@ -73,7 +80,8 @@ workflow {
     // WORKFLOW: Run main workflow
     //
     BHAGESHH_AFFINITYPROTEOMICS (
-        PIPELINE_INITIALISATION.out.samplesheet
+        PIPELINE_INITIALISATION.out.samplesheet,
+        PIPELINE_INITIALISATION.out.samples
     )
     //
     // SUBWORKFLOW: Run completion tasks

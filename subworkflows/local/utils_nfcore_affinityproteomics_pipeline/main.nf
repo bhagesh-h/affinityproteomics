@@ -32,6 +32,8 @@ workflow PIPELINE_INITIALISATION {
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir            //  string: The output directory where the results will be saved
     input             //  string: Path to input samplesheet
+    samples           //  string: Path to the sample table (optional)
+    models            //  string: Path to the model definitions (optional)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -83,31 +85,26 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
-    // Create channel from input file provided through params.input
+    // Samplesheet: one element per NPX file, [ meta, npx_file ]
     //
+    def files = validateDatasets(samplesheetToList(input, "${projectDir}/assets/schema_input.json"), file(input).parent)
 
-    channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map {
-            meta, fastq_1, fastq_2 ->
-                if (!fastq_2) {
-                    return [ meta.id, meta + [ single_end:true ], [ fastq_1 ] ]
-                } else {
-                    return [ meta.id, meta + [ single_end:false ], [ fastq_1, fastq_2 ] ]
-                }
-        }
-        .groupTuple()
-        .map { samplesheet ->
-            validateInputSamplesheet(samplesheet)
-        }
-        .map {
-            meta, fastqs ->
-                return [ meta, fastqs.flatten() ]
-        }
-        .set { ch_samplesheet }
+    //
+    // Sample table and models: check that they agree with the samplesheet and
+    // with each other before any task starts
+    //
+    if (models && !samples) {
+        error("--models needs --samples, the table with one row per sample.")
+    }
+    def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique()) : []
+    if (models) {
+        validateModels(models, sample_rows)
+        log.warn("Models: they were checked. This version does not fit them yet.")
+    }
 
     emit:
-    samplesheet = ch_samplesheet
+    samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
+    samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
     versions    = ch_versions
 }
 
@@ -163,44 +160,156 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
-// Validate channels from input samplesheet
+// Every file of a dataset must describe the same project: one product, one sample
+// material and one kind of values. Adds the platform and a fixed file number.
 //
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
-
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    if (!endedness_ok) {
-        error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
+def validateDatasets(sheet, folder) {
+    def problems = []
+    // Relative paths start at the folder of the samplesheet
+    def rows = sheet.collect { meta, path -> [meta, path ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(path) : folder.resolve(path)] }
+    def absent = rows.findAll { _meta, npx_file -> !npx_file.exists() }.collect { _meta, npx_file -> npx_file.toString() }
+    if (absent) {
+        problems << "these files do not exist: ${absent.join(', ')}"
     }
-
-    return [ metas[0], fastqs ]
+    rows.groupBy { meta, _npx_file -> meta.id }.each { dataset, entries ->
+        ['product', 'matrix', 'quant_type'].each { column ->
+            def found = entries.collect { meta, _npx_file -> meta[column] }.unique()
+            if (found.size() > 1) {
+                def advice = column == 'matrix' ? ' Values of different sample materials cannot be analysed as one dataset. Use one dataset for each.' : ''
+                problems << "dataset '${dataset}' has several values in column '${column}': ${found.join(', ')}.${advice}"
+            }
+        }
+    }
+    def repeated = rows.countBy { _meta, npx_file -> npx_file.toString() }.findAll { _path, n -> n > 1 }.keySet()
+    if (repeated) {
+        problems << "these files are listed more than once: ${repeated.collect { path -> file(path).name }.join(', ')}"
+    }
+    if (problems) {
+        error("Samplesheet:\n  - ${problems.join('\n  - ')}")
+    }
+    def sizes = rows.countBy { meta, _npx_file -> meta.id }
+    def number = [:]
+    return rows.collect { meta, npx_file ->
+        number[meta.id] = (number[meta.id] ?: 0) + 1
+        [meta + [platform: 'olink', file_index: number[meta.id], n_files: sizes[meta.id]], npx_file]
+    }
 }
+
+//
+// The first five entries of a list, for messages
+//
+def shortList(entries) {
+    return entries.take(5).join(', ') + (entries.size() > 5 ? " and ${entries.size() - 5} more" : '')
+}
+
+//
+// Sample table: unique IDs, known datasets, a reason for every exclusion.
+// Read as text, so that IDs keep their leading zeros. Messages name columns and
+// samples, never phenotype values.
+//
+def validateSamples(samples, datasets) {
+    def path = file(samples, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def problems = []
+    def reserved = ['sample_id_table', 'match', 'sample_uid', 'value', 'feature_id']
+    def clashes = reserved.intersect(rows[0].keySet() as List)
+    if (clashes) {
+        problems << "these column names are used by the pipeline, rename them: ${clashes.join(', ')}"
+    }
+    def repeated = rows.countBy { row -> [row.dataset, row.sample_id] }.findAll { _key, n -> n > 1 }.keySet().collect { key -> key[1] }
+    if (repeated) {
+        problems << "these samples appear more than once in their dataset: ${shortList(repeated)}"
+    }
+    def unknown = rows.collect { row -> row.dataset }.unique() - datasets
+    if (unknown) {
+        problems << "these datasets are not in the samplesheet: ${shortList(unknown)}"
+    }
+    def unexplained = rows.findAll { row -> row.exclude?.toLowerCase() == 'true' && !row.exclude_reason }.collect { row -> row.sample_id }
+    if (unexplained) {
+        problems << "these samples are excluded without an exclude_reason: ${shortList(unexplained)}"
+    }
+    if (problems) {
+        error("Sample table:\n  - ${problems.join('\n  - ')}")
+    }
+    def without = datasets - rows.collect { row -> row.dataset }
+    if (without) {
+        log.warn("Sample table: no rows for the dataset(s) ${without.join(', ')}")
+    }
+    log.info("Sample table: ${rows.size()} samples of ${rows.collect { row -> row.subject_id }.unique().size()} subjects, ${rows[0].size()} columns")
+    return rows
+}
+
+//
+// Models: columns exist, levels exist, enough samples, and repeated samples of one
+// subject are not treated as independent
+//
+def validateModels(models, sample_rows) {
+    def path = file(models, checkIfExists: true)
+    def entries = new org.yaml.snakeyaml.Yaml().load(path.text)
+    def columns = sample_rows[0].keySet()
+    def problems = []
+    def repeated = entries.countBy { model -> model.name }.findAll { _name, n -> n > 1 }.keySet()
+    if (repeated) {
+        problems << "these model names are used more than once: ${repeated.join(', ')}"
+    }
+    entries.each { model ->
+        def fixed = (model.covariates ?: []).findAll { covariate -> !covariate.startsWith('@') }
+        def named = [model.trait, model.time, model.event, model.interaction, model.stratify_by, model.subset?.column] + fixed + (model.random ?: [])
+        def missing = named.findAll { column -> column && !(column in columns) }.unique()
+        if (missing) {
+            problems << "model '${model.name}' uses columns that are not in the sample table: ${missing.join(', ')}"
+            return
+        }
+        if (model.trait in fixed) {
+            problems << "model '${model.name}' has its trait '${model.trait}' among the covariates"
+        }
+        def accepted = model.subset ? (model.subset.in ?: [model.subset.equals]).collect { value -> value.toString() } : []
+        def rows = sample_rows.findAll { row -> row.exclude?.toLowerCase() != 'true' && row[model.trait] && (!model.subset || row[model.subset.column] in accepted) }
+        if (model.trait_type in ['continuous', 'survival'] && rows.any { row -> !row[model.trait].isNumber() }) {
+            problems << "model '${model.name}': the trait '${model.trait}' has values that are not numbers"
+        }
+        def levels = rows.collect { row -> row[model.trait] }.unique()
+        if (model.trait_type == 'binary' && levels.size() != 2) {
+            problems << "model '${model.name}': the binary trait '${model.trait}' has ${levels.size()} levels instead of 2"
+        }
+        def wanted = ((model.reference != null ? [model.reference] : []) + (model.levels ?: [])).collect { level -> level.toString() }
+        if (model.trait_type in ['binary', 'categorical', 'ordinal'] && !levels.containsAll(wanted)) {
+            problems << "model '${model.name}': the reference or levels given in the model do not all occur in the column '${model.trait}'"
+        }
+        def min_n = model.min_n ?: 20
+        if (rows.size() < min_n) {
+            problems << "model '${model.name}' has ${rows.size()} samples with a value for '${model.trait}', fewer than min_n (${min_n})"
+        }
+        // Replicates count once; the same sample measured in two datasets is a bridge sample
+        def units = rows.groupBy { row -> [row.dataset, row.subject_id] }
+            .collectEntries { key, group -> [key, group.collect { row -> row.replicate_group ?: row.sample_id }.unique().size()] }
+        def several = units.count { _key, n -> n > 1 }
+        if (several && !('subject_id' in (model.random ?: []))) {
+            problems << "model '${model.name}': ${several} subject(s) have more than one sample. They are not independent. Add 'random: [subject_id]', choose one time point with 'subset', or give repeated measurements of one sample the same 'replicate_group'"
+        }
+    }
+    if (problems) {
+        error("Models:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Models: ${entries.size()} checked (${entries.collect { model -> model.name }.join(', ')})")
+}
+
 //
 // Generate methods description for MultiQC
 //
 def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def citation_text = [
-            "Tools used in the workflow included:",
-            "MultiQC (Ewels et al. 2016)",
-            "."
-        ].join(' ').trim()
-
-    return citation_text
+    return [
+        "Olink exports were read and checked with pandas (McKinney 2010), Apache Arrow and OlinkAnalyze.",
+        "Results of the checks were summarised with MultiQC (Ewels et al. 2016)."
+    ].join(' ')
 }
 
 def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def reference_text = [
-            "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
-        ].join(' ').trim()
-
-    return reference_text
+    return [
+        "<li>McKinney W. Data structures for statistical computing in Python. Proceedings of the 9th Python in Science Conference. 2010:56-61. doi: <a href='https://doi.org/10.25080/Majora-92bf1922-00a'>10.25080/Majora-92bf1922-00a</a></li>",
+        "<li>Nevola K, Sun J, Guess M, et al. OlinkAnalyze: facilitate analysis of proteomic data from Olink. R package. <a href='https://cran.r-project.org/package=OlinkAnalyze'>cran.r-project.org/package=OlinkAnalyze</a></li>",
+        "<li>Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016;32(19):3047-3048. doi: <a href='https://doi.org/10.1093/bioinformatics/btw354'>10.1093/bioinformatics/btw354</a></li>"
+    ].join(' ')
 }
 
 def methodsDescriptionText(mqc_methods_yaml) {
@@ -224,12 +333,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["nodoi_text"] = meta.manifest_map.doi ? "" : "<li>If available, make sure to update the text to include the Zenodo DOI of version of the pipeline used. </li>"
 
     // Tool references
-    meta["tool_citations"] = ""
-    meta["tool_bibliography"] = ""
-
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
+    meta["tool_citations"] = toolCitationText()
+    meta["tool_bibliography"] = toolBibliographyText()
 
 
     def methods_text = mqc_methods_yaml.text

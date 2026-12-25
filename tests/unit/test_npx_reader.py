@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Tests of the reading and checking rules (bin/npx_*.py) on the files in tests/data.
+
+Runs the scripts as the pipeline does. Needs only the image of the NPX modules:
+    dev/nfdev unit
+"""
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+CASES = REPO / "tests" / "data" / "cases"
+RULES = yaml.safe_load((REPO / "assets" / "check_rules.yml").read_text())
+
+
+def script(name, *args, cwd):
+    return subprocess.run([sys.executable, REPO / "bin" / name, *map(str, args)], cwd=cwd, capture_output=True, text=True, check=False)
+
+
+class Reader(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+
+    def read(self, *files, product="explore3072", dataset="cases", samples=None, id_match="exact", harmonise=()):
+        """Inspect, harmonise and check. Returns data, findings by rule, and the inspection of the last file."""
+        parts = []
+        for number, file in enumerate(files):
+            result = script("npx_inspect.py", "--input", file, "--output", f"{number}.json", cwd=self.work)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            result = script(
+                "npx_harmonise.py", "--input", file, "--inspect", f"{number}.json", "--dataset", dataset, "--prefix", f"part{number}",
+                "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv", *harmonise, cwd=self.work,
+            )  # fmt: skip
+            self.assertEqual(result.returncode, 0, result.stderr)
+            parts.append(number)
+        extra = ["--samples", samples, "--id_match", id_match] if samples else []
+        result = script(
+            "npx_check.py", "--npx", *[f"part{n}.parquet" for n in parts], "--logs", *[f"part{n}_harmonise_log.tsv" for n in parts],
+            "--inspect", *[f"{n}.json" for n in parts], "--dataset", dataset, "--product", product, "--matrix", "serum",
+            "--platforms", REPO / "assets/platforms.yml", "--rules", REPO / "assets/check_rules.yml", "--prefix", "out", *extra, cwd=self.work,
+        )  # fmt: skip
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.output = result.stdout + result.stderr
+        findings = pd.read_csv(self.work / "out_check.tsv", sep="\t", keep_default_na=False).set_index("rule")
+        return pd.read_parquet(self.work / "out.parquet"), findings, json.loads((self.work / f"{parts[-1]}.json").read_text())
+
+    def refused(self, file, step="npx_inspect.py", **options):
+        """Message of a file that must stop the run."""
+        result = script("npx_inspect.py", "--input", CASES / file, "--output", "i.json", cwd=self.work)
+        if step == "npx_harmonise.py":
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = [item for key, value in options.items() for item in (f"--{key}", value)]
+            result = script(
+                step, "--input", CASES / file, "--inspect", "i.json", "--dataset", "cases", "--prefix", "x",
+                "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv", *arguments, cwd=self.work,
+            )  # fmt: skip
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stderr.startswith("ERROR: "), result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        return result.stderr
+
+
+class SameContent(Reader):
+    """The form of the file must not change the result."""
+
+    def test_every_form_gives_the_same_table(self):
+        columns = ["source_file", "source_row"]
+        plain, findings, info = self.read(CASES / "plain.csv")
+        self.assertEqual(len(plain), 105)
+        self.assertFalse(set(findings["severity"]) & {"error", "warning"})
+        self.assertEqual((info["delimiter"], info["line_ends"], info["encoding"]), (",", "LF", "utf-8"))
+        forms = {
+            "carriage_return.csv": {"line_ends": "CR"},
+            "semicolon_decimal_comma.csv": {"delimiter": ";"},
+            "tab_windows_line_ends.txt": {"delimiter": "\t", "line_ends": "CRLF", "encoding": "utf-8 with byte order mark"},
+            "export.zip": {"compression": "zip", "inner_file": "project_NPX.csv", "notes": ["checksum in checksum_sha256.txt matches"]},
+            "plain.csv.gz": {"compression": "gzip"},
+        }
+        for file, expected in forms.items():
+            with self.subTest(file):
+                data, _, info = self.read(CASES / file)
+                pd.testing.assert_frame_equal(data.drop(columns=columns), plain.drop(columns=columns))
+                self.assertEqual({key: info[key] for key in expected}, expected)
+        with self.subTest("one file per panel"):
+            data, _, _ = self.read(CASES / "panel_inflammation.csv", CASES / "panel_oncology.csv")
+            pd.testing.assert_frame_equal(data.drop(columns=columns), plain.drop(columns=columns))
+
+    def test_parquet_and_excel(self):
+        plain, _, _ = self.read(CASES / "plain.csv")
+        table = pd.read_csv(CASES / "plain.csv", dtype="str", keep_default_na=False)
+        for column in ("NPX", "LOD"):
+            table[column] = table[column].astype("float64")
+        table.to_parquet(self.work / "export.parquet")
+        table.to_excel(self.work / "export.xlsx", index=False)
+        for file, form in (("export.parquet", "parquet"), ("export.xlsx", "excel")):
+            with self.subTest(file):
+                data, _, info = self.read(self.work / file)
+                self.assertEqual(info["format"], form)
+                pd.testing.assert_frame_equal(data.drop(columns="source_file"), plain.drop(columns="source_file"))
+
+    def test_same_input_gives_same_file(self):
+        self.read(CASES / "plain.csv")
+        first = (self.work / "out.parquet").read_bytes()
+        self.read(CASES / "plain.csv")
+        self.assertEqual(first, (self.work / "out.parquet").read_bytes())
+
+
+class Content(Reader):
+    def test_types_and_ids(self):
+        data, _, _ = self.read(CASES / "plain.csv")
+        self.assertIn("0012", set(data["sample_id"]))
+        self.assertEqual(data.groupby("sample_type")["sample_id"].nunique().to_dict(), {"NEGATIVE_CONTROL": 1, "PLATE_CONTROL": 1, "SAMPLE": 12, "SAMPLE_CONTROL": 1})
+        self.assertEqual(set(data.loc[data["feature_id"] == "OID20104", "uniprot"]), {"Q14213;Q8NEV9"})
+        self.assertEqual(set(data["platform"]), {"olink"})
+        self.assertEqual(set(data["unit"]), {"NPX"})
+
+    def test_two_qc_columns(self):
+        data, findings, _ = self.read(CASES / "two_qc_columns.csv")
+        self.assertEqual(findings.loc["qc_columns_disagree", "count"], 3)
+        self.assertEqual(set(data.loc[data["sample_qc"] == "WARN", "sample_id"]), {"0045"})
+
+    def test_sample_type_that_is_no_type(self):
+        data, findings, _ = self.read(CASES / "sample_type_plasma.csv")
+        self.assertEqual(findings.loc["sample_type_from_name", "count"], 3)
+        self.assertEqual(data.loc[data["sample_type"] == "SAMPLE", "sample_id"].nunique(), 12)
+
+    def test_no_qc_columns_is_not_passed(self):
+        data, findings, _ = self.read(CASES / "no_qc_columns.csv")
+        self.assertEqual(set(data["sample_qc"]) | set(data["assay_qc"]), {"NOT_AVAILABLE"})
+        self.assertIn("qc_not_available", findings.index)
+        self.assertIn("sample_type_unknown", findings.index)
+
+    def test_mixed_normalisation(self):
+        _, findings, _ = self.read(CASES / "mixed_normalisation.csv")
+        self.assertEqual(findings.loc["mixed_normalisation", "severity"], "warning")
+
+    def test_incomplete_panel_ignores_controls(self):
+        _, findings, _ = self.read(CASES / "incomplete_panel.csv")
+        self.assertEqual(findings.loc["incomplete_panels", ["count", "examples"]].to_list(), [1, "78"] if findings.loc["incomplete_panels", "examples"] == 78 else [1, "0078"])
+        table = pd.read_csv(self.work / "out_completeness.tsv", sep="\t", dtype="str")
+        self.assertEqual(table.loc[table["status"] == "missing", ["sample_id", "panel"]].values.tolist(), [["0078", "Oncology"]])
+
+    def test_panel_annotation(self):
+        (self.work / "names.csv").write_text("OlinkID,UniProt,Assay\nOID20101,P00001,NEW\n")
+        data, _, _ = self.read(CASES / "plain.csv", harmonise=["--panel_annotation", "names.csv"])
+        self.assertEqual(data.loc[data["feature_id"] == "OID20101", ["uniprot", "assay"]].drop_duplicates().values.tolist(), [["P00001", "NEW"]])
+
+    def test_reveal_subset(self):
+        data, findings, _ = self.read(REPO / "tests/data/reveal_subset.csv.gz", product="reveal")
+        self.assertEqual((len(data), data["feature_id"].nunique()), (8250, 150))
+        self.assertEqual(data["assay_type"].value_counts().to_dict(), {"assay": 8085, "ext_ctrl": 55, "inc_ctrl": 55, "amp_ctrl": 55})
+        self.assertEqual(findings.loc["few_negative_controls", "count"], 4)
+        self.assertEqual(data["count"].isna().sum(), 0)
+
+
+class SampleTable(Reader):
+    def table(self, change):
+        text = change((CASES / "samples.csv").read_text())
+        (self.work / "samples.csv").write_text(text)
+        return self.work / "samples.csv"
+
+    def test_exact_match(self):
+        _, findings, _ = self.read(CASES / "plain.csv", samples=CASES / "samples.csv")
+        self.assertFalse(set(findings["severity"]) & {"error", "warning"})
+        matched = pd.read_csv(self.work / "out_samples.tsv", sep="\t", dtype="str")
+        self.assertEqual((len(matched), set(matched["match"])), (12, {"exact"}))
+
+    def test_lost_zeros_stop_and_explain(self):
+        _, findings, _ = self.read(CASES / "zeros_lost.csv", samples=CASES / "samples.csv")
+        self.assertEqual(findings.loc["ids_match_only_after_trimming", ["severity", "count"]].to_list(), ["error", 12])
+        status = json.loads((self.work / "out_status.json").read_text())
+        self.assertIn("--id_match relaxed", status["errors"][0])
+
+    def test_lost_zeros_relaxed(self):
+        _, findings, _ = self.read(CASES / "zeros_lost.csv", samples=CASES / "samples.csv", id_match="relaxed")
+        self.assertNotIn("error", set(findings["severity"]))
+        matched = pd.read_csv(self.work / "out_samples.tsv", sep="\t", dtype="str").set_index("sample_id")
+        self.assertEqual(matched.loc["12", ["sample_id_table", "subject_id"]].to_list(), ["0012", "S1"])
+
+    def test_ambiguous_ids_are_never_matched(self):
+        samples = self.table(lambda text: text + "cases,012,S9,V1,female,case,50\n")
+        _, findings, _ = self.read(CASES / "zeros_lost.csv", samples=samples, id_match="relaxed")
+        matched = pd.read_csv(self.work / "out_samples.tsv", sep="\t", dtype="str").set_index("sample_id")
+        self.assertEqual(matched.loc["12", "match"], "not in table")
+        self.assertEqual(findings.loc["samples_not_in_table", "count"], 1)
+
+    def test_differences_in_both_directions(self):
+        samples = self.table(lambda text: text.replace("cases,0045", "cases,9999"))
+        _, findings, _ = self.read(CASES / "plain.csv", samples=samples)
+        self.assertEqual(findings.loc[["samples_not_in_table", "table_rows_without_data"], "count"].to_list(), [1, 1])
+
+    def test_nothing_shared(self):
+        samples = self.table(lambda text: re.sub(r"cases,(\d+)", r"cases,X\1", text))
+        _, findings, _ = self.read(CASES / "plain.csv", samples=samples)
+        self.assertEqual(findings.loc["no_shared_samples", "severity"], "error")
+
+    def test_dataset_without_rows(self):
+        _, findings, _ = self.read(CASES / "plain.csv", samples=CASES / "samples.csv", dataset="other")
+        self.assertEqual(findings.loc["dataset_not_in_table", "severity"], "warning")
+
+    def test_phenotypes_are_not_printed(self):
+        samples = self.table(lambda text: text.replace(",case,", ",SECRETVALUE,"))
+        self.read(CASES / "plain.csv", samples=samples)
+        self.assertNotIn("SECRETVALUE", self.output)
+        self.assertNotIn("SECRETVALUE", (self.work / "out_check.tsv").read_text())
+
+
+class Errors(Reader):
+    def test_duplicates(self):
+        _, findings, _ = self.read(CASES / "duplicated.csv")
+        self.assertEqual(findings.loc["duplicate_measurement", ["severity", "count"]].to_list(), ["error", 3])
+
+    def test_wrong_product(self):
+        _, findings, _ = self.read(CASES / "plain.csv", product="explore_ht")
+        self.assertEqual(findings.loc["product_differs", "severity"], "error")
+
+    def test_refused_files(self):
+        expected = {
+            "wide_ct.csv": ("npx_inspect.py", "Ct values"),
+            "no_npx_column.csv": ("npx_inspect.py", "no column 'NPX'"),
+            "export_damaged.zip": ("npx_inspect.py", "does not match the checksum"),
+            "linear_values.csv": ("npx_harmonise.py", "linear scale"),
+            "not_numbers.csv": ("npx_harmonise.py", "not numbers: > LOD"),
+        }
+        for file, (step, message) in expected.items():
+            with self.subTest(file):
+                self.assertIn(message, self.refused(file, step))
+
+    def test_wrong_quant_type(self):
+        self.assertIn("quant_type", self.refused("plain.csv", "npx_harmonise.py", quant_type="QUANT"))
+
+
+class Rules(unittest.TestCase):
+    def test_every_rule_in_the_code_is_explained(self):
+        code = "".join((REPO / "bin" / name).read_text() for name in ("npx_check.py", "npx_harmonise.py"))
+        for rule, text in RULES.items():
+            with self.subTest(rule):
+                self.assertIn(f'"{rule}"', code)
+                self.assertEqual(set(text), {"severity", "unit", "meaning", "what_to_do"})
+                self.assertIn(text["severity"], ("error", "warning", "note"))
+        used = set(re.findall(r'report\.add\(\s*"(\w+)"', code))
+        self.assertLessEqual(used, set(RULES))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

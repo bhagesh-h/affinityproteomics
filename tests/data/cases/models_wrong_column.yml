@@ -1,0 +1,11 @@
+- name: group_bmi
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [bmi]
+  min_n: 6
+  random: [subject_id]

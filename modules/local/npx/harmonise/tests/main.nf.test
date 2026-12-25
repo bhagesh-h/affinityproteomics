@@ -1,0 +1,113 @@
+nextflow_process {
+
+    name "Test Process NPX_HARMONISE"
+    script "../main.nf"
+    process "NPX_HARMONISE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+
+    test("explore - semicolon and decimal comma") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/semicolon_decimal_comma.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/semicolon_decimal_comma.csv", checkIfExists: true)
+                ]).join(NPX_INSPECT.out.json)
+                input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                input[3] = []
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - two QC columns") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/two_qc_columns.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/two_qc_columns.csv", checkIfExists: true)
+                ]).join(NPX_INSPECT.out.json)
+                input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                input[3] = []
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                ]).join(NPX_INSPECT.out.json)
+                input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                input[3] = []
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+}

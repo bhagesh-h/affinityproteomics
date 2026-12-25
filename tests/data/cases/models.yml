@@ -1,0 +1,24 @@
+- name: group_v1
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+  min_n: 6
+  subset:
+    column: timepoint
+    equals: V1
+- name: group_all
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+  min_n: 6
+  random: [subject_id]

@@ -1,0 +1,96 @@
+nextflow_pipeline {
+
+    name "Test the checks at the start of the pipeline"
+    script "../main.nf"
+    tag "pipeline"
+    tag "input_checks"
+
+    test("samplesheet - all problems in one message") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_wrong.csv"
+                samples = null
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            def text = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert text.contains("these files do not exist") },
+                { assert text.contains("dataset 'cases' has several values in column 'matrix'") },
+                { assert text.contains("these files are listed more than once: plain.csv") }
+            )
+        }
+    }
+
+    test("models - repeated samples of a subject treated as independent") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_findings.csv"
+                samples = "$projectDir/tests/data/cases/samples.csv"
+                models  = "$projectDir/tests/data/cases/models_repeated.yml"
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("subject(s) have more than one sample")
+        }
+    }
+
+    test("models - column that is not in the sample table") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_findings.csv"
+                samples = "$projectDir/tests/data/cases/samples.csv"
+                models  = "$projectDir/tests/data/cases/models_wrong_column.yml"
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("uses columns that are not in the sample table: bmi")
+        }
+    }
+
+    test("data errors stop the run after the check tables were written") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_findings.csv"
+                samples = null
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("dataset 'doubled':")
+            assert path("$outputDir/checks/doubled_check.tsv").exists()
+        }
+    }
+
+    test("check_only - correct models and findings without stopping") {
+        when {
+            params {
+                input      = "$projectDir/tests/data/cases/samplesheet_findings.csv"
+                samples    = "$projectDir/tests/data/cases/samples.csv"
+                models     = "$projectDir/tests/data/cases/models.yml"
+                check_only = true
+                outdir     = "$outputDir"
+            }
+        }
+        then {
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            assert workflow.success
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                stable_path,
+                stable_content
+            ).match()
+        }
+    }
+}

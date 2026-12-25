@@ -1,0 +1,128 @@
+{
+    "explore - semicolon and decimal comma": {
+        "content": [
+            {
+                "log": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_npx_harmonise_log.tsv:md5,c3fa3bd5f8b8710e4ddd9f54d92f917c"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_npx.parquet:md5,a7650cfdc2822e224c812079d93e23eb"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,81f04d52e8fcdded0c6a04e832ec173c"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:36:31.235605363",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - two QC columns": {
+        "content": [
+            {
+                "log": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_npx_harmonise_log.tsv:md5,58701089d3e87c12eeebb139a973b7ad"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_npx.parquet:md5,3892848d74e275a8475955c92ed48bad"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,81f04d52e8fcdded0c6a04e832ec173c"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:36:37.610317416",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "log": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_npx_harmonise_log.tsv:md5,5a2c2921b1bf1e66f7160bcf15783a27"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_1_npx.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,e42c90100f2a7186642dbf601834bafb"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:36:42.859358625",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

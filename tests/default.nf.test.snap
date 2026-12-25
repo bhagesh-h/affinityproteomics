@@ -2,11 +2,41 @@
     "-profile test": {
         "content": [
             {
+                "NPX_CHECK": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_HARMONISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INSPECT": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
                 "Workflow": {
                     "bhagesh-h/affinityproteomics": "v0.1.0dev"
                 }
             },
             [
+                "checks",
+                "checks/files",
+                "checks/files/reveal_1_inspect.json",
+                "checks/files/reveal_1_npx_harmonise_log.tsv",
+                "checks/files/reveal_1_olinkanalyze.tsv",
+                "checks/reveal_check.tsv",
+                "checks/reveal_completeness.tsv",
+                "checks/reveal_samples.tsv",
+                "harmonised",
+                "harmonised/reveal.parquet",
                 "multiqc",
                 "multiqc/multiqc_data",
                 "multiqc/multiqc_data/llms-full.txt",
@@ -14,17 +44,38 @@
                 "multiqc/multiqc_data/multiqc.parquet",
                 "multiqc/multiqc_data/multiqc_citations.txt",
                 "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_npx_checks_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/npx_checks_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
+                "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/npx_checks_table.png",
+                "multiqc/multiqc_plots/png/npx_overview_table.png",
+                "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/npx_checks_table.svg",
+                "multiqc/multiqc_plots/svg/npx_overview_table.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/affinityproteomics_software_mqc_versions.yml"
             ],
             [
-                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f"
+                "reveal_1_inspect.json:md5,928e5873faca62720633068c3e96c9f1",
+                "reveal_1_npx_harmonise_log.tsv:md5,374fd500c31263859762672a71a81d28",
+                "reveal_1_olinkanalyze.tsv:md5,9537e0125f18a05599e2b353c949a6fa",
+                "reveal_check.tsv:md5,b96f71c970e1cdee4c9115e7154159c9",
+                "reveal_completeness.tsv:md5,669bd91fd3efcb43f5e2867557209550",
+                "reveal_samples.tsv:md5,2959e173c93309ed97881f585007e767",
+                "reveal.parquet:md5,2adf02f47028522d4ba8407668cfa879",
+                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "multiqc_npx_checks_table.txt:md5,39252ccd78d5e874c63aace0ec144666",
+                "multiqc_npx_overview_table.txt:md5,fe9f2bc00c6bef3b15b982094640f17f"
             ]
         ],
-        "timestamp": "2026-12-25T19:31:07.095244996",
+        "timestamp": "2026-12-25T19:43:57.805650669",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

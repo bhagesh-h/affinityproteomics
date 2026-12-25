@@ -2,32 +2,52 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_input.json",
     "title": "bhagesh-h/affinityproteomics pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input",
+    "description": "One row per NPX export file",
     "type": "array",
     "items": {
         "type": "object",
         "properties": {
-            "sample": {
+            "dataset": {
                 "type": "string",
-                "pattern": "^\\S+$",
-                "errorMessage": "Sample name must be provided and cannot contain spaces",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "errorMessage": "Column 'dataset' must be given and may only contain letters, digits and '_'",
                 "meta": ["id"]
             },
-            "fastq_1": {
+            "npx_file": {
                 "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+\\.(csv|txt|tsv|parquet|xlsx|zip|gz)$",
+                "errorMessage": "Column 'npx_file' must be a file path without spaces, ending in .csv, .txt, .tsv, .parquet, .xlsx, .zip or .gz"
             },
-            "fastq_2": {
+            "product": {
                 "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "enum": [
+                    "target48",
+                    "target96",
+                    "flex",
+                    "focus",
+                    "explore384",
+                    "explore1536",
+                    "explore3072",
+                    "explore_ht",
+                    "reveal"
+                ],
+                "errorMessage": "Column 'product' must be one of target48, target96, flex, focus, explore384, explore1536, explore3072, explore_ht, reveal",
+                "meta": ["product"]
+            },
+            "matrix": {
+                "type": "string",
+                "enum": ["plasma_edta", "plasma_citrate", "plasma_heparin", "serum", "csf", "other"],
+                "errorMessage": "Column 'matrix' must be one of plasma_edta, plasma_citrate, plasma_heparin, serum, csf, other",
+                "meta": ["matrix"]
+            },
+            "quant_type": {
+                "type": "string",
+                "enum": ["NPX", "QUANT"],
+                "default": "NPX",
+                "errorMessage": "Column 'quant_type' must be NPX or QUANT. Ct values are not supported: export the project as NPX from the vendor software",
+                "meta": ["quant_type"]
             }
         },
-        "required": ["sample", "fastq_1"]
+        "required": ["dataset", "npx_file", "product", "matrix"]
     }
 }

@@ -1,0 +1,13 @@
+dataset,sample_id,subject_id,timepoint,reported_sex,group,age
+cases,0012,S1,V1,female,case,45
+cases,0045,S1,V2,female,case,67
+cases,0078,S2,V1,male,case,64
+cases,0101,S2,V2,male,case,38
+cases,0133,S3,V1,female,case,53
+cases,0160,S3,V2,female,case,68
+cases,0187,S4,V1,male,control,60
+cases,0214,S4,V2,male,control,70
+cases,0241,S5,V1,female,control,67
+cases,0268,S5,V2,female,control,34
+cases,0295,S6,V1,male,control,68
+cases,0322,S6,V2,male,control,30

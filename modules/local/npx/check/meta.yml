@@ -1,0 +1,158 @@
+name: npx_check
+description: Joins the files of a dataset, checks the values and the sample table against fixed rules and writes every finding
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+  - validation
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of one file in the long format with fixed column names, one per export of the dataset
+        pattern: "*.parquet"
+        ontologies: []
+    - logs:
+        type: file
+        description: Logs of NPX_HARMONISE
+        pattern: "*_harmonise_log.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - inspect:
+        type: file
+        description: What NPX_INSPECT found out about the file
+        pattern: "*_inspect.json"
+        ontologies:
+          - edam: http://edamontology.org/format_3464
+    - vendor_checks:
+        type: file
+        description: Findings of OLINKANALYZE_CHECKNPX
+        pattern: "*_olinkanalyze.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - samples:
+      type: file
+      description: Sample table, or [] without one
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
+  - platforms:
+      type: file
+      description: Products, panels and control names of each platform
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+  - rules:
+      type: file
+      description: Severity, meaning and advice of every rule
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+  - id_match:
+      type: string
+      description: How sample IDs are compared with the sample table, exact or relaxed
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: Values of the whole dataset
+          pattern: "*.parquet"
+          ontologies: []
+  check:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_check.tsv:
+          type: file
+          description: One row per finding with severity, count, examples and advice
+          pattern: "*_check.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  completeness:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_completeness.tsv:
+          type: file
+          description: Measured proteins per sample and panel
+          pattern: "*_completeness.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  samples:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_samples.tsv:
+          type: file
+          description: Samples in the export and in the sample table, only with a sample table
+          pattern: "*_samples.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  status:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_status.json:
+          type: file
+          description: Errors and number of warnings, read by the workflow
+          pattern: "*_status.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_mqc.tsv:
+          type: file
+          description: Tables for MultiQC
+          pattern: "*_mqc.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"
