@@ -1,0 +1,71 @@
+{
+    "skip_bridging keeps the datasets apart": {
+        "content": [
+            {
+                "NPX_ASSAYQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_CHECK": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_HARMONISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_IDENTITY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INSPECT": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_LOD": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_NORMALISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_QCSUMMARY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_SAMPLEQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CLEANNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "Workflow": {
+                    "bhagesh-h/affinityproteomics": "v0.1.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-25T22:17:26.88493363",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

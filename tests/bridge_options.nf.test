@@ -34,6 +34,9 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assert !path("$outputDir/bridging").exists()
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml")
+            ).match()
         }
     }
 }
