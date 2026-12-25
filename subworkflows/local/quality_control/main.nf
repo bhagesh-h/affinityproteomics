@@ -1,9 +1,10 @@
 //
-// Quality of the assays (M05). Every check reads the same values and only reports, so
-// the order of the checks does not matter and nothing is removed here
+// Quality of the assays (M05) and the samples (M06). Every check reads the same values and
+// only reports, so the order of the checks does not matter and nothing is removed here
 //
 
-include { NPX_ASSAYQC } from '../../../modules/local/npx/assayqc'
+include { NPX_ASSAYQC  } from '../../../modules/local/npx/assayqc'
+include { NPX_SAMPLEQC } from '../../../modules/local/npx/sampleqc'
 
 workflow QUALITY_CONTROL {
 
@@ -12,10 +13,14 @@ workflow QUALITY_CONTROL {
     ch_detectability // channel: [ val(meta), path(tsv) ]
 
     main:
-    NPX_ASSAYQC(ch_npx.join(ch_detectability, failOnMismatch: true, failOnDuplicate: true))
+    def ch_input = ch_npx.join(ch_detectability, failOnMismatch: true, failOnDuplicate: true)
+
+    NPX_ASSAYQC(ch_input)
+    NPX_SAMPLEQC(ch_input)
 
     emit:
-    assay_metrics = NPX_ASSAYQC.out.metrics // channel: [ val(meta), path(tsv) ]
-    flags         = NPX_ASSAYQC.out.flags   // channel: [ val(meta), path(tsv) ]
-    multiqc       = NPX_ASSAYQC.out.multiqc // channel: [ val(meta), path(tsv) ]
+    assay_metrics  = NPX_ASSAYQC.out.metrics                               // channel: [ val(meta), path(tsv) ]
+    sample_metrics = NPX_SAMPLEQC.out.metrics                              // channel: [ val(meta), path(tsv) ]
+    flags          = NPX_ASSAYQC.out.flags.mix(NPX_SAMPLEQC.out.flags)     // channel: [ val(meta), path(tsv) ], one per check
+    multiqc        = NPX_ASSAYQC.out.multiqc.mix(NPX_SAMPLEQC.out.multiqc) // channel: [ val(meta), path(tsv) ]
 }
