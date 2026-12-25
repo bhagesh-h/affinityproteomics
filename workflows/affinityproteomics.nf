@@ -76,7 +76,7 @@ workflow AFFINITYPROTEOMICS {
             //
             // SUBWORKFLOW: Connect datasets that share samples
             //
-            BRIDGE(NORMALISE.out.npx, samples, skip_bridging)
+            BRIDGE(NORMALISE.out.npx, READ_NPX.out.samples, skip_bridging)
             ch_npx = BRIDGE.out.npx
             ch_multiqc_files = ch_multiqc_files.mix(BRIDGE.out.multiqc.map { _meta, tables -> tables })
         }

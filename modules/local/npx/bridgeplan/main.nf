@@ -10,7 +10,7 @@ process NPX_BRIDGEPLAN {
     input:
     tuple val(meta), path(npx, stageAs: 'npx/*')
     val datasets // JSON list with id, product, matrix and quant_type of each dataset
-    path samples
+    path samples, stageAs: 'samples/*'
     path guidance
 
     output:

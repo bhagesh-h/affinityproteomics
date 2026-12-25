@@ -40,7 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--npx", nargs="+", required=True, help="values of all datasets")
     parser.add_argument("--meta", required=True, help="JSON list with id, product, matrix and quant_type of each dataset")
-    parser.add_argument("--samples", required=True, help="sample table of the user")
+    parser.add_argument("--samples", nargs="+", required=True, help="sample tables with the columns dataset, sample_id and subject_id")
     parser.add_argument("--guidance", required=True, help="recommended number of bridge samples (.yml)")
     parser.add_argument("--reference", help="dataset that stays unchanged")
     parser.add_argument("--min_bridges", type=int, default=8)
@@ -56,7 +56,7 @@ def main():
         data = pd.read_parquet(path, columns=["dataset", "sample_id", "value", "use"])
         used.append(data[data["use"]].groupby(["dataset", "sample_id"])["value"].agg(["size", "median"]).reset_index())
     used = pd.concat(used, ignore_index=True)
-    samples = pd.read_csv(args.samples, sep=None, engine="python", dtype="str", keep_default_na=False)
+    samples = pd.concat([pd.read_csv(path, sep=None, engine="python", dtype="str", keep_default_na=False) for path in args.samples], ignore_index=True).fillna("")
     samples["timepoint"] = samples["timepoint"] if "timepoint" in samples else ""
     marked = samples["is_bridge"].str.lower() == "true" if "is_bridge" in samples else pd.Series(False, index=samples.index)
     samples = samples.merge(used, on=["dataset", "sample_id"], how="left")

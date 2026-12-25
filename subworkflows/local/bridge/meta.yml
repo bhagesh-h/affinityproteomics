@@ -15,10 +15,11 @@ input:
       description: |
         Values with the column use, one element per dataset
         Structure: [ val(meta), path(parquet) ]
-  - samples:
+  - ch_samples:
       type: file
       description: |
-        Sample table, or []
+        Matched sample tables. Without them nothing is bridged
+        Structure: [ val(meta), path(tsv) ]
   - skip_bridging:
       type: boolean
       description: |

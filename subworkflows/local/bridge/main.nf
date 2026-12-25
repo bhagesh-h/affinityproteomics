@@ -11,20 +11,20 @@ workflow BRIDGE {
 
     take:
     ch_npx        // channel: [ val(meta), path(parquet) ], one element per dataset
-    samples       //    path: sample table, or []
+    ch_samples    // channel: [ val(meta), path(tsv) ], matched sample tables. Empty without a sample table, then nothing is bridged
     skip_bridging // boolean: analyse every dataset on its own
 
     main:
     // All datasets in a fixed order, so that -resume works
     def ch_all = ch_npx
         .toSortedList { a, b -> a[0].id <=> b[0].id }
-        .filter { entries -> samples && !skip_bridging && entries.size() > 1 }
+        .filter { entries -> !skip_bridging && entries.size() > 1 }
     def ch_datasets = ch_all.map { entries -> groovy.json.JsonOutput.toJson(entries.collect { meta, _npx -> meta.subMap('id', 'product', 'matrix', 'quant_type') }) }.first()
 
     NPX_BRIDGEPLAN(
         ch_all.map { entries -> [[id: 'bridged'], entries.collect { _meta, npx -> npx }] },
         ch_datasets,
-        samples,
+        ch_samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }.filter { tables -> tables },
         file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
     )
 

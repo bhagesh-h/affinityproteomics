@@ -31,7 +31,7 @@ input:
       description: JSON list with id, product, matrix and quant_type of each dataset
   - samples:
       type: file
-      description: Sample table
+      description: Sample tables of the datasets
       pattern: "*.{csv,tsv}"
       ontologies:
         - edam: http://edamontology.org/format_3752
