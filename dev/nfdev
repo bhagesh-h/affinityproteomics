@@ -34,7 +34,7 @@ Commands:
   nextflow <args>    Run Nextflow (launch directory: \$NFDEV_OUT_ROOT)
   exec <cmd...>      Run any command in the devkit container (working directory: repo)
   test [args]        Run nf-test in the repository (work directory: \$NFDEV_OUT_ROOT/tests/nf-test)
-  unit               Run the unit tests of the reading rules (tests/unit) in the image of the
+  unit               Run the unit tests of the scripts (tests/unit) in the image of the
                      NPX modules
   lint               Lint an export of the staged tree (\$NFDEV_OUT_ROOT/tests/lint/<time>) with
                      nf-core pipelines lint and nextflow lint, then run prek in the repository
@@ -177,7 +177,7 @@ case "${COMMAND}" in
     unit)
         image="$(grep -oE "'community[^']+'" "${REPO}/modules/local/npx/check/main.nf" | tr -d "'")"
         docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OMP_NUM_THREADS=2 \
-            -v "${REPO}:${REPO}:ro" -w /tmp "${image}" python3 "${REPO}/tests/unit/test_npx_reader.py" "$@" 2>&1 | tee "${LOG}"
+            -v "${REPO}:${REPO}:ro" -w /tmp "${image}" "${REPO}/tests/unit/run.sh" 2>&1 | tee "${LOG}"
         exit "${PIPESTATUS[0]}"
         ;;
     lint)

@@ -189,6 +189,54 @@ New columns in `<dataset>.parquet`:
 | `possible`, `used` | `yes` or `no`                                                |
 | `detail`           | Reason                                                       |
 
+## Quality control
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `quality_control/`
+  - `<dataset>_assay_metrics.tsv`: detectability, precision and vendor warnings of each assay
+  - `<dataset>_assay_flags.tsv`: every finding about an assay
+
+</details>
+
+Nothing is removed in this step. With `--check_only` it does not run.
+
+`<dataset>_assay_metrics.tsv` has the columns of the [detectability table](#limit-of-detection) and these:
+
+| Column                    | Description                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor_status`           | Worst status that the laboratory software gave the assay on any plate                                                               |
+| `plates`                  | Plates with this assay                                                                                                              |
+| `plates_with_warning`     | Plates on which the assay has the status `WARN` or `FAIL`                                                                           |
+| `control_measurements`    | Values of the sample controls, which are the same material measured several times                                                   |
+| `intra_cv`                | Coefficient of variation (CV) of the sample controls within a plate in percent, mean over the plates. Needs two controls on a plate |
+| `inter_cv`                | CV of the sample controls over all plates in percent. Needs controls on two plates                                                  |
+| `other_assays_of_protein` | Number of other assays for the same protein                                                                                         |
+| `correlation_with_them`   | Median Spearman correlation with these assays. A low value means that at least one of them does not measure the protein well        |
+
+NPX is on a log2 scale, so the usual formula SD / mean would be wrong. The CV is 100 × √(exp((ln 2 × SD)²) − 1), where SD is the standard deviation of the NPX values. Values near the limit of detection are less precise, so always compare the CV of an assay with its detectability. Three controls per plate give a rough estimate only.
+
+Columns of `<dataset>_assay_flags.tsv`:
+
+| Column                                                  | Description                                                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`                                                 | What the finding is about: `assay`, `assay_plate` (one assay on one plate), `sample` or `sample_block` (one block of a panel in one sample) |
+| `sample_id`, `feature_id`, `panel`, `block`, `plate_id` | Where it was found. Empty if it does not apply                                                                                              |
+| `rule`                                                  | Rule, see the next table                                                                                                                    |
+| `value`                                                 | Measured value or status                                                                                                                    |
+| `limit`                                                 | Limit of the rule                                                                                                                           |
+
+<!-- qc rules -->
+
+| Rule                   | About         | Meaning                                                                             | What to do                                                                                                 |
+| ---------------------- | ------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `assay_vendor_warning` | `assay_plate` | The laboratory software marked this assay with a warning on this plate.             | Read the results of this assay with care, and compare plates with and without the warning.                 |
+| `high_intra_cv`        | `assay`       | Repeated sample controls on one plate differ by more than --max_intra_cv.           | Small effects of this assay are not reliable. Check whether many samples are below the limit of detection. |
+| `high_inter_cv`        | `assay`       | Repeated sample controls on all plates together differ by more than --max_inter_cv. | Check whether the plates differ in this assay, and adjust for the plate in the models.                     |
+
+<!-- end of qc rules -->
+
 ## MultiQC
 
 <details markdown="1">

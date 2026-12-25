@@ -1,0 +1,40 @@
+name: quality_control
+description: Measures the quality of the assays and lists every finding without removing anything
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+components:
+  - npx/assayqc
+input:
+  - ch_npx:
+      type: file
+      description: |
+        Values with the columns lod and below_lod
+        Structure: [ val(meta), path(parquet) ]
+  - ch_detectability:
+      type: file
+      description: |
+        Share of samples below the LOD for each assay
+        Structure: [ val(meta), path(tsv) ]
+output:
+  - assay_metrics:
+      type: file
+      description: |
+        One row per assay with all measures
+        Structure: [ val(meta), path(tsv) ]
+  - flags:
+      type: file
+      description: |
+        One row per finding
+        Structure: [ val(meta), path(tsv) ]
+  - multiqc:
+      type: file
+      description: |
+        Tables for MultiQC
+        Structure: [ val(meta), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

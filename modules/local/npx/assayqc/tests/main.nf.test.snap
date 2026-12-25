@@ -1,0 +1,114 @@
+{
+    "explore - repeated sample controls": {
+        "content": [
+            {
+                "flags": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_flags.tsv:md5,35224b86d571d76eb752fb63e3913bb6"
+                    ]
+                ],
+                "metrics": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_metrics.tsv:md5,69834feac113a0c875e1b68776485dcb"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_quality_mqc.tsv:md5,d56a256bd5fe1655b7007617cd155aff"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,52eee59ff1d169b26f566d978c000a00"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:12:25.862233849",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "flags": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_flags.tsv:md5,cc041cf91380158595cbdf41d27644aa"
+                    ]
+                ],
+                "metrics": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_metrics.tsv:md5,bd3803f450bd5c8ebec785ed6b4e05c0"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "quality",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore384",
+                            "quant_type": "NPX"
+                        },
+                        "quality_assay_quality_mqc.tsv:md5,f6618f0738db21523134f2895fe24c6c"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,1ff2693cdf16f7433023253a06094696"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T20:12:32.264427469",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

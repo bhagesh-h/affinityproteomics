@@ -28,4 +28,4 @@ jobs:
         run: |
           image="$(grep -oE "'community[^']+'" modules/local/npx/check/main.nf | tr -d "'")"
           docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:$PWD:ro" -w /tmp "$image" \
-            python3 "$PWD/tests/unit/test_npx_reader.py"
+            "$PWD/tests/unit/run.sh"

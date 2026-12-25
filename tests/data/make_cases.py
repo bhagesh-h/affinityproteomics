@@ -129,6 +129,12 @@ def main():
     write("not_numbers.csv", text(changed(lambda r: r.update(NPX="> LOD") if r["SampleID"] == "0078" else None)))
     write("duplicated.csv", text(rows() + rows()[:3]))
     write("no_npx_column.csv", text(rows(), drop=("NPX",)))
+    # --- quality control ---
+    table, people = quality_study()
+    with open(FOLDER / "quality.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
+        handle.write(text(table).encode())
+    write("quality_samples.csv", "\n".join(",".join(row) for row in people) + "\n")
+    write("samplesheet_quality.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)
     with open(FOLDER / "samples.csv", "w", newline="", encoding="utf-8") as handle:
@@ -180,6 +186,64 @@ def negative_controls():
     for row in [row for row in table if row["OlinkID"] == "OID40001"]:
         table.append(row | {"OlinkID": "OID49999", "UniProt": "EXT1", "Assay": "Extension control 1", "AssayType": "ext_ctrl", "Count": ext[row["SampleID"]], "ExtNPX": "0", "NPX": "0", "PCNormalizedNPX": "0"})
     return table
+
+
+def quality_study():
+    """Study with planted problems for the quality control: 20 people with 2 visits on 2 plates.
+
+    Returns the export and the sample table. The problems:
+      0607  block 2 failed the quality control of the vendor, no values
+      0611  much wider distribution than the other samples
+      0616  incubation control of block 1 is 0.8 NPX too high
+      0619  red cell proteins 3 NPX higher (haemolysis)
+      0624, 0631  swapped tubes: the values belong to the other person
+      0605  reported_sex is wrong for both visits of the person (0605, 0606)
+      0640  excluded by hand in the sample table
+      FST   vendor warning on plate 2 only
+      LIF   below the LOD in every sample, CSF2 in some
+    """
+    numbers = random.Random(41)
+    people = [f"P{number:02d}" for number in range(1, 21)]
+    male = {person: index % 2 == 0 for index, person in enumerate(people)}
+    samples = {f"{601 + 2 * index + visit:04d}": (person, visit) for index, person in enumerate(people) for visit in (0, 1)}
+    plain = "FST LIF CSF2 IL6 IL6 TNF CRP EGF VEGFA CXCL8 CCL2 CCL3 CCL4 IL10 IL18 KITLG HGF TGFA CD40 CD5 MMP1 MMP3 MMP7 REN ACE2 SELE PLAUR SPP1 FGF21 FGF23 GDF15 NTproBNP".split()
+    sex, red = {"KLK3": 4, "INSL3": 3, "PZP": -3, "LEP": -2}, ["CA1", "CA2", "CAT", "PRDX2"]
+    assays = [(f"OID3{index:04d}", f"Q{10000 + (3 if name == 'IL6' else index)}", name, str(1 + index % 2)) for index, name in enumerate([*plain, *sex, *red])]
+    level = {oid: numbers.uniform(1, 6) for oid, *_ in assays}
+    spread = {oid: numbers.uniform(0.5, 1) for oid, *_ in assays}
+    own = {(person, uniprot): numbers.gauss(0, 1) for person in people for uniprot in sorted({assay[1] for assay in assays})}
+    source = {name: name for name in samples} | {"0624": "0631", "0631": "0624"}
+    wells = [(name, "SAMPLE", f"Plate{1 + index // 20}") for index, name in enumerate(samples)]
+    wells += [(f"SAMPLE_CONTROL_{plate}_{number}", "SAMPLE_CONTROL", f"Plate{plate}") for plate in (1, 2) for number in (1, 2, 3)]
+    wells += [(f"PLATE_CONTROL_{plate}_{number}", "PLATE_CONTROL", f"Plate{plate}") for plate in (1, 2) for number in (1, 2)]
+    table = []
+    for oid, uniprot, name, block in [*assays, *((f"OID39{kind}{block}", f"{label[:3].upper()}{block}", f"{label} control {block}", block) for kind, label in ((90, "Incubation"), (91, "Extension"), (92, "Amplification")) for block in "12")]:
+        kind = {"INC": "inc_ctrl", "EXT": "ext_ctrl", "AMP": "amp_ctrl"}.get(uniprot[:3], "assay")
+        for sample, sample_type, plate in wells:
+            noise = numbers.gauss(0, 0.1)
+            if kind != "assay":
+                value = 0 if kind == "ext_ctrl" else noise + (0.8 if sample == "0616" and kind == "inc_ctrl" and block == "1" else 0)
+            elif sample_type != "SAMPLE":
+                value = level[oid] + noise
+            else:
+                person, _ = samples[source[sample]]
+                effect = spread[oid] * own[person, uniprot] + numbers.gauss(0, 0.25)
+                effect += (sex[name] / 2 * (1 if male[person] else -1)) if name in sex else 0
+                effect += 3 if name in red and sample == "0619" else 0
+                value = level[oid] + noise + effect * (4 if sample == "0611" else 1)
+            failed = sample == "0607" and block == "2"
+            lod = level.get(oid, -5) + {"LIF": 9, "CSF2": 0}.get(name, -9)
+            table.append({
+                "SampleID": sample, "SampleType": sample_type, "WellID": "", "PlateID": plate, "OlinkID": oid, "UniProt": uniprot, "Assay": name, "AssayType": kind,
+                "Panel": "Inflammation", "Block": block, "Panel_Lot_Nr": "B1", "NPX": "NA" if failed else f"{value:.4f}", "LOD": f"{lod:.4f}", "Normalization": "Plate control",
+                "SampleQC": "FAIL" if failed else "PASS", "AssayQC": "WARN" if name == "FST" and plate == "Plate2" else "PASS",
+            })  # fmt: skip
+    rows = [["dataset", "sample_id", "subject_id", "timepoint", "reported_sex", "group", "exclude", "exclude_reason"]]
+    for name, (person, visit) in samples.items():
+        reported = male[person] != (person == "P03")
+        out = name == "0640"
+        rows.append(["quality", name, person, f"V{visit + 1}", "male" if reported else "female", "case" if int(person[1:]) <= 10 else "control", str(out).lower(), "consent withdrawn" if out else ""])
+    return table, rows
 
 
 main()

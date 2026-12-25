@@ -17,9 +17,9 @@
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports and finds the values below the limit of detection. Quality control, normalisation, statistics, enrichment and interpretation are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection and measures the quality of the assays. Quality control of the samples, normalisation, statistics, enrichment and interpretation are planned.
 
-The map shows the complete plan. Only the section "Read and check" and the station "LOD" work today.
+The map shows the complete plan. Only the section "Read and check" and the stations "LOD" and "Assay QC" work today.
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -30,7 +30,8 @@ The map shows the complete plan. Only the section "Read and check" and the stati
 3. **Harmonise.** Every export gets the same columns. IDs are read as text, so leading zeros stay. Every change is written to a log.
 4. **Check.** Fixed rules look for duplicated samples, damaged IDs, missing panels, mixed normalisations and more. The `check_npx()` function of [OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze) gives a second opinion.
 5. **Limit of detection.** It comes from the negative controls, from a fixed LOD file of the vendor or from the export. Every value is marked as above or below it, and every assay gets the share of samples below it.
-6. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings and the detectability.
+6. **Assay quality.** Every assay gets its precision from repeated controls, the warnings of the laboratory, and the agreement with other assays of the same protein.
+7. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings, the detectability and the assay quality.
 
 No value is removed or corrected. Errors stop the run after the check tables are written.
 
