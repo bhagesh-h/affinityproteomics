@@ -1,0 +1,191 @@
+nextflow_process {
+
+    name "Test Process NPX_LOD"
+    script "../main.nf"
+    process "NPX_LOD"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/lod"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+    tag "olinkanalyze/lod"
+
+    test("explore ht - negative controls") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/negative_controls.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/negative_controls.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+            run("OLINKANALYZE_LOD") {
+                script "../../../olinkanalyze/lod/main.nf"
+                process {
+                    """
+                    input[0] = NPX_HARMONISE.out.npx.map { meta, npx -> [meta, npx, []] }
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.join(OLINKANALYZE_LOD.out.lod).join(OLINKANALYZE_LOD.out.status)
+                input[1] = 'auto'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - LOD of the export") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.map { meta, npx -> [meta, npx, [], []] }
+                input[1] = 'auto'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore ht - requested source is not possible") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/negative_controls.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/negative_controls.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.map { meta, npx -> [meta, npx, [], []] }
+                input[1] = 'imported'
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert (process.stdout + process.stderr).toString().contains("--lod_method imported is not possible")
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore_ht', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.map { meta, npx -> [meta, npx, [], []] }
+                input[1] = 'auto'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

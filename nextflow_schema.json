@@ -89,6 +89,22 @@
                 }
             }
         },
+        "lod_options": {
+            "title": "Limit of detection",
+            "type": "object",
+            "fa_icon": "fas fa-ruler-horizontal",
+            "description": "Which values count as detected.",
+            "properties": {
+                "lod_method": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "negative_controls", "fixed", "imported", "none"],
+                    "description": "Source of the limit of detection.",
+                    "help_text": "`auto` takes the first possible source: calculated from at least 10 negative controls (Explore HT and Reveal), the fixed LOD file of the vendor (column `lod_file` of the samplesheet), or the LOD column of the export. If none is possible, the report says so. Naming one source stops the run when it cannot be used.",
+                    "fa_icon": "fas fa-ruler-horizontal"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -243,6 +259,9 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/lod_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

@@ -1,0 +1,218 @@
+{
+    "explore ht - negative controls": {
+        "content": [
+            {
+                "detectability": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_detectability.tsv:md5,1ed02e39a03e62f717cfd436e0e17898"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        [
+                            "cases_detectability_mqc.tsv:md5,0bff5e1628d491326b900ad9e87082c1",
+                            "cases_lod_source_mqc.tsv:md5,7dd3968c74c8fe22da4d3964378a8b56"
+                        ]
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases.parquet:md5,ad3c1e7fb8335419a9575ae654710730"
+                    ]
+                ],
+                "sources": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_lod_sources.tsv:md5,20be78d32ae78add0d3d2a8424595b17"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,e59cb1e8c403319e8464ce89eb7ab42e"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:58:57.497830478",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - LOD of the export": {
+        "content": [
+            {
+                "detectability": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_detectability.tsv:md5,4e2d507be84535c42ff9f4f38400ae37"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        [
+                            "cases_detectability_mqc.tsv:md5,4541407645955ac32c83c5da58d95f2f",
+                            "cases_lod_source_mqc.tsv:md5,159aaa1e9fa7aa43d0651d7f165f55aa"
+                        ]
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases.parquet:md5,64344c3fe9374e87ece81d30c127d5a6"
+                    ]
+                ],
+                "sources": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_lod_sources.tsv:md5,b0b1cec7a56d0f5bdd5672fe2637a4bd"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,e59cb1e8c403319e8464ce89eb7ab42e"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:55:47.132962752",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "explore - stub": {
+        "content": [
+            {
+                "detectability": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_detectability.tsv:md5,bd3803f450bd5c8ebec785ed6b4e05c0"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_lod_source_mqc.tsv:md5,9e7a562d25b031027abd249790dd202e"
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "sources": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore_ht",
+                            "quant_type": "NPX"
+                        },
+                        "cases_lod_sources.tsv:md5,e876aa5d5320b872b8f7a9f534ce6473"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,136651ede89b25efa0cf7ef629073dd8"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:56:01.325216315",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

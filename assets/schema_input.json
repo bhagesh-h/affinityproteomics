@@ -46,6 +46,11 @@
                 "default": "NPX",
                 "errorMessage": "Column 'quant_type' must be NPX or QUANT. Ct values are not supported: export the project as NPX from the vendor software",
                 "meta": ["quant_type"]
+            },
+            "lod_file": {
+                "type": "string",
+                "pattern": "^\\S+\\.csv$",
+                "errorMessage": "Column 'lod_file' must be the path to a fixed LOD file of the vendor (.csv), without spaces"
             }
         },
         "required": ["dataset", "npx_file", "product", "matrix"]

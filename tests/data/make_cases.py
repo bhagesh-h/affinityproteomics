@@ -8,11 +8,13 @@ Usage: make_cases.py <output folder>
 import csv
 import gzip
 import io
+import math
 import random
 import sys
 import zipfile
 from hashlib import sha256
 from pathlib import Path
+from statistics import median
 
 FOLDER = Path(sys.argv[1])
 rng = random.Random(7)
@@ -115,6 +117,12 @@ def main():
     zeros_lost = changed(lambda r: r.update(SampleID=r["SampleID"].lstrip("0")))
     write("zeros_lost.csv", text(zeros_lost))
     write("wide_npx.csv", wide("NPX"))
+    # --- limit of detection ---
+    controls = negative_controls()
+    write("negative_controls.csv", text(controls))
+    write("few_negative_controls.csv", text([row for row in controls if row["SampleID"] not in ("NC10", "NC11", "NC12")]))
+    # Layout of the fixed LOD file of the vendor, with made-up limits. CRP is missing
+    write("fixed_lod.csv", "OlinkID;DataAnalysisRefID;LODNPX;LODCount;LODMethod;Panel;Version\nOID40001;D10001;0.9;800;lod_npx;Explore_HT;6.0.0\nOID40002;D10001;-2;150;lod_count;Explore_HT;6.0.0\n")
     # --- refused ---
     write("wide_ct.csv", wide("Ct", qc=False))
     write("linear_values.csv", text(changed(lambda r: r.update(NPX=f"{2 ** (float(r['NPX']) + 5):.3f}"))))
@@ -144,6 +152,34 @@ def main():
     write("models_wrong_column.yml", model.format(name="group_bmi", extra="  random: [subject_id]\n").replace("[age, reported_sex]", "[bmi]"))
     with open(FOLDER / "plain.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(content)
+
+
+def negative_controls():
+    """HT-like export with 12 negative controls, 3 plate controls, 10 samples and no LOD column.
+
+    IL6 is close to its negative controls, so the samples are below the LOD. TNF has few
+    counts in the controls, so its LOD comes from counts. CRP is detected in every sample.
+    """
+    numbers, table = random.Random(23), []
+    names = [(f"{number:04d}", "SAMPLE") for number in range(501, 511)] + [(f"NC{number}", "NEGATIVE_CONTROL") for number in range(1, 13)]
+    names += [(f"PC{number}", "PLATE_CONTROL") for number in range(1, 4)]
+    ext = {name: numbers.randint(9000, 11000) for name, _ in names}
+    for oid, uniprot, assay, blank, signal in (("OID40001", "P05231", "IL6", 400, 1.1), ("OID40002", "P01375", "TNF", 20, 6), ("OID40003", "P02741", "CRP", 300, 40)):
+        counts = {name: round(blank * numbers.uniform(0.85, 1.15) * (1 if kind == "NEGATIVE_CONTROL" else signal)) for name, kind in names}
+        plate = median(math.log2(counts[name] / ext[name]) for name, kind in names if kind == "PLATE_CONTROL")
+        for index, (name, kind) in enumerate(names):
+            count = counts[name]
+            ratio = math.log2(count / ext[name])
+            npx = f"{ratio - plate:.5f}"
+            table.append({
+                "SampleID": name, "SampleType": kind, "WellID": f"{'ABCDEFGH'[index % 8]}{index // 8 + 1}", "PlateID": "Plate1", "DataAnalysisRefID": "D10001",
+                "OlinkID": oid, "UniProt": uniprot, "Assay": assay, "AssayType": "assay", "Panel": "Explore_HT", "Block": "1", "Count": count, "ExtNPX": f"{ratio:.5f}",
+                "NPX": npx, "Normalization": "Plate control", "PCNormalizedNPX": npx, "AssayQC": "PASS", "SampleQC": "PASS",
+            })  # fmt: skip
+    # The internal control that the counts of a sample are compared with
+    for row in [row for row in table if row["OlinkID"] == "OID40001"]:
+        table.append(row | {"OlinkID": "OID49999", "UniProt": "EXT1", "Assay": "Extension control 1", "AssayType": "ext_ctrl", "Count": ext[row["SampleID"]], "ExtNPX": "0", "NPX": "0", "PCNormalizedNPX": "0"})
+    return table
 
 
 main()
