@@ -22,6 +22,9 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Identity of the samples: reported sex, swapped samples of repeated measurements, and proteins of broken red blood cells
 - Summary of the quality control: one result for each sample and assay, values marked as used or not used with the reason, and what is left after each rule, next to the default of `clean_npx()`
 - Actions for rejected blocks, unusual samples, doubtful identity, repeated measurements, assay warnings and assays below the limit of detection (`--sample_fail_action`, `--max_failed_fraction`, `--outlier_action`, `--identity_action`, `--replicate_handling`, `--assay_warn_action`, `--lod_action`, `--max_below_lod`, `--lod_group`, `--lod_group_rule`)
+- Comparison of the plates: differences of samples and controls for each assay, and a test whether the traits of the models are spread over the plates
+- Intensity normalisation with OlinkAnalyze, which stops if the samples were not randomised or a plate is too small (`--within_normalisation`, `--min_plate_samples`, `--allow_unrandomised_intensity`)
+- `--qc_only` to stop after the quality control
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)
 - Documentation of the inputs, the outputs and every check
 

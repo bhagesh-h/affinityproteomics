@@ -49,11 +49,14 @@ graph LR
     end
 
     subgraph normalise [Normalise and explore]
+        within[OlinkAnalyze]
         bridge[OlinkAnalyze]
         se[SummarizedExperiment]
         varpart[variancePartition]
         norm_out[ ]
 
+        within -->|batches,products| bridge
+        within -->|single| se
         bridge -->|batches,products| se
         se -->|single,batches,products| varpart
         varpart -->|single,batches,products| norm_out
@@ -107,8 +110,7 @@ graph LR
     end
 
     checknpx -->|single,batches,products| lod
-    sampleqc -->|batches,products| bridge
-    sampleqc -->|single| se
+    sampleqc -->|single,batches,products| within
     varpart -->|single,batches,products| limma
     survival -->|single| msigdb
     metafor -->|batches,products| msigdb

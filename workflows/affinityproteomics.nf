@@ -6,6 +6,7 @@
 include { READ_NPX               } from '../subworkflows/local/read_npx'
 include { LOD                    } from '../subworkflows/local/lod'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control'
+include { NORMALISE              } from '../subworkflows/local/normalise'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -21,13 +22,16 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_affi
 workflow AFFINITYPROTEOMICS {
 
     take:
-    ch_samplesheet   // channel: [ val(meta), path(npx_file) ], one element per NPX file
-    ch_lod_files     // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
-    samples          //    path: sample table, or []
-    panel_annotation //    path: table with corrected names, or []
-    id_match         //  string: exact or relaxed
-    check_only       // boolean: report errors in the data and stop after the checks
-    lod_method       //  string: auto, negative_controls, fixed, imported or none
+    ch_samplesheet       // channel: [ val(meta), path(npx_file) ], one element per NPX file
+    ch_lod_files         // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
+    samples              //    path: sample table, or []
+    panel_annotation     //    path: table with corrected names, or []
+    id_match             //  string: exact or relaxed
+    check_only           // boolean: report errors in the data and stop after the checks
+    lod_method           //  string: auto, negative_controls, fixed, imported or none
+    qc_only              // boolean: stop after the quality control
+    within_normalisation //  string: none or intensity
+    traits               //    list: traits of the models with their type, for example 'group:categorical'
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -59,6 +63,15 @@ workflow AFFINITYPROTEOMICS {
         QUALITY_CONTROL(LOD.out.npx, LOD.out.detectability, READ_NPX.out.samples)
         ch_npx = QUALITY_CONTROL.out.npx
         ch_multiqc_files = ch_multiqc_files.mix(QUALITY_CONTROL.out.multiqc.map { _meta, tables -> tables })
+
+        //
+        // SUBWORKFLOW: Differences between the plates
+        //
+        if (!qc_only) {
+            NORMALISE(QUALITY_CONTROL.out.npx, READ_NPX.out.samples, traits, within_normalisation)
+            ch_npx = NORMALISE.out.npx
+            ch_multiqc_files = ch_multiqc_files.mix(NORMALISE.out.multiqc.map { _meta, tables -> tables })
+        }
     }
 
     //

@@ -1,0 +1,9 @@
+- name: sex_all
+  question: Do protein levels differ between the groups of reported_sex?
+  trait: reported_sex
+  trait_type: binary
+  reference: female
+  effect_label:
+    up: higher in men
+    down: lower in men
+  random: [subject_id]

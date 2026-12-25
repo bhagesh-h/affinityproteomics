@@ -1,0 +1,91 @@
+{
+    "intensity normalisation of a trait that is spread over the plates": {
+        "content": [
+            {
+                "NPX_ASSAYQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_CHECK": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_HARMONISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_IDENTITY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INSPECT": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_LOD": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_NORMALISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_QCSUMMARY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_SAMPLEQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CLEANNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_INTENSITY": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "Workflow": {
+                    "bhagesh-h/affinityproteomics": "v0.1.0dev"
+                }
+            },
+            [
+                "",
+                "quality.parquet",
+                "quality_plate_balance.tsv",
+                "quality_plate_effects.tsv"
+            ],
+            [
+                "quality.parquet:md5,794db731bacb0cbe0a454533a40f0363",
+                "quality_plate_balance.tsv:md5,dba93ded2d80e67c8e82e5cac5ace4ca",
+                "quality_plate_effects.tsv:md5,546e932a9aba1bf8f92d5d5c3d64e451"
+            ],
+            [
+                "dataset\tpanels\ttrait\tcompared\tnumber\tplates\tstrength\tp_value\tresult\tdetail\twhat_to_do",
+                "quality\tInflammation\treported_sex\tpeople\t20\t2\t0.100504\t1\tno sign of a difference\t\t"
+            ]
+        ],
+        "timestamp": "2026-12-25T21:53:41.91800349",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -1,0 +1,134 @@
+nextflow_process {
+
+    name "Test Process OLINKANALYZE_INTENSITY"
+    script "../main.nf"
+    process "OLINKANALYZE_INTENSITY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "olinkanalyze"
+    tag "olinkanalyze/intensity"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+    tag "npx/lod"
+    tag "npx/assayqc"
+    tag "npx/sampleqc"
+    tag "npx/identity"
+    tag "npx/qcsummary"
+    tag "olinkanalyze/cleannpx"
+
+    setup {
+        run("NPX_INSPECT") {
+            script "../../../npx/inspect/main.nf"
+            process {
+                """
+                input[0] = [
+                    [id: 'quality', product: 'explore384', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/quality.csv.gz", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        run("NPX_HARMONISE") {
+            script "../../../npx/harmonise/main.nf"
+            process {
+                """
+                input[0] = channel.of([
+                    [id: 'quality', product: 'explore384', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/quality.csv.gz", checkIfExists: true)
+                ]).join(NPX_INSPECT.out.json)
+                input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_LOD") {
+            script "../../../npx/lod/main.nf"
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx.map { meta, npx -> [meta, npx, [], []] }
+                input[1] = 'auto'
+                """
+            }
+        }
+        run("NPX_ASSAYQC") {
+            script "../../../npx/assayqc/main.nf"
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.join(NPX_LOD.out.detectability)
+                """
+            }
+        }
+        run("NPX_SAMPLEQC") {
+            script "../../../npx/sampleqc/main.nf"
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.join(NPX_LOD.out.detectability)
+                """
+            }
+        }
+        run("NPX_IDENTITY") {
+            script "../../../npx/identity/main.nf"
+            process {
+                """
+                input[0] = NPX_LOD.out.npx.map { meta, npx -> [meta, npx, []] }
+                input[1] = file("${projectDir}/assets/identity_markers.yml", checkIfExists: true)
+                """
+            }
+        }
+        run("OLINKANALYZE_CLEANNPX") {
+            script "../../cleannpx/main.nf"
+            process {
+                """
+                input[0] = NPX_LOD.out.npx
+                """
+            }
+        }
+        run("NPX_QCSUMMARY") {
+            script "../../../npx/qcsummary/main.nf"
+            process {
+                """
+                input[0] = NPX_LOD.out.npx
+                    .join(NPX_ASSAYQC.out.metrics)
+                    .join(NPX_SAMPLEQC.out.metrics)
+                    .join(NPX_IDENTITY.out.identity)
+                    .join(NPX_ASSAYQC.out.flags.join(NPX_SAMPLEQC.out.flags).join(NPX_IDENTITY.out.flags).map { entry -> [entry[0], entry[1..3]] })
+                    .join(OLINKANALYZE_CLEANNPX.out.kept)
+                    .map { entry -> entry + [[]] }
+                input[1] = file("${projectDir}/assets/qc_rules.yml", checkIfExists: true)
+                """
+            }
+        }
+    }
+
+    test("explore - shifts of two plates") {
+        when {
+            process {
+                """
+                input[0] = NPX_QCSUMMARY.out.npx
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_QCSUMMARY.out.npx
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

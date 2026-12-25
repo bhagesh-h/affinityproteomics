@@ -26,19 +26,21 @@ include { UTILS_NEXTFLOW_PIPELINE   } from '../../nf-core/utils_nextflow_pipelin
 workflow PIPELINE_INITIALISATION {
 
     take:
-    version           // boolean: Display version and exit
-    validate_params   // boolean: Boolean whether to validate parameters against the schema at runtime
-    monochrome_logs   // boolean: Do not use coloured log outputs
-    nextflow_cli_args //   array: List of positional nextflow CLI args
-    outdir            //  string: The output directory where the results will be saved
-    input             //  string: Path to input samplesheet
-    samples           //  string: Path to the sample table (optional)
-    models            //  string: Path to the model definitions (optional)
-    lod_method        //  string: Source of the limit of detection
-    lod_group         //  string: Column of the sample table for the share below the limit of detection (optional)
-    help              // boolean: Display help message and exit
-    help_full         // boolean: Show the full help message
-    show_hidden       // boolean: Show hidden parameters in the help message
+    version                      // boolean: Display version and exit
+    validate_params              // boolean: Boolean whether to validate parameters against the schema at runtime
+    monochrome_logs              // boolean: Do not use coloured log outputs
+    nextflow_cli_args            //   array: List of positional nextflow CLI args
+    outdir                       //  string: The output directory where the results will be saved
+    input                        //  string: Path to input samplesheet
+    samples                      //  string: Path to the sample table (optional)
+    models                       //  string: Path to the model definitions (optional)
+    lod_method                   //  string: Source of the limit of detection
+    lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
+    within_normalisation         //  string: none or intensity
+    allow_unrandomised_intensity // boolean: Intensity normalisation without proof that the samples were randomised
+    help                         // boolean: Display help message and exit
+    help_full                    // boolean: Show the full help message
+    show_hidden                  // boolean: Show hidden parameters in the help message
 
     main:
 
@@ -102,9 +104,17 @@ workflow PIPELINE_INITIALISATION {
     if (lod_group && !samples) {
         error("--lod_group needs --samples, the table with one row per sample.")
     }
+    if (within_normalisation == 'intensity' && !models && !allow_unrandomised_intensity) {
+        error("--within_normalisation intensity needs --models, so that the traits can be compared between the plates. If you know that the samples were randomised over the plates, use --allow_unrandomised_intensity.")
+    }
+    def concentrations = files.findAll { meta, _npx_file -> meta.quant_type == 'QUANT' }.collect { meta, _npx_file -> meta.id }.unique()
+    if (within_normalisation == 'intensity' && concentrations) {
+        error("--within_normalisation intensity is for NPX values only. These datasets have concentrations: ${shortList(concentrations)}")
+    }
     def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
+    def trait_list = []
     if (models) {
-        validateModels(models, sample_rows)
+        trait_list = validateModels(models, sample_rows)
         log.warn("Models: they were checked. This version does not fit them yet.")
     }
 
@@ -112,6 +122,7 @@ workflow PIPELINE_INITIALISATION {
     samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
     lod_files   = channel.fromList(sheet.lod_files)               // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
     samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
+    traits      = trait_list                                      //    list: traits of the models with their type, for example 'group:categorical'
     versions    = ch_versions
 }
 
@@ -269,7 +280,7 @@ def validateSamples(samples, datasets, lod_group) {
 
 //
 // Models: columns exist, levels exist, enough samples, and repeated samples of one
-// subject are not treated as independent
+// subject are not treated as independent. Returns the traits with their type
 //
 def validateModels(models, sample_rows) {
     def path = file(models, checkIfExists: true)
@@ -320,6 +331,8 @@ def validateModels(models, sample_rows) {
         error("Models:\n  - ${problems.join('\n  - ')}")
     }
     log.info("Models: ${entries.size()} checked (${entries.collect { model -> model.name }.join(', ')})")
+    // The traits are compared between the plates. The trait of a survival model is a number
+    return entries.collect { model -> "${model.trait}:${model.trait_type in ['continuous', 'survival'] ? 'continuous' : 'categorical'}".toString() }.unique()
 }
 
 //
