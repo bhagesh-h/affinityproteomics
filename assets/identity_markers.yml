@@ -1,0 +1,26 @@
+# Proteins used by the identity checks, by UniProt ID.
+
+# Made in testis, epididymis and prostate, so plasma of women has almost none.
+# The groups found with them agreed for all 80 people that were measured with both
+# Explore HT and Explore 3072 (PRIDE PAD000019 and PAD000022).
+# SPINT3, INSL3 and EDDM3B were the proteins with the largest reduction in women in
+# https://doi.org/10.1016/j.ebiom.2026.106548
+male:
+  P51460: INSL3
+  Q9BY14: TEX101
+  P56851: EDDM3B
+  P49223: SPINT3
+  P26436: ACRV1
+  P07288: KLK3
+
+# Abundant inside red blood cells. They enter plasma or serum when red cells break (haemolysis).
+# In the public datasets with these proteins they rise and fall together.
+red_cells:
+  P00915: CA1
+  P00918: CA2
+  P04040: CAT
+  P32119: PRDX2
+  P30041: PRDX6
+  Q9NZD4: AHSP
+  P02730: SLC4A1
+  P30043: BLVRB

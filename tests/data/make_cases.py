@@ -208,7 +208,8 @@ def quality_study():
     samples = {f"{601 + 2 * index + visit:04d}": (person, visit) for index, person in enumerate(people) for visit in (0, 1)}
     plain = "FST LIF CSF2 IL6 IL6 TNF CRP EGF VEGFA CXCL8 CCL2 CCL3 CCL4 IL10 IL18 KITLG HGF TGFA CD40 CD5 MMP1 MMP3 MMP7 REN ACE2 SELE PLAUR SPP1 FGF21 FGF23 GDF15 NTproBNP".split()
     sex, red = {"KLK3": 4, "INSL3": 3, "PZP": -3, "LEP": -2}, ["CA1", "CA2", "CAT", "PRDX2"]
-    assays = [(f"OID3{index:04d}", f"Q{10000 + (3 if name == 'IL6' else index)}", name, str(1 + index % 2)) for index, name in enumerate([*plain, *sex, *red])]
+    known = {"KLK3": "P07288", "INSL3": "P51460", "CA1": "P00915", "CA2": "P00918", "CAT": "P04040", "PRDX2": "P32119"}
+    assays = [(f"OID3{index:04d}", known.get(name, f"Q{10000 + (3 if name == 'IL6' else index)}"), name, str(1 + index % 2)) for index, name in enumerate([*plain, *sex, *red])]
     level = {oid: numbers.uniform(1, 6) for oid, *_ in assays}
     spread = {oid: numbers.uniform(0.5, 1) for oid, *_ in assays}
     own = {(person, uniprot): numbers.gauss(0, 1) for person in people for uniprot in sorted({assay[1] for assay in assays})}

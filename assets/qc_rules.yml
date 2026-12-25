@@ -39,3 +39,15 @@ control_deviates:
   level: sample_block
   meaning: An internal control that was added to every sample in the same amount differs from the plate median by more than --max_control_deviation.
   what_to_do: The measurement of this block may have gone wrong in this sample. Check whether the sample is unusual in other checks too.
+sex_disagrees:
+  level: sample
+  meaning: Proteins that are made in testis, epididymis and prostate do not fit the reported sex of this person.
+  what_to_do: Check the sample table and the labels first. Surgery, hormone treatment and variations of sex development can also explain it. If both samples of a person are flagged, the entry in the table is more likely wrong than the tube.
+matches_another_person:
+  level: sample
+  meaning: This sample is as similar to a sample of another person as samples of one person usually are, and it does not fit its own person. With two samples per person all samples of both people are listed, because the values cannot show which tube was swapped.
+  what_to_do: Look for a swap with the person in the column closest_other_person of the identity table. Correct the sample table only with proof from the laboratory, otherwise exclude the samples.
+red_cell_proteins:
+  level: sample
+  meaning: Proteins from inside red blood cells are much higher than in the other samples, which is typical for broken red cells (haemolysis).
+  what_to_do: Ask whether the sample was red. Do not interpret red cell proteins in this sample, and check whether your main results stay the same without it.
