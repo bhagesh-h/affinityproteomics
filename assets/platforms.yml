@@ -1,0 +1,68 @@
+# Rules that differ between platforms and products. The code reads them from here,
+# so a new platform needs a new entry and no change in the modules.
+#
+# panels:            regular expressions (ignoring case) that recognise the product from
+#                    the panel names. 'min' and 'max' limit how many panels must match
+# metadata:          product names written into the file itself
+# sample_control_patterns, assay_control_patterns: used only when the file has no type column
+# max_log2:          larger values cannot be on a log2 scale
+
+olink:
+  unit: NPX
+  scale: log2
+  max_log2: 64
+  feature_id_pattern: "^OID[0-9]{5}$"
+  min_negative_controls: 10
+  products:
+    target48:
+      panels: [{ pattern: "target ?48", min: 1 }]
+      metadata: ["target48"]
+    target96:
+      panels: [{ pattern: "target ?96", min: 1 }]
+      metadata: ["target96"]
+    flex:
+      panels: [{ pattern: "flex", min: 1 }]
+      metadata: ["flex"]
+    focus:
+      panels: [{ pattern: "focus", min: 1 }]
+      metadata: ["focus"]
+    explore384:
+      panels:
+        [{ pattern: "^(explore 384 )?(cardiometabolic|inflammation|neurology|oncology)([ _]ii)?$", min: 1, max: 1 }]
+      metadata: ["explore384"]
+    explore1536:
+      # Four panels of the first set, or the four expansion panels (II)
+      panels:
+        - { pattern: "^(cardiometabolic|inflammation|neurology|oncology)$", min: 1, max: 4 }
+        - { pattern: "^(cardiometabolic|inflammation|neurology|oncology)[ _]ii$", min: 1, max: 4 }
+      metadata: ["explore1536"]
+    explore3072:
+      panels: [{ pattern: "^(cardiometabolic|inflammation|neurology|oncology)([ _]ii)?$", min: 1, max: 8 }]
+      metadata: ["explore3072", "explore384/3072"]
+    explore_ht:
+      panels: [{ pattern: "explore[ _]?ht", min: 1 }]
+      metadata: ["exploreht"]
+      negative_control_lod: true
+    reveal:
+      panels: [{ pattern: "reveal", min: 1 }]
+      metadata: ["reveal"]
+      negative_control_lod: true
+  sample_control_patterns:
+    NEGATIVE_CONTROL: "^(?:neg|negative)[ _.-]*(?:ctrl|control)|^NC[ _-]?[0-9]"
+    PLATE_CONTROL: "^(?:plate[ _.-]*(?:ctrl|control)|IPC(?:[ _.-]|$))|^PC[ _-]?[0-9]+-[0-9]"
+    SAMPLE_CONTROL: "^(?:control[ _.-]*sample|sample[ _.-]*(?:ctrl|control))|^SC[ _-]?[0-9]+-[0-9]"
+  assay_control_patterns:
+    ext_ctrl: "^ext(?:ension)?[ _.-]*(?:ctrl|control)"
+    inc_ctrl: "^inc(?:ubation)?[ _.-]*(?:ctrl|control)"
+    amp_ctrl: "^amp(?:lification)?[ _.-]*(?:ctrl|control)"
+    det_ctrl: "^det(?:ection)?[ _.-]*(?:ctrl|control)"
+
+# Sample material written into the file, and the values of the 'matrix' column it agrees with
+matrices:
+  plasma: [plasma_edta, plasma_citrate, plasma_heparin]
+  edta plasma: [plasma_edta]
+  citrate plasma: [plasma_citrate]
+  heparin plasma: [plasma_heparin]
+  serum: [serum]
+  csf: [csf]
+  cerebrospinal fluid: [csf]

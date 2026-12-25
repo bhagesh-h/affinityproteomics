@@ -1,0 +1,175 @@
+{
+    "check_only reports the error and goes on": {
+        "content": [
+            {
+                "check": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_check.tsv:md5,ce16bfe773500f1432396ee4d5412f36"
+                    ]
+                ],
+                "completeness": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_completeness.tsv:md5,7d3cee5fca17e1454316d4c71c8a4c96"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        [
+                            "cases_checks_mqc.tsv:md5,95ac0deb032a92aa6a1d7e890bece64a",
+                            "cases_overview_mqc.tsv:md5,62c7d254bf22d95745ecec10a92a65ac"
+                        ]
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases.parquet:md5,150daca18aba22f62a5f423df14805f7"
+                    ]
+                ],
+                "samples": [
+                    
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:44:06.872854774",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "two files in one dataset and one wide file": {
+        "content": [
+            {
+                "check": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_check.tsv:md5,952c14362085f2adab9648247b68e258"
+                    ],
+                    [
+                        {
+                            "id": "wide",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "target96",
+                            "quant_type": "NPX"
+                        },
+                        "wide_check.tsv:md5,bf6f4b390003af594bf79b82f90ccf84"
+                    ]
+                ],
+                "completeness": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_completeness.tsv:md5,7d3cee5fca17e1454316d4c71c8a4c96"
+                    ],
+                    [
+                        {
+                            "id": "wide",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "target96",
+                            "quant_type": "NPX"
+                        },
+                        "wide_completeness.tsv:md5,466c114ec5a60113d2d5a88e6396d802"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        [
+                            "cases_checks_mqc.tsv:md5,6fd2dae78c93dbfa8d54dd412924c291",
+                            "cases_overview_mqc.tsv:md5,707e76dbecc027d8527a8cca21caf987"
+                        ]
+                    ],
+                    [
+                        {
+                            "id": "wide",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "target96",
+                            "quant_type": "NPX"
+                        },
+                        [
+                            "wide_checks_mqc.tsv:md5,a33ed74b507b081be40dec30c2533fdd",
+                            "wide_overview_mqc.tsv:md5,f07783d5743f2f58b3dc1f6c0afe8b1a"
+                        ]
+                    ]
+                ],
+                "npx": [
+                    [
+                        {
+                            "id": "cases",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases.parquet:md5,531a2c9510f1cb3576544b3d6cd3cf9d"
+                    ],
+                    [
+                        {
+                            "id": "wide",
+                            "matrix": "serum",
+                            "platform": "olink",
+                            "product": "target96",
+                            "quant_type": "NPX"
+                        },
+                        "wide.parquet:md5,6a0033c0688f626015d311badc7c10c3"
+                    ]
+                ],
+                "samples": [
+                    
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T19:43:46.769957862",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

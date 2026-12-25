@@ -1,0 +1,28 @@
+process OLINKANALYZE_READWIDE {
+    tag "${meta.id}"
+    label 'process_low'
+
+    // OlinkAnalyze 5.0.0 or later is needed, conda-forge stops at 4.5.0
+    container "docker.io/bhagesh/affinityproteomics-olinkanalyze:5.1.0"
+
+    input:
+    tuple val(meta), path(npx_file)
+
+    output:
+    tuple val(meta), path("${prefix}.parquet"), emit: npx
+    path "versions.yml", emit: versions, topic: versions
+
+    script:
+    if (workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1) {
+        error("OLINKANALYZE_READWIDE cannot run with conda, because conda-forge has no OlinkAnalyze 5.0.0 or later. Use Docker, Singularity, Apptainer or Podman.")
+    }
+    prefix = task.ext.prefix ?: "${meta.id}_${meta.file_index}_long"
+    template 'readwide.R'
+
+    stub:
+    prefix = task.ext.prefix ?: "${meta.id}_${meta.file_index}_long"
+    """
+    touch ${prefix}.parquet
+    printf '"%s":\\n    R: stub\\n' "${task.process}" > versions.yml
+    """
+}

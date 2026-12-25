@@ -1,0 +1,94 @@
+name: npx_harmonise
+description: Reads a vendor export into the long format with fixed column names and logs every change
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - harmonisation
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+  - pyarrow:
+      description: Reading and writing Parquet files
+      homepage: https://arrow.apache.org/docs/python/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx_file:
+        type: file
+        description: Vendor export of protein values (long or wide, compressed or not)
+        pattern: "*.{csv,txt,tsv,parquet,xlsx,zip,gz}"
+        ontologies: []
+    - inspect:
+        type: file
+        description: What NPX_INSPECT found out about the file
+        pattern: "*_inspect.json"
+        ontologies:
+          - edam: http://edamontology.org/format_3464
+  - platforms:
+      type: file
+      description: Products, panels and control names of each platform
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+  - synonyms:
+      type: file
+      description: Column names of the vendor software and the names used here
+      pattern: "*.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - panel_annotation:
+      type: file
+      description: Table with corrected protein names, or [] without one
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: Values of one file in the long format with fixed column names
+          pattern: "*.parquet"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_harmonise_log.tsv:
+          type: file
+          description: Every change with its number of rows
+          pattern: "*_harmonise_log.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

@@ -1,0 +1,136 @@
+# Every rule of the input checks: severity, meaning and what to do next.
+# The check table, the MultiQC report and docs/output.md use these texts.
+#   error    the analysis stops (all errors are collected first; --check_only never stops)
+#   warning  the analysis goes on, the reader should look at it
+#   note     information that explains later results
+
+no_shared_samples:
+  severity: error
+  unit: samples
+  meaning: No sample of the NPX file is in the sample table.
+  what_to_do: Check that the column 'dataset' matches the samplesheet and that 'sample_id' is written as in the NPX file.
+ids_match_only_after_trimming:
+  severity: error
+  unit: samples
+  meaning: These samples match the sample table only after leading zeros and surrounding spaces are removed. Spreadsheet programs remove leading zeros from IDs.
+  what_to_do: Correct the IDs in the sample table, or continue with --id_match relaxed if every listed pair is the same sample.
+duplicate_measurement:
+  severity: error
+  unit: measurements
+  meaning: The same assay appears more than once for the same sample on the same plate.
+  what_to_do: Check whether an export was listed twice in the samplesheet, or whether two samples share one ID.
+invalid_feature_id:
+  severity: error
+  unit: assays
+  meaning: The assay ID does not have the form expected for this platform.
+  what_to_do: Export the file again from the vendor software. Do not rename or shorten the OlinkID column.
+product_differs:
+  severity: error
+  unit: panels
+  meaning: The panels in the file do not belong to the product given in the samplesheet.
+  what_to_do: Correct the column 'product' in the samplesheet.
+product_not_recognised:
+  severity: warning
+  unit: panels
+  meaning: The product could not be recognised from the panel names, so the samplesheet is used as given.
+  what_to_do: Check that the column 'product' in the samplesheet is correct.
+matrix_differs:
+  severity: warning
+  unit: files
+  meaning: The sample material written in the file differs from the samplesheet.
+  what_to_do: Find out which one is right. Serum and plasma values must not be mixed.
+dataset_not_in_table:
+  severity: warning
+  unit: samples
+  meaning: The sample table has no rows for this dataset. Its samples stay in quality control and cannot be used in models.
+  what_to_do: Add the samples, or check that the column 'dataset' is written as in the samplesheet.
+samples_not_in_table:
+  severity: warning
+  unit: samples
+  meaning: These samples are in the NPX file but not in the sample table. They stay in quality control and cannot be used in models.
+  what_to_do: Add them to the sample table, or accept that they have no phenotype.
+table_rows_without_data:
+  severity: warning
+  unit: samples
+  meaning: These rows of the sample table have no NPX values.
+  what_to_do: Check the IDs, and ask the laboratory whether the samples were measured.
+ids_matched_after_trimming:
+  severity: warning
+  unit: samples
+  meaning: These samples were matched after leading zeros and surrounding spaces were removed (--id_match relaxed).
+  what_to_do: Look at the pairs in the table of matched samples.
+incomplete_panels:
+  severity: warning
+  unit: samples
+  meaning: These samples were not measured on every panel or lack values for some assays.
+  what_to_do: See the completeness table. Models use the samples that have a value, so the number of samples differs between proteins.
+assays_without_values:
+  severity: warning
+  unit: assays
+  meaning: These assays have no value in any sample.
+  what_to_do: Nothing if they are few. They cannot be tested.
+qc_columns_disagree:
+  severity: warning
+  unit: measurements
+  meaning: The file has two columns with the same QC information and they differ. The newer column is used.
+  what_to_do: Ask the laboratory which status is final.
+mixed_normalisation:
+  severity: warning
+  unit: normalisations
+  meaning: The file mixes values with different normalisation. They are not on the same scale.
+  what_to_do: Ask for one export with a single normalisation, preferably plate control.
+several_panel_versions:
+  severity: warning
+  unit: versions
+  meaning: One panel was measured with several versions or reagent lots.
+  what_to_do: Treat the lots as batches and check for a shift between them.
+vendor_check_failed:
+  severity: warning
+  unit: checks
+  meaning: The check of the vendor package OlinkAnalyze reported a problem or stopped.
+  what_to_do: Read the message in the OlinkAnalyze table. Steps that use this package may need a corrected export.
+qc_not_available:
+  severity: note
+  unit: columns
+  meaning: The file has no QC status. It is reported as NOT_AVAILABLE, not as passed.
+  what_to_do: Ask for an export with QC columns if the laboratory still has the project.
+panel_version_not_available:
+  severity: note
+  unit: panels
+  meaning: The file does not name the version or reagent lot of the panels.
+  what_to_do: A fixed LOD file cannot be matched without it. Ask the laboratory for the lot numbers.
+sample_type_from_name:
+  severity: note
+  unit: samples
+  meaning: The file does not say which samples are controls. Controls were recognised by their names.
+  what_to_do: Check that the listed controls are right and that no control is missing.
+sample_type_unknown:
+  severity: warning
+  unit: samples
+  meaning: The file does not say which samples are controls and no name looks like a control. All are treated as samples.
+  what_to_do: Check that the file has no controls, or rename them. Unrecognised controls would be analysed as people.
+several_proteins_per_assay:
+  severity: note
+  unit: assays
+  meaning: These assays measure a complex or several proteins with one value.
+  what_to_do: Do not attribute the result to one of the proteins alone.
+proteins_with_several_assays:
+  severity: note
+  unit: proteins
+  meaning: These proteins are measured by more than one assay.
+  what_to_do: Compare the assays. Agreement between them supports a result.
+few_negative_controls:
+  severity: note
+  unit: controls
+  meaning: Fewer negative controls than needed to calculate the limit of detection from this file.
+  what_to_do: Ask the vendor for the fixed LOD file that belongs to the reagent lot.
+vendor_qc_warnings:
+  severity: note
+  unit: measurements
+  meaning: The vendor software marked these values with a QC warning or failure. Nothing is removed at this step.
+  what_to_do: See the quality control results.
+missing_values:
+  severity: note
+  unit: measurements
+  meaning: These rows have no value.
+  what_to_do: Nothing if they are few. See the completeness table.

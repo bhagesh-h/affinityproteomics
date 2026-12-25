@@ -1,0 +1,247 @@
+"""Shared code of the NPX reader: opening files, recognising their form, tables."""
+
+import csv
+import gzip
+import hashlib
+import io
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+# Canonical columns, in the order of the output table
+CANONICAL = [
+    "dataset", "sample_id", "sample_uid", "sample_type", "plate_id", "well_id", "platform", "feature_id",
+    "uniprot", "assay", "assay_type", "panel", "block", "panel_version", "data_analysis_ref_id", "value", "unit",
+    "pc_npx", "ext_npx", "count", "lod_imported", "sample_qc", "assay_qc", "normalization", "software_version",
+    "source_file", "source_row",
+]  # fmt: skip
+NUMERIC = ["value", "pc_npx", "ext_npx", "lod_imported"]
+MISSING = {"", "NA", "N/A", "NaN", "nan", "NULL", "null", "None"}
+DATA_SUFFIXES = (".csv", ".txt", ".tsv", ".parquet", ".xlsx")
+
+
+class InputError(Exception):
+    """A problem in the input that the user has to solve."""
+
+
+def run(main):
+    """Run a script and show input problems as one readable message."""
+    try:
+        main()
+    except InputError as error:
+        sys.exit(f"ERROR: {error}")
+
+
+def column_key(name):
+    """Column names are compared without case, spaces and punctuation."""
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
+
+
+def load_synonyms(path):
+    """Map from column key to (canonical name, rank). Rank 1 is preferred."""
+    with open(path, newline="", encoding="utf-8") as handle:
+        return {column_key(row["source"]): (row["target"], int(row["rank"])) for row in csv.DictReader(handle, delimiter="\t")}
+
+
+def examples(values, limit=5):
+    """Short, sorted list for messages."""
+    values = sorted({str(value) for value in values})
+    return ", ".join(values[:limit]) + (f" and {len(values) - limit} more" if len(values) > limit else "")
+
+
+def write_tsv(frame, path):
+    frame.to_csv(path, sep="\t", index=False, lineterminator="\n", na_rep="", float_format="%.6g")
+
+
+def write_parquet(frame, path):
+    """Parquet without pandas metadata, so that equal data gives equal files."""
+    table = pa.Table.from_pandas(frame, preserve_index=False).replace_schema_metadata(None)
+    pq.write_table(table, path, compression="zstd")
+
+
+# --- opening files ---------------------------------------------------------------
+
+
+def _from_zip(raw, name):
+    """The data file of a vendor ZIP export, checked against its checksum file."""
+    notes = []
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        members = [m for m in archive.namelist() if not m.endswith("/") and not m.startswith("__MACOSX")]
+        checksums = [m for m in members if re.search(r"(md5|sha256|checksum)", Path(m).name, re.I)]
+        data = [m for m in members if m.lower().endswith(DATA_SUFFIXES) and m not in checksums]
+        if len(data) != 1:
+            raise InputError(
+                f"{name} contains {len(data)} data files ({examples(data) or 'none'}). "
+                "Unpack it and list each file in its own samplesheet row."
+            )
+        content = archive.read(data[0])
+        for member in checksums:
+            expected = re.findall(r"\b(?:[0-9a-f]{64}|[0-9a-f]{32})\b", archive.read(member).decode("utf-8", "replace").lower())
+            digests = {hashlib.md5(content).hexdigest(), hashlib.sha256(content).hexdigest()}
+            if expected and not digests & set(expected):
+                raise InputError(f"{name}: {data[0]} does not match the checksum in {member}. Copy or download the file again.")
+            if expected:
+                notes.append(f"checksum in {member} matches")
+    return content, Path(data[0]).name, notes
+
+
+def open_export(path):
+    """Content of an export, unpacked. Returns bytes, file name inside, compression, notes."""
+    path = Path(path)
+    raw = path.read_bytes()
+    if not raw:
+        raise InputError(f"{path.name} is empty.")
+    name, compression, notes = path.name, "none", []
+    if raw[:2] == b"\x1f\x8b":
+        try:
+            raw = gzip.decompress(raw)
+        except (OSError, EOFError) as error:
+            raise InputError(f"{path.name} is a damaged gzip file ({error}).") from error
+        name, compression = re.sub(r"\.gz$", "", name, flags=re.I), "gzip"
+    elif raw[:4] == b"PK\x03\x04" and not path.name.lower().endswith(".xlsx"):
+        raw, name, notes = _from_zip(raw, path.name)
+        compression = "zip"
+    return raw, name, compression, notes
+
+
+def decode(raw):
+    """Text with \\n line ends, plus the encoding and line ends that were found."""
+    if raw[:3] == b"\xef\xbb\xbf":
+        text, encoding = raw[3:].decode("utf-8"), "utf-8 with byte order mark"
+    elif raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text, encoding = raw.decode("utf-16"), "utf-16"
+    else:
+        try:
+            text, encoding = raw.decode("utf-8"), "utf-8"
+        except UnicodeDecodeError:
+            text, encoding = raw.decode("cp1252", errors="replace"), "windows-1252"
+    crlf = text.count("\r\n")
+    cr, lf = text.count("\r") - crlf, text.count("\n") - crlf
+    kinds = [label for label, n in (("CRLF", crlf), ("CR", cr), ("LF", lf)) if n]
+    return text.replace("\r\n", "\n").replace("\r", "\n"), encoding, "+".join(kinds) or "none"
+
+
+def excel_rows(raw):
+    """Rows of the first worksheet as text. Whole numbers are written without '.0'."""
+    import openpyxl
+
+    book = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    sheet = book.worksheets[0]
+
+    def text(cell):
+        if cell is None:
+            return ""
+        if isinstance(cell, float) and cell.is_integer():
+            return str(int(cell))
+        return str(cell)
+
+    return [[text(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
+
+
+def find_delimiter(text):
+    """The separator with the most columns in the first lines."""
+    lines = [line for line in text.split("\n", 12)[:12] if line.strip()]
+    best = {mark: max(len(row) for row in csv.reader(lines, delimiter=mark)) for mark in (",", ";", "\t", "|")}
+    delimiter = max(best, key=best.get)
+    if best[delimiter] < 2:
+        raise InputError("No column separator found. Expected a comma, semicolon or tab separated table.")
+    return delimiter
+
+
+def wide_header(rows):
+    """Rows of the header block of a wide vendor export, or None for a long table."""
+    labels = {column_key(row[0]): index for index, row in enumerate(rows[:12]) if row and row[0]}
+    if "olinkid" in labels and "assay" in labels:
+        return labels
+    return None
+
+
+def inspect_export(path):
+    """Describe an export without interpreting its values."""
+    raw, inner, compression, notes = open_export(path)
+    info = {
+        "file": Path(path).name, "inner_file": inner, "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+        "compression": compression, "format": None, "encoding": None, "line_ends": None, "delimiter": None,
+        "layout": "long", "quant_type": "unknown", "software": None, "metadata": {}, "columns": [], "n_rows": 0,
+        "notes": notes,
+    }  # fmt: skip
+    if raw[:4] == b"PAR1":
+        file = pq.ParquetFile(io.BytesIO(raw))
+        info.update(format="parquet", columns=file.schema_arrow.names, n_rows=file.metadata.num_rows)
+        skip = {b"ARROW:schema", b"pandas", b"r"}
+        metadata = file.schema_arrow.metadata or {}
+        info["metadata"] = {k.decode("utf-8", "replace"): v.decode("utf-8", "replace") for k, v in sorted(metadata.items()) if k not in skip}
+    else:
+        if raw[:4] == b"PK\x03\x04":
+            info["format"] = "excel"
+            rows = excel_rows(raw)
+            head = rows[:12]
+        elif raw[:4] == b"\xd0\xcf\x11\xe0":
+            raise InputError(f"{info['file']} is an old Excel file (.xls). Save it as .xlsx or export it again as CSV or Parquet.")
+        elif b"\x00" in raw[:1000] and raw[:2] not in (b"\xff\xfe", b"\xfe\xff"):
+            raise InputError(f"{info['file']} is not a text, Excel or Parquet file.")
+        else:
+            text, info["encoding"], info["line_ends"] = decode(raw)
+            info["format"], info["delimiter"] = "delimited", find_delimiter(text)
+            rows = None
+            head = list(csv.reader(text.split("\n", 12)[:12], delimiter=info["delimiter"]))
+        labels = wide_header(head)
+        if labels:
+            info["layout"] = "wide"
+            first = [cell for cell in head[0] if cell]
+            info["software"] = first[1] if len(first) > 1 else None
+            panels = head[labels["panel"]][1:] if "panel" in labels else []
+            info["metadata"] = {"Panels": ";".join(sorted({p for p in panels if p}))}
+            kinds = {"ctdata": "Ct", "npxdata": "NPX", "quantifieddata": "QUANT"}
+            info["quant_type"] = next((kinds[column_key(r[0])] for r in head if r and column_key(r[0]) in kinds), "unknown")
+        else:
+            info["columns"] = [name.strip() for name in head[0]] if head else []
+            if rows is not None:
+                info["n_rows"] = sum(any(row) for row in rows[1:])
+            else:
+                info["n_rows"] = sum(1 for line in text.split("\n")[1:] if line.strip())
+    if info["layout"] == "long":
+        keys = {column_key(name) for name in info["columns"]}
+        kind = {"npx": "NPX", "quantifiedvalue": "QUANT", "ct": "Ct"}
+        info["quant_type"] = next((label for key, label in kind.items() if key in keys), "unknown")
+    return info
+
+
+def read_long(path, info):
+    """A long table as text. Nothing is guessed: no numbers, no dates, no missing values."""
+    raw = open_export(path)[0]
+    if info["format"] == "parquet":
+        table = pq.read_table(io.BytesIO(raw))
+        # Numbers keep their full precision, only text columns are compared as text
+        return pd.DataFrame({name: table[name].to_pandas() for name in table.column_names})
+    if info["format"] == "excel":
+        rows = [row for row in excel_rows(raw) if any(row)]
+        return pd.DataFrame(rows[1:], columns=[name.strip() for name in rows[0]], dtype="str")
+    text = decode(raw)[0]
+    try:
+        frame = pd.read_csv(io.StringIO(text), sep=info["delimiter"], dtype="str", keep_default_na=False, na_filter=False, index_col=False)
+    except pd.errors.ParserError as error:
+        raise InputError(f"{info['file']} is not a complete table: {error}") from error
+    frame.columns = [name.strip() for name in frame.columns]
+    return frame
+
+
+def read_table(path):
+    """A user table (CSV or TSV) as text."""
+    raw, name, _, _ = open_export(path)
+    if raw[:4] in (b"PK\x03\x04", b"PAR1"):
+        raise InputError(f"{name} must be a CSV or TSV file.")
+    text = decode(raw)[0]
+    frame = pd.read_csv(io.StringIO(text), sep=find_delimiter(text), dtype="str", keep_default_na=False, na_filter=False, index_col=False)
+    frame.columns = [column.strip() for column in frame.columns]
+    return frame
+
+
+def to_json(data, path):
+    Path(path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

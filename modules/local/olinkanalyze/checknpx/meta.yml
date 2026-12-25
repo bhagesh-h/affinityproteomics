@@ -1,0 +1,55 @@
+name: olinkanalyze_checknpx
+description: Runs check_npx() of the vendor package as a second opinion on the checks of the pipeline
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+tools:
+  - OlinkAnalyze:
+      description: R package of the vendor for reading and checking Olink exports
+      homepage: https://cran.r-project.org/package=OlinkAnalyze
+      licence: ["AGPL-3.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values of one file in the long format with fixed column names
+        pattern: "*.parquet"
+        ontologies: []
+output:
+  check:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_olinkanalyze.tsv:
+          type: file
+          description: Findings of check_npx(), one row per check
+          pattern: "*_olinkanalyze.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

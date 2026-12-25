@@ -1,0 +1,258 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_models.json",
+    "title": "bhagesh-h/affinityproteomics pipeline - params.models schema",
+    "description": "List of association models. Each model tests one trait against every protein, adjusted for the listed covariates.",
+    "type": "array",
+    "minItems": 1,
+    "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$",
+                "errorMessage": "Model name must be given and may only contain lower-case letters, digits and '_'"
+            },
+            "question": {
+                "type": "string",
+                "minLength": 10,
+                "errorMessage": "Each model needs its question in one sentence, for the report"
+            },
+            "trait": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                "errorMessage": "Trait must be a column name starting with a letter"
+            },
+            "trait_type": {
+                "type": "string",
+                "enum": ["continuous", "binary", "categorical", "ordinal", "survival"],
+                "errorMessage": "Trait type must be continuous, binary, categorical, ordinal or survival"
+            },
+            "effect_label": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "up": {
+                        "type": "string"
+                    },
+                    "down": {
+                        "type": "string"
+                    }
+                },
+                "required": ["up", "down"],
+                "errorMessage": "effect_label needs the texts 'up' and 'down', for example 'higher in cases' and 'lower in cases'"
+            },
+            "unit": {
+                "type": "string"
+            },
+            "unit_size": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 1,
+                "errorMessage": "unit_size must be a number above 0, for example 10 for 'per 10 years'"
+            },
+            "transform": {
+                "type": "string",
+                "enum": ["none", "log2", "log10", "log1p", "rint", "zscore"],
+                "default": "none",
+                "errorMessage": "Transform must be none, log2, log10, log1p, rint or zscore"
+            },
+            "reference": {
+                "type": ["string", "integer"],
+                "errorMessage": "Reference must be one level of the trait"
+            },
+            "levels": {
+                "type": "array",
+                "minItems": 3,
+                "uniqueItems": true,
+                "items": {
+                    "type": ["string", "integer"]
+                },
+                "errorMessage": "levels must list the levels of an ordinal trait from low to high"
+            },
+            "contrasts": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._]+-[A-Za-z0-9._]+$",
+                    "errorMessage": "Each contrast must look like levelA-levelB"
+                }
+            },
+            "time": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                "errorMessage": "time must be the column with the follow-up time"
+            },
+            "event": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                "errorMessage": "event must be the column with 0 (censored) and 1 (event)"
+            },
+            "covariates": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                    "type": "string",
+                    "pattern": "^(@(batch|plate|preanalytics|npx_pcs)|[A-Za-z][A-Za-z0-9._]*)$",
+                    "errorMessage": "Each covariate must be a column name or one of the tokens @batch, @plate, @preanalytics, @npx_pcs"
+                }
+            },
+            "random": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                    "errorMessage": "Each random effect must be a column name"
+                }
+            },
+            "interaction": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                "errorMessage": "interaction must be a column name"
+            },
+            "stratify_by": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                "errorMessage": "stratify_by must be a column name"
+            },
+            "nonlinear": {
+                "type": "boolean",
+                "default": false,
+                "errorMessage": "nonlinear must be true or false"
+            },
+            "min_effect": {
+                "type": "number",
+                "minimum": 0,
+                "default": 0,
+                "errorMessage": "min_effect must be a number of NPX, 0 or higher"
+            },
+            "strategy": {
+                "type": "string",
+                "enum": ["joint", "meta"],
+                "default": "joint",
+                "errorMessage": "strategy must be joint or meta"
+            },
+            "subset": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "column": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9._]*$",
+                        "errorMessage": "Subset column must be a column name"
+                    },
+                    "equals": {
+                        "type": ["string", "number", "boolean"]
+                    },
+                    "in": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": ["string", "number", "boolean"]
+                        }
+                    }
+                },
+                "required": ["column"],
+                "oneOf": [
+                    {
+                        "required": ["equals"]
+                    },
+                    {
+                        "required": ["in"]
+                    }
+                ],
+                "errorMessage": "Subset must name a column and give exactly one of 'equals' or 'in'"
+            },
+            "min_n": {
+                "type": "integer",
+                "minimum": 6,
+                "default": 20,
+                "errorMessage": "min_n must be a whole number of at least 6"
+            },
+            "description": {
+                "type": "string"
+            }
+        },
+        "required": ["name", "question", "trait", "trait_type"],
+        "allOf": [
+            {
+                "if": {
+                    "properties": {
+                        "trait_type": {
+                            "enum": ["binary", "categorical"]
+                        }
+                    },
+                    "required": ["trait_type"]
+                },
+                "then": {
+                    "required": ["reference"],
+                    "errorMessage": "Binary and categorical traits need a reference level"
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "trait_type": {
+                            "enum": ["binary", "continuous", "survival"]
+                        }
+                    },
+                    "required": ["trait_type"]
+                },
+                "then": {
+                    "required": ["effect_label"],
+                    "errorMessage": "Binary, continuous and survival models need effect_label with 'up' and 'down'"
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "trait_type": {
+                            "const": "ordinal"
+                        }
+                    },
+                    "required": ["trait_type"]
+                },
+                "then": {
+                    "required": ["levels"],
+                    "errorMessage": "Ordinal traits need 'levels' from low to high"
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "trait_type": {
+                            "const": "survival"
+                        }
+                    },
+                    "required": ["trait_type"]
+                },
+                "then": {
+                    "required": ["time", "event"],
+                    "errorMessage": "Survival models need the columns 'time' and 'event'"
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "nonlinear": {
+                            "const": true
+                        }
+                    },
+                    "required": ["nonlinear"]
+                },
+                "then": {
+                    "properties": {
+                        "trait_type": {
+                            "const": "continuous"
+                        }
+                    },
+                    "errorMessage": "nonlinear needs a continuous trait"
+                }
+            }
+        ]
+    }
+}

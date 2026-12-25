@@ -3,6 +3,7 @@
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+include { READ_NPX               } from '../subworkflows/local/read_npx'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -18,7 +19,11 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_affi
 workflow AFFINITYPROTEOMICS {
 
     take:
-    ch_samplesheet // channel: samplesheet read in from --input
+    ch_samplesheet   // channel: [ val(meta), path(npx_file) ], one element per NPX file
+    samples          //    path: sample table, or []
+    panel_annotation //    path: table with corrected names, or []
+    id_match         //  string: exact or relaxed
+    check_only       // boolean: report errors in the data and stop after the checks
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -28,6 +33,12 @@ workflow AFFINITYPROTEOMICS {
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
+
+    //
+    // SUBWORKFLOW: Read and check the exports
+    //
+    READ_NPX(ch_samplesheet, samples, panel_annotation, id_match, check_only)
+    ch_multiqc_files = ch_multiqc_files.mix(READ_NPX.out.multiqc.map { _meta, tables -> tables })
 
     //
     // Collate and save software versions
@@ -84,7 +95,10 @@ workflow AFFINITYPROTEOMICS {
             ]
         }
     )
-    emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+
+    emit:
+    npx            = READ_NPX.out.npx            // channel: [ val(meta), path(parquet) ]
+    multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

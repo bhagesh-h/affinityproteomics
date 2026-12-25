@@ -1,0 +1,184 @@
+nextflow_process {
+
+    name "Test Process NPX_CHECK"
+    script "../main.nf"
+    process "NPX_CHECK"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/inspect"
+    tag "npx/harmonise"
+    tag "npx/check"
+    tag "olinkanalyze/checknpx"
+
+    test("explore - plain with sample table") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+            run("OLINKANALYZE_CHECKNPX") {
+                script "../../../olinkanalyze/checknpx/main.nf"
+                process {
+                    """
+                    input[0] = NPX_HARMONISE.out.npx
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx
+                    .join(NPX_HARMONISE.out.log)
+                    .join(NPX_INSPECT.out.json)
+                    .join(OLINKANALYZE_CHECKNPX.out.check)
+                input[1] = file("${projectDir}/tests/data/cases/samples.csv", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/check_rules.yml", checkIfExists: true)
+                input[4] = 'exact'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - duplicated samples") {
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/duplicated.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/duplicated.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+            run("OLINKANALYZE_CHECKNPX") {
+                script "../../../olinkanalyze/checknpx/main.nf"
+                process {
+                    """
+                    input[0] = NPX_HARMONISE.out.npx
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx
+                    .join(NPX_HARMONISE.out.log)
+                    .join(NPX_INSPECT.out.json)
+                    .join(OLINKANALYZE_CHECKNPX.out.check)
+                input[1] = []
+                input[2] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/check_rules.yml", checkIfExists: true)
+                input[4] = 'exact'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        setup {
+            run("NPX_INSPECT") {
+                script "../../inspect/main.nf"
+                process {
+                    """
+                    input[0] = [
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]
+                    """
+                }
+            }
+            run("NPX_HARMONISE") {
+                script "../../harmonise/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                    ]).join(NPX_INSPECT.out.json)
+                    input[1] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                    input[2] = file("${projectDir}/assets/column_synonyms.tsv", checkIfExists: true)
+                    input[3] = []
+                    """
+                }
+            }
+            run("OLINKANALYZE_CHECKNPX") {
+                script "../../../olinkanalyze/checknpx/main.nf"
+                process {
+                    """
+                    input[0] = NPX_HARMONISE.out.npx
+                    """
+                }
+            }
+        }
+        when {
+            process {
+                """
+                input[0] = NPX_HARMONISE.out.npx
+                    .join(NPX_HARMONISE.out.log)
+                    .join(NPX_INSPECT.out.json)
+                    .join(OLINKANALYZE_CHECKNPX.out.check)
+                input[1] = []
+                input[2] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/check_rules.yml", checkIfExists: true)
+                input[4] = 'exact'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+}

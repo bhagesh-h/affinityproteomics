@@ -1,0 +1,80 @@
+nextflow_process {
+
+    name "Test Process NPX_INSPECT"
+    script "../main.nf"
+    process "NPX_INSPECT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/inspect"
+
+    test("explore - semicolon and decimal comma") {
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/semicolon_decimal_comma.csv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+
+    test("target 96 - wide") {
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/wide_npx.csv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert path(process.out.json[0][1]).json.layout == "wide"
+        }
+    }
+
+    test("explore - damaged archive") {
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/export_damaged.zip", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert (process.stdout + process.stderr).toString().contains("export_damaged.zip")
+        }
+    }
+
+    test("explore - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'cases', product: 'explore3072', matrix: 'serum', quant_type: 'NPX', platform: 'olink', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/plain.csv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

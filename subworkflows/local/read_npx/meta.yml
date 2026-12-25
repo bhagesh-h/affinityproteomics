@@ -1,0 +1,61 @@
+name: read_npx
+description: Reads vendor exports into one table per dataset with fixed columns, checks them and stops with all errors together
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - quality control
+components:
+  - npx/inspect
+  - npx/harmonise
+  - npx/check
+  - olinkanalyze/readwide
+  - olinkanalyze/checknpx
+input:
+  - ch_files:
+      type: file
+      description: |
+        Vendor exports, one element per file
+        Structure: [ val(meta), path(npx_file) ]
+  - samples:
+      type: file
+      description: Sample table, or [] without one
+  - panel_annotation:
+      type: file
+      description: Table with corrected protein names, or [] without one
+  - id_match:
+      type: string
+      description: How sample IDs are compared with the sample table, exact or relaxed
+  - check_only:
+      type: boolean
+      description: Report errors in the data and go on
+output:
+  - npx:
+      type: file
+      description: |
+        Values of a dataset, only after all checks passed
+        Structure: [ val(meta), path(parquet) ]
+  - check:
+      type: file
+      description: |
+        One row per finding
+        Structure: [ val(meta), path(tsv) ]
+  - completeness:
+      type: file
+      description: |
+        Measured proteins per sample and panel
+        Structure: [ val(meta), path(tsv) ]
+  - samples:
+      type: file
+      description: |
+        Samples in the export and in the sample table
+        Structure: [ val(meta), path(tsv) ]
+  - multiqc:
+      type: file
+      description: |
+        Tables for MultiQC
+        Structure: [ val(meta), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

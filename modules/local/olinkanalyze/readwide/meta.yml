@@ -1,0 +1,54 @@
+name: olinkanalyze_readwide
+description: Changes a wide vendor export into the long format with the vendor package
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - file format
+tools:
+  - OlinkAnalyze:
+      description: R package of the vendor for reading and checking Olink exports
+      homepage: https://cran.r-project.org/package=OlinkAnalyze
+      licence: ["AGPL-3.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx_file:
+        type: file
+        description: Wide export of Target 48, Target 96, Flex or Focus
+        pattern: "*.{csv,txt,xlsx}"
+        ontologies: []
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: Values in the long format with the column names of the vendor
+          pattern: "*.parquet"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

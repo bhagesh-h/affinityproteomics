@@ -18,10 +18,56 @@
                     "exists": true,
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
-                    "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "pattern": "^\\S+\\.(csv|tsv|ya?ml|json)$",
+                    "description": "Samplesheet with one row per NPX export file.",
+                    "help_text": "CSV, TSV, YAML or JSON file with the columns `dataset`, `npx_file`, `product` and `matrix`, and optionally `quant_type`. Several files may share one dataset, for example one file per panel. See the [usage documentation](docs/usage.md).",
                     "fa_icon": "fas fa-file-csv"
+                },
+                "samples": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_samples.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with one row per sample: person, time point, sample handling and phenotypes.",
+                    "help_text": "CSV or TSV file with the columns `dataset`, `sample_id` and `subject_id`. Any other column can be used in models. IDs are read as text.",
+                    "fa_icon": "fas fa-table"
+                },
+                "models": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_models.json",
+                    "mimetype": "application/yaml",
+                    "pattern": "^\\S+\\.ya?ml$",
+                    "description": "Association models.",
+                    "help_text": "YAML file with a list of models. Needs `--samples`. This version checks the models and does not fit them yet.",
+                    "fa_icon": "fas fa-square-root-alt"
+                },
+                "panel_annotation": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table that corrects protein and assay names.",
+                    "help_text": "CSV or TSV file with the column `OlinkID` and at least one of `UniProt` and `Assay`. Values in this table replace those in the NPX files.",
+                    "fa_icon": "fas fa-table"
+                },
+                "id_match": {
+                    "type": "string",
+                    "default": "exact",
+                    "enum": ["exact", "relaxed"],
+                    "description": "How sample IDs of the NPX files are compared with the sample table.",
+                    "help_text": "Spreadsheet programs remove leading zeros from IDs. With `exact`, the run stops and lists such pairs. With `relaxed`, IDs that agree after leading zeros and surrounding spaces are removed are matched, if the match is unique.",
+                    "fa_icon": "fas fa-link"
+                },
+                "check_only": {
+                    "type": "boolean",
+                    "description": "Check the inputs, write the report and stop.",
+                    "help_text": "Reports every problem without stopping at errors in the data. Recommended before the first full run.",
+                    "fa_icon": "fas fa-clipboard-check"
                 },
                 "outdir": {
                     "type": "string",
