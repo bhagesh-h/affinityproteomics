@@ -12,13 +12,14 @@ import unittest
 from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_npx_reader import CASES, REPO, script  # noqa: E402
 
 RULES = yaml.safe_load((REPO / "assets" / "qc_rules.yml").read_text())
-SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py"]
+SCRIPTS = ["npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py", "npx_qc_summary.py"]
 
 
 class Study(unittest.TestCase):
@@ -179,6 +180,145 @@ class Identity(Study):
         self.assertNotIn("sex_disagrees", set(flags["rule"]))
 
 
+class Summary(Study):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        (cls.work / "vendor.tsv").write_text("samples\tassays\tvalues\tdetail\n40\t39\t1560\tdefault settings\n")
+        cls.checks("lod.parquet")
+
+    @classmethod
+    def checks(cls, npx, detectability="lod_detectability.tsv"):
+        common = ["--npx", npx, "--dataset", "quality", "--prefix", "q"]
+        cls.step("npx_assay_qc.py", *common, "--detectability", detectability)
+        cls.step("npx_sample_qc.py", *common, "--detectability", detectability)
+        cls.step("npx_identity.py", *common, "--samples", "quality_samples.tsv", "--markers", REPO / "assets/identity_markers.yml")
+
+    def summary(self, *extra, npx="lod.parquet", samples="quality_samples.tsv"):
+        table = ["--samples", samples] if samples else []
+        self.step(
+            "npx_qc_summary.py", "--npx", npx, "--flags", "q_assay_flags.tsv", "q_sample_flags.tsv", "q_identity_flags.tsv", "--assay_metrics", "q_assay_metrics.tsv", "--sample_metrics", "q_sample_metrics.tsv",
+            "--identity", "q_identity.tsv", "--vendor_default", "vendor.tsv", "--rules", REPO / "assets/qc_rules.yml", "--dataset", "quality", "--prefix", "o", *table, *extra,
+        )  # fmt: skip
+        data = pd.read_parquet(self.work / "o.parquet")
+        steps = self.table("o_attrition.tsv")
+        # In every run: no row is lost, values stay as they were, and each step adds up
+        before, after = (pq.read_table(self.work / name).replace_schema_metadata(None) for name in (npx, "o.parquet"))
+        self.assertTrue(after.select(before.column_names).equals(before))
+        self.assertTrue((data["excluded_by"].isna() == data["use"]).all())
+        self.assertEqual((steps["values"].shift().iloc[1:] - steps["values_removed"].iloc[1:]).tolist(), steps["values"].iloc[1:].tolist())
+        self.assertEqual(steps["values"].iloc[-1], data["use"].sum())
+        self.assertFalse(data.loc[data["use"], "value"].isna().any())
+        self.assertEqual(steps.set_index("step")["values_removed"].iloc[1:].loc[lambda n: n > 0].to_dict(), data["excluded_by"].value_counts().to_dict())
+        counts = self.table("o_exclusions.tsv").groupby("rule")["values_removed"].sum().to_dict()
+        self.assertEqual(counts, data["excluded_by"].value_counts().drop(["control", "not_measured"], errors="ignore").to_dict())
+        return data, self.table("o_sample_qc.tsv").set_index("sample_id"), self.table("o_assay_qc.tsv").set_index("feature_id"), self.table("o_findings.tsv")
+
+    def by_rule(self, data, rule, column="sample_id"):
+        return set(data.loc[data["excluded_by"] == rule, column])
+
+    def test_default_actions(self):
+        data, samples, assays, findings = self.summary()
+        out = {rule: self.by_rule(data, rule) for rule in data["excluded_by"].dropna().unique()}
+        self.assertEqual(out.pop("sample_vendor_fail"), {"0607"})
+        self.assertEqual(out.pop("excluded_by_user"), {"0640"})
+        self.assertEqual(len(out.pop("replicate_not_used") & {"0609", "0610"}), 1)
+        self.assertEqual(set(out), {"control"})
+        self.assertEqual(set(data.loc[data["excluded_by"] == "sample_vendor_fail", "block"]), {"2"})
+        self.assertEqual(samples.loc[["0607", "0640", "0611", "0601"], "status"].tolist(), ["FLAG", "FAIL", "FLAG", "PASS"])
+        self.assertEqual(samples.loc[["0607", "0640", "0611"], "used"].tolist(), ["partly", "no", "yes"])
+        self.assertEqual(samples.loc["0611", "findings"], "pca_outlier; unusual_spread")
+        low = assays[assays["findings"].str.contains("low_detectability")]
+        self.assertIn("LIF", set(low["assay"]))
+        self.assertEqual(set(low["used"]), {"yes"})
+        self.assertEqual(findings.loc[findings["rule"] == "excluded_by_user", "value"].tolist(), ["consent withdrawn"])
+        self.assertFalse(findings[["meaning", "what_to_do", "action"]].isna().any(axis=None))
+
+    def test_failed_samples(self):
+        data, samples, _, _ = self.summary("--sample_fail_action", "exclude")
+        self.assertEqual(samples.loc["0607", "used"], "no")
+        data, samples, _, _ = self.summary("--sample_fail_action", "flag")
+        self.assertEqual(self.by_rule(data, "not_measured"), {"0607"})
+        self.assertEqual(samples.loc["0607", ["status", "used", "findings"]].tolist(), ["FLAG", "yes", "sample_vendor_fail"])
+        data, samples, _, _ = self.summary("--max_failed_fraction", 0.4)
+        self.assertEqual(self.by_rule(data, "too_many_failed"), {"0607"})
+        self.assertEqual(samples.loc["0607", ["status", "findings"]].tolist(), ["FAIL", "sample_vendor_fail; too_many_failed"])
+
+    def test_outliers_and_identity(self):
+        data, samples, _, _ = self.summary("--outlier_action", "exclude", "--identity_action", "exclude")
+        self.assertEqual(self.by_rule(data, "unusual_spread"), {"0611"})
+        self.assertEqual(self.by_rule(data, "sex_disagrees"), {"0605", "0606"})
+        self.assertEqual(self.by_rule(data, "matches_another_person"), {"0623", "0624", "0631", "0632"})
+        # Haemolysis and control findings only flag
+        self.assertEqual(samples.loc[["0616", "0619"], "used"].tolist(), ["yes", "yes"])
+
+    def test_replicates(self):
+        def used(*extra, **files):
+            _, samples, _, _ = self.summary(*extra, **files)
+            return samples.loc[["0609", "0610"], "used"].tolist()
+
+        self.assertEqual(used("--replicate_handling", "first"), ["yes", "no"])
+        self.assertEqual(used("--replicate_handling", "keep"), ["yes", "yes"])
+        # A finding counts more than the order, and an excluded replicate is never chosen
+        flags = self.table("q_sample_flags.tsv")
+        try:
+            pd.concat([flags, flags[flags["sample_id"] == "0616"].assign(sample_id="0609")]).to_csv(self.work / "q_sample_flags.tsv", sep="\t", index=False)
+            self.assertEqual(used(), ["no", "yes"])
+        finally:
+            flags.to_csv(self.work / "q_sample_flags.tsv", sep="\t", index=False)
+        people = pd.read_csv(self.work / "quality_samples.tsv", sep="\t", dtype="str", keep_default_na=False)
+        people.loc[people["sample_id"] == "0609", ["exclude", "exclude_reason"]] = ["true", "broken tube"]
+        people.to_csv(self.work / "excluded.tsv", sep="\t", index=False)
+        self.assertEqual(used("--replicate_handling", "first", samples="excluded.tsv"), ["no", "yes"])
+
+    def test_assay_warnings(self):
+        data, _, assays, _ = self.summary("--assay_warn_action", "mask")
+        out = data[data["excluded_by"] == "assay_vendor_warning"]
+        self.assertEqual((set(out["assay"]), set(out["plate_id"])), ({"FST"}, {"Plate2"}))
+        self.assertEqual(assays.loc[assays["assay"] == "FST", ["status", "used"]].values.tolist(), [["FLAG", "partly"]])
+        data, _, assays, _ = self.summary("--assay_warn_action", "exclude")
+        self.assertEqual(set(data.loc[data["excluded_by"] == "assay_vendor_warning", "plate_id"]), {"Plate1", "Plate2"})
+        self.assertEqual(assays.loc[assays["assay"] == "FST", ["status", "used"]].values.tolist(), [["FAIL", "no"]])
+
+    def test_detectability(self):
+        def change(data):
+            # TNF is below the LOD in all controls and in no case, EGF in 20% of the samples
+            controls = data["sample_id"].between("0621", "0640")
+            data.loc[data["assay_type"].eq("assay") & data["sample_type"].eq("SAMPLE"), "below_lod"] = False
+            data.loc[controls & (data["assay"] == "TNF"), "below_lod"] = True
+            data.loc[data["sample_id"].between("0601", "0608") & (data["assay"] == "EGF"), "below_lod"] = True
+
+        npx = self.with_values(change)
+
+        def removed(*extra):
+            data, *_ = self.summary("--lod_action", "exclude", *extra, npx=npx)
+            return self.by_rule(data, "low_detectability", "assay")
+
+        self.assertEqual(removed(), {"TNF"})
+        self.assertEqual(removed("--max_below_lod", 0.1), {"TNF", "EGF"})
+        self.assertEqual(removed("--lod_group", "group"), set())
+        self.assertEqual(removed("--lod_group", "group", "--lod_group_rule", "any"), {"TNF", "EGF"})
+        with self.assertRaisesRegex(AssertionError, "has no such column"):
+            removed("--lod_group", "absent")
+
+    def test_nothing_to_judge(self):
+        """No status, no LOD and too few samples: the result is not PASS."""
+        few = self.data[self.data["sample_id"].isin(["0601", "0602", "0603"])].copy()
+        few[["sample_qc", "assay_qc"]] = "NOT_AVAILABLE"
+        few["lod"], few["below_lod"] = float("nan"), pd.array([None] * len(few), dtype="boolean")
+        few.loc[few["sample_id"] == "0603", "value"] = float("nan")
+        few.to_parquet(self.work / "few.parquet")
+        self.step("npx_lod.py", "--npx", "few.parquet", "--lod_method", "none", "--dataset", "quality", "--prefix", "none")
+        try:
+            self.checks("few.parquet", "none_detectability.tsv")
+            _, samples, assays, _ = self.summary(npx="few.parquet", samples=None)
+        finally:
+            self.checks("lod.parquet")
+        self.assertEqual(samples["status"].tolist(), ["NOT_AVAILABLE", "NOT_AVAILABLE", "FAIL"])
+        self.assertEqual(samples.loc["0603", "findings"], "not_measured")
+        self.assertEqual(set(assays["status"]), {"NOT_AVAILABLE"})
+
+
 class QcRules(unittest.TestCase):
     def test_every_rule_is_explained_used_and_documented(self):
         code = "".join((REPO / "bin" / name).read_text() for name in SCRIPTS)
@@ -187,7 +327,7 @@ class QcRules(unittest.TestCase):
             with self.subTest(rule):
                 self.assertIn(f'"{rule}"', code)
                 self.assertEqual(set(text), {"level", "meaning", "what_to_do"})
-                self.assertIn(text["level"], ("assay", "assay_plate", "sample", "sample_panel", "sample_block"))
+                self.assertIn(text["level"], ("assay", "assay_plate", "sample", "sample_panel", "sample_block", "value"))
                 self.assertRegex(page, rf"\| `{rule}` +\| `{text['level']}` +\| {re.escape(text['meaning'])} +\| {re.escape(text['what_to_do'])} +\|")
         self.assertLessEqual(set(re.findall(r'"rule": "(\w+)"', code)), set(RULES))
 

@@ -51,3 +51,27 @@ red_cell_proteins:
   level: sample
   meaning: Proteins from inside red blood cells are much higher than in the other samples, which is typical for broken red cells (haemolysis).
   what_to_do: Ask whether the sample was red. Do not interpret red cell proteins in this sample, and check whether your main results stay the same without it.
+excluded_by_user:
+  level: sample
+  meaning: The sample table says that this sample must not be used. The reason is in the column value.
+  what_to_do: Nothing. Remove the entry in the column exclude to use the sample again.
+too_many_failed:
+  level: sample
+  meaning: The laboratory software rejected more of this sample than --max_failed_fraction allows, so the whole sample is left out.
+  what_to_do: Measure the sample again if possible. Raise --max_failed_fraction only if the remaining blocks answer your question.
+replicate_not_used:
+  level: sample
+  meaning: The same sample was measured several times, and another measurement is used. The column value has the replicate group.
+  what_to_do: Nothing. Use --replicate_handling to choose another rule.
+low_detectability:
+  level: assay
+  meaning: More samples are below the limit of detection than --max_below_lod allows.
+  what_to_do: Read results of this protein with care, because small values are mostly noise. Use --lod_action exclude to leave such assays out.
+control:
+  level: value
+  meaning: The row belongs to a control sample or to an internal control assay.
+  what_to_do: Nothing. Controls are used for the quality control only.
+not_measured:
+  level: value
+  meaning: The export has no value.
+  what_to_do: Nothing. The laboratory software leaves values out, for example in rejected blocks.

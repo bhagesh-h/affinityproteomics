@@ -33,9 +33,10 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 6. **Assay quality.** Every assay gets its precision from repeated controls, the warnings of the laboratory, and the agreement with other assays of the same protein.
 7. **Sample quality.** Samples are compared by the spread, the median and the principal components of their values, and by internal controls. Unusual samples are listed with the reason.
 8. **Sample identity.** Samples that do not fit the reported sex or the other samples of the same person are listed, and samples with proteins of broken red blood cells.
-9. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings, the detectability and the quality of assays and samples.
+9. **Quality control summary.** Every sample and every assay gets one result with the reasons. You choose what is left out. A table shows how many samples, assays and values are left after each rule, next to the default of the vendor package.
+10. **Report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
-No value is removed or corrected. Errors stop the run after the check tables are written.
+No value is deleted or changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
 
 ## Quick start
 

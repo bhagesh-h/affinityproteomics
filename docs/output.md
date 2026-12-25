@@ -199,11 +199,66 @@ New columns in `<dataset>.parquet`:
   - `<dataset>_sample_metrics.tsv`: vendor status, detected assays and position among the other samples, for each sample and panel
   - `<dataset>_identity.tsv`: fit with the reported sex and with the other samples of the person, and red cell proteins
   - `<dataset>_identity_checks.tsv`: which identity checks were possible, and why the others were not
-  - `<dataset>_assay_flags.tsv`, `<dataset>_sample_flags.tsv` and `<dataset>_identity_flags.tsv`: every finding
+  - `<dataset>.parquet`: all values, with the columns `use` and `excluded_by`
+  - `<dataset>_sample_qc.tsv` and `<dataset>_assay_qc.tsv`: the result for each sample and each assay. **Start here**
+  - `<dataset>_findings.tsv`: every finding, with its meaning and what to do
+  - `<dataset>_exclusions.tsv`: what is left out, with the rule and the number of values
+  - `<dataset>_attrition.tsv`: samples, assays and values that are left after each rule
+  - `<dataset>_vendor_default.tsv`: how many would be left with the default settings of `clean_npx()` of OlinkAnalyze
 
 </details>
 
-Nothing is removed in this step. With `--check_only` it does not run.
+With `--check_only` this step does not run.
+
+### What is used
+
+No row is deleted and no value is changed. `<dataset>.parquet` has the [columns of the harmonised values](#harmonised-values) and of the limit of detection, and two more:
+
+| Column        | Description                                                                   |
+| ------------- | ----------------------------------------------------------------------------- |
+| `use`         | `true` if the value goes into the analysis                                    |
+| `excluded_by` | The first rule that took the value out, see [Findings](#findings). Else empty |
+
+The rules are applied in this order. A value that is already out keeps its first rule, so the numbers in the table `<dataset>_attrition.tsv` add up:
+
+1. Control samples and internal controls (`control`)
+2. Samples with `exclude` in the sample table (`excluded_by_user`)
+3. Blocks that the laboratory rejected (`sample_vendor_fail`), then samples with too many of them (`too_many_failed`)
+4. Rows without a value (`not_measured`)
+5. Unusual samples and samples with a doubtful identity, only if you ask for it
+6. Repeated measurements of the same sample (`replicate_not_used`)
+7. Assays with a warning of the laboratory (`assay_vendor_warning`), only if you ask for it
+8. Assays that are often below the limit of detection (`low_detectability`), only if you ask for it. The share is counted in the samples that are left
+
+The parameters are in [Quality control](usage.md#quality-control) of the usage page. `<dataset>_attrition.tsv` has these columns:
+
+| Column                        | Description                                                |
+| ----------------------------- | ---------------------------------------------------------- |
+| `step`                        | The rule                                                   |
+| `values_removed`              | Values that this rule took out                             |
+| `samples`, `assays`, `values` | What is left after the rule                                |
+| `without_value`               | Rows among those that are left, but have no measured value |
+
+### Result for each sample and assay
+
+Important columns of `<dataset>_sample_qc.tsv` and `<dataset>_assay_qc.tsv`:
+
+| Column                           | Description                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`                         | `PASS`, `FLAG` (there is a finding, or a part is left out), `FAIL` (nothing is used), or `NOT_AVAILABLE` (no check could judge it, which is not a pass) |
+| `used`                           | `yes`, `partly` or `no`. For an assay `partly` means that it is left out on some plates                                                                 |
+| `findings`                       | Names of the rules, see [Findings](#findings)                                                                                                           |
+| `values_measured`, `values_used` | Number of values in the export, and of those that are used                                                                                              |
+| `vendor_status`                  | Worst status that the laboratory software gave                                                                                                          |
+| `percent_failed`                 | Percent of the values of a sample that are in rejected blocks                                                                                           |
+| `percent_detected`               | Percent of the assays above the limit of detection in a sample                                                                                          |
+| `percent_below_lod`              | Percent of the samples below the limit of detection for an assay, before any sample is left out                                                         |
+
+The other columns are explained below.
+
+The comparison in `<dataset>_vendor_default.tsv` shows what the vendor's own function would keep. With these settings it leaves out rejected blocks and assays on plates with a warning, and it counts samples without any value. If the two numbers differ, look at the exclusions and the assay warnings first.
+
+### Quality of the assays and samples
 
 `<dataset>_assay_metrics.tsv` has the columns of the [detectability table](#limit-of-detection) and these:
 
@@ -262,15 +317,15 @@ In tests with 40 artificial swaps in a public study with repeated samples, 39 we
 
 ### Findings
 
-Columns of the tables with findings:
+Columns of `<dataset>_findings.tsv`. The table also repeats the meaning, the advice and the action of the rule:
 
-| Column                                                  | Description                                                                                                                                                                         |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `level`                                                 | What the finding is about: `assay`, `assay_plate` (one assay on one plate), `sample`, `sample_panel` (one panel of a sample) or `sample_block` (one block of a panel in one sample) |
-| `sample_id`, `feature_id`, `panel`, `block`, `plate_id` | Where it was found. Empty if it does not apply                                                                                                                                      |
-| `rule`                                                  | Rule, see the next table                                                                                                                                                            |
-| `value`                                                 | Measured value or status. For unusual samples the distance in standard deviations                                                                                                   |
-| `limit`                                                 | Limit of the rule                                                                                                                                                                   |
+| Column                                                  | Description                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `level`                                                 | What the finding is about: `assay`, `assay_plate` (one assay on one plate), `sample`, `sample_panel` (one panel of a sample) or `sample_block` (one block of a panel in one sample). `value` is for rules that are only used in the lists of excluded values |
+| `sample_id`, `feature_id`, `panel`, `block`, `plate_id` | Where it was found. Empty if it does not apply                                                                                                                                                                                                               |
+| `rule`                                                  | Rule, see the next table                                                                                                                                                                                                                                     |
+| `value`                                                 | Measured value or status. For unusual samples the distance in standard deviations                                                                                                                                                                            |
+| `limit`                                                 | Limit of the rule                                                                                                                                                                                                                                            |
 
 <!-- qc rules -->
 
@@ -288,6 +343,12 @@ Columns of the tables with findings:
 | `sex_disagrees`          | `sample`       | Proteins that are made in testis, epididymis and prostate do not fit the reported sex of this person.                                                                                                                                                       | Check the sample table and the labels first. Surgery, hormone treatment and variations of sex development can also explain it. If both samples of a person are flagged, the entry in the table is more likely wrong than the tube. |
 | `matches_another_person` | `sample`       | This sample is as similar to a sample of another person as samples of one person usually are, and it does not fit its own person. With two samples per person all samples of both people are listed, because the values cannot show which tube was swapped. | Look for a swap with the person in the column closest_other_person of the identity table. Correct the sample table only with proof from the laboratory, otherwise exclude the samples.                                             |
 | `red_cell_proteins`      | `sample`       | Proteins from inside red blood cells are much higher than in the other samples, which is typical for broken red cells (haemolysis).                                                                                                                         | Ask whether the sample was red. Do not interpret red cell proteins in this sample, and check whether your main results stay the same without it.                                                                                   |
+| `excluded_by_user`       | `sample`       | The sample table says that this sample must not be used. The reason is in the column value.                                                                                                                                                                 | Nothing. Remove the entry in the column exclude to use the sample again.                                                                                                                                                           |
+| `too_many_failed`        | `sample`       | The laboratory software rejected more of this sample than --max_failed_fraction allows, so the whole sample is left out.                                                                                                                                    | Measure the sample again if possible. Raise --max_failed_fraction only if the remaining blocks answer your question.                                                                                                               |
+| `replicate_not_used`     | `sample`       | The same sample was measured several times, and another measurement is used. The column value has the replicate group.                                                                                                                                      | Nothing. Use --replicate_handling to choose another rule.                                                                                                                                                                          |
+| `low_detectability`      | `assay`        | More samples are below the limit of detection than --max_below_lod allows.                                                                                                                                                                                  | Read results of this protein with care, because small values are mostly noise. Use --lod_action exclude to leave such assays out.                                                                                                  |
+| `control`                | `value`        | The row belongs to a control sample or to an internal control assay.                                                                                                                                                                                        | Nothing. Controls are used for the quality control only.                                                                                                                                                                           |
+| `not_measured`           | `value`        | The export has no value.                                                                                                                                                                                                                                    | Nothing. The laboratory software leaves values out, for example in rejected blocks.                                                                                                                                                |
 
 <!-- end of qc rules -->
 

@@ -32,12 +32,22 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_QCSUMMARY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
                 "NPX_SAMPLEQC": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
                 "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CLEANNPX": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
                     "arrow": "26.0.1.1"
@@ -79,6 +89,9 @@
                 "multiqc/multiqc_data/multiqc_npx_identity_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_lod_source_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_qc_attrition_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_qc_findings_table.txt",
+                "multiqc/multiqc_data/multiqc_npx_qc_summary_table.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
                 "multiqc/multiqc_plots",
@@ -90,6 +103,9 @@
                 "multiqc/multiqc_plots/pdf/npx_identity_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_lod_source_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_qc_attrition_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_qc_findings_table.pdf",
+                "multiqc/multiqc_plots/pdf/npx_qc_summary_table.pdf",
                 "multiqc/multiqc_plots/png",
                 "multiqc/multiqc_plots/png/npx_assay_quality_table.png",
                 "multiqc/multiqc_plots/png/npx_checks_table.png",
@@ -98,6 +114,9 @@
                 "multiqc/multiqc_plots/png/npx_identity_table.png",
                 "multiqc/multiqc_plots/png/npx_lod_source_table.png",
                 "multiqc/multiqc_plots/png/npx_overview_table.png",
+                "multiqc/multiqc_plots/png/npx_qc_attrition_table.png",
+                "multiqc/multiqc_plots/png/npx_qc_findings_table.png",
+                "multiqc/multiqc_plots/png/npx_qc_summary_table.png",
                 "multiqc/multiqc_plots/svg",
                 "multiqc/multiqc_plots/svg/npx_assay_quality_table.svg",
                 "multiqc/multiqc_plots/svg/npx_checks_table.svg",
@@ -106,17 +125,24 @@
                 "multiqc/multiqc_plots/svg/npx_identity_table.svg",
                 "multiqc/multiqc_plots/svg/npx_lod_source_table.svg",
                 "multiqc/multiqc_plots/svg/npx_overview_table.svg",
+                "multiqc/multiqc_plots/svg/npx_qc_attrition_table.svg",
+                "multiqc/multiqc_plots/svg/npx_qc_findings_table.svg",
+                "multiqc/multiqc_plots/svg/npx_qc_summary_table.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/affinityproteomics_software_mqc_versions.yml",
                 "quality_control",
-                "quality_control/reveal_assay_flags.tsv",
+                "quality_control/reveal.parquet",
                 "quality_control/reveal_assay_metrics.tsv",
+                "quality_control/reveal_assay_qc.tsv",
+                "quality_control/reveal_attrition.tsv",
+                "quality_control/reveal_exclusions.tsv",
+                "quality_control/reveal_findings.tsv",
                 "quality_control/reveal_identity.tsv",
                 "quality_control/reveal_identity_checks.tsv",
-                "quality_control/reveal_identity_flags.tsv",
-                "quality_control/reveal_sample_flags.tsv",
-                "quality_control/reveal_sample_metrics.tsv"
+                "quality_control/reveal_sample_metrics.tsv",
+                "quality_control/reveal_sample_qc.tsv",
+                "quality_control/reveal_vendor_default.tsv"
             ],
             [
                 "reveal_1_inspect.json:md5,928e5873faca62720633068c3e96c9f1",
@@ -136,16 +162,23 @@
                 "multiqc_npx_identity_table.txt:md5,380c72bde6f197996de2b08f9d7558c3",
                 "multiqc_npx_lod_source_table.txt:md5,29724f72f5e98e0e8e69c2cb76643be6",
                 "multiqc_npx_overview_table.txt:md5,fe9f2bc00c6bef3b15b982094640f17f",
-                "reveal_assay_flags.tsv:md5,5548929d5445e3ff387100617d683055",
+                "multiqc_npx_qc_attrition_table.txt:md5,0079e1b33a5c28f4215e762e0024c84d",
+                "multiqc_npx_qc_findings_table.txt:md5,b3cd022c1c37ae7936f32879f85ef995",
+                "multiqc_npx_qc_summary_table.txt:md5,ab89a42a01f5af2d7f6c0ad7c3ace9e3",
+                "reveal.parquet:md5,8fc349ab7d6a982696c46b4e8e29e635",
                 "reveal_assay_metrics.tsv:md5,2bf12707894051aec66e7560501e70f5",
+                "reveal_assay_qc.tsv:md5,f03dd2eb5cf84fe9a706ad0291e621e7",
+                "reveal_attrition.tsv:md5,28f2df163854e903b1e3c8e526e641ed",
+                "reveal_exclusions.tsv:md5,bae731eff9b11376fe7c0dd015249ea5",
+                "reveal_findings.tsv:md5,695c5303786b5a74195479aa7251ecfa",
                 "reveal_identity.tsv:md5,d0e690399a1faff8b702aa7ba1edb87e",
                 "reveal_identity_checks.tsv:md5,6262f648fd85d96a453eebc2bd5a2b42",
-                "reveal_identity_flags.tsv:md5,e87313c201c5c54d2e83330f221b718a",
-                "reveal_sample_flags.tsv:md5,35fa5b76d8c087dfc183c1724c340063",
-                "reveal_sample_metrics.tsv:md5,a24ecbf2f9e9b9dcf38ad06b35314fa2"
+                "reveal_sample_metrics.tsv:md5,a24ecbf2f9e9b9dcf38ad06b35314fa2",
+                "reveal_sample_qc.tsv:md5,35748b6f73ad90e5ae487811a028dfcb",
+                "reveal_vendor_default.tsv:md5,83922242ea27ed1fec662b07cf02a59c"
             ]
         ],
-        "timestamp": "2026-12-25T20:31:37.328237098",
+        "timestamp": "2026-12-25T20:42:13.972160507",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

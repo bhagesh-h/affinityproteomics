@@ -77,6 +77,22 @@ nextflow_pipeline {
         }
     }
 
+    test("group for the limit of detection that is not in the sample table") {
+        when {
+            params {
+                input     = "$projectDir/tests/data/cases/samplesheet_quality.csv"
+                samples   = "$projectDir/tests/data/cases/quality_samples.csv"
+                lod_group = 'visit'
+                outdir    = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("it has no column 'visit', which --lod_group asks for")
+        }
+    }
+
     test("data errors stop the run after the check tables were written") {
         when {
             params {

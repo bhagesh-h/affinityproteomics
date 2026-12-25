@@ -1,5 +1,5 @@
 name: quality_control
-description: Measures the quality of the assays and the samples, checks the identity of the samples and lists every finding without removing anything
+description: Measures the quality of the assays and the samples, checks the identity of the samples, and marks the values that the chosen actions leave out
 keywords:
   - proteomics
   - olink
@@ -8,7 +8,9 @@ keywords:
 components:
   - npx/assayqc
   - npx/identity
+  - npx/qcsummary
   - npx/sampleqc
+  - olinkanalyze/cleannpx
 input:
   - ch_npx:
       type: file
@@ -26,6 +28,36 @@ input:
         Matched sample tables, only for datasets that are in the sample table
         Structure: [ val(meta), path(tsv) ]
 output:
+  - npx:
+      type: file
+      description: |
+        All values with the columns use and excluded_by
+        Structure: [ val(meta), path(parquet) ]
+  - samples:
+      type: file
+      description: |
+        Result for each sample
+        Structure: [ val(meta), path(tsv) ]
+  - assays:
+      type: file
+      description: |
+        Result for each assay
+        Structure: [ val(meta), path(tsv) ]
+  - findings:
+      type: file
+      description: |
+        All findings with meaning, advice and action
+        Structure: [ val(meta), path(tsv) ]
+  - exclusions:
+      type: file
+      description: |
+        What was left out, with the rule and the number of values
+        Structure: [ val(meta), path(tsv) ]
+  - attrition:
+      type: file
+      description: |
+        Samples, assays and values that are left after each rule
+        Structure: [ val(meta), path(tsv) ]
   - assay_metrics:
       type: file
       description: |
@@ -40,11 +72,6 @@ output:
       type: file
       description: |
         One row per sample with the results of the identity checks
-        Structure: [ val(meta), path(tsv) ]
-  - flags:
-      type: file
-      description: |
-        One row per finding, one table per check
         Structure: [ val(meta), path(tsv) ]
   - multiqc:
       type: file

@@ -73,9 +73,9 @@ def write_tsv(frame, path):
     frame.to_csv(path, sep="\t", index=False, lineterminator="\n", na_rep="", float_format="%.6g")
 
 
-def write_parquet(frame, path):
-    """Parquet without pandas metadata, so that equal data gives equal files."""
-    table = pa.Table.from_pandas(frame, preserve_index=False).replace_schema_metadata(None)
+def write_parquet(frame, path, schema=None):
+    """Parquet without pandas metadata, so that equal data gives equal files. The schema keeps the type of columns without any value."""
+    table = pa.Table.from_pandas(frame, schema=schema, preserve_index=False).replace_schema_metadata(None)
     pq.write_table(table, path, compression="zstd")
 
 
