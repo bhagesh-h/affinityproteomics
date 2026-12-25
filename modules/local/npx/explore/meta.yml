@@ -1,0 +1,147 @@
+name: npx_explore
+description: Builds one data object, exports it as tables and shows what the samples differ by
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - principal component analysis
+  - variance
+  - export
+tools:
+  - SummarizedExperiment:
+      description: Container for values, samples and features
+      homepage: https://bioconductor.org/packages/SummarizedExperiment/
+      licence: ["Artistic-2.0"]
+  - variancePartition:
+      description: Share of the differences that each trait explains
+      homepage: https://bioconductor.org/packages/variancePartition/
+      licence: ["GPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values with the column use
+        pattern: "*.parquet"
+        ontologies: []
+  - samples:
+      type: file
+      description: Matched sample tables, or []
+      pattern: "*_samples.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - sample_qc:
+      type: file
+      description: Results of the quality control for each sample
+      pattern: "*_sample_qc.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - traits:
+      type: list
+      description: Names of the columns of the sample table to compare with the components
+output:
+  experiment:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_experiment.rds:
+          type: file
+          description: R object with all values, samples and proteins
+          pattern: "*_experiment.rds"
+          ontologies: []
+  matrix:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_matrix.tsv:
+          type: file
+          description: Used values, one row for each assay and one column for each sample
+          pattern: "*_matrix.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  samples:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_samples.tsv:
+          type: file
+          description: Samples of the matrix with their traits
+          pattern: "*_samples.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  features:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_features.tsv:
+          type: file
+          description: Assays of the matrix
+          pattern: "*_features.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  pca:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_pca.tsv:
+          type: file
+          description: Position of each sample on the principal components
+          pattern: "*_pca.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  pca_traits:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_pca_traits.tsv:
+          type: file
+          description: Traits that the principal components follow
+          pattern: "*_pca_traits.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  variance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_variance.tsv:
+          type: file
+          description: Share of the differences of each protein that each trait explains
+          pattern: "*_variance.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

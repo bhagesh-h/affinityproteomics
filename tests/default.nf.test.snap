@@ -12,6 +12,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_EXPLORE": {
+                    "R": "4.5.3",
+                    "SummarizedExperiment": "1.40.0",
+                    "variancePartition": "1.40.2"
+                },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -31,6 +36,10 @@
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
+                },
+                "NPX_MODULES": {
+                    "R": "4.5.3",
+                    "WGCNA": 1.74
                 },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
@@ -75,6 +84,14 @@
                 "checks/reveal_check.tsv",
                 "checks/reveal_completeness.tsv",
                 "checks/reveal_samples.tsv",
+                "explore",
+                "explore/reveal_experiment.rds",
+                "explore/reveal_features.tsv",
+                "explore/reveal_matrix.tsv",
+                "explore/reveal_pca.tsv",
+                "explore/reveal_pca_traits.tsv",
+                "explore/reveal_samples.tsv",
+                "explore/reveal_variance.tsv",
                 "harmonised",
                 "harmonised/reveal.parquet",
                 "lod",
@@ -143,6 +160,11 @@
                 "normalised/reveal_plate_effects.tsv",
                 "pipeline_info",
                 "pipeline_info/affinityproteomics_software_mqc_versions.yml",
+                "protein_groups",
+                "protein_groups/reveal_members.tsv",
+                "protein_groups/reveal_module_scores.tsv",
+                "protein_groups/reveal_modules.tsv",
+                "protein_groups/reveal_modules_note.txt",
                 "quality_control",
                 "quality_control/reveal.parquet",
                 "quality_control/reveal_assay_metrics.tsv",
@@ -163,6 +185,9 @@
                 "reveal_check.tsv:md5,b96f71c970e1cdee4c9115e7154159c9",
                 "reveal_completeness.tsv:md5,669bd91fd3efcb43f5e2867557209550",
                 "reveal_samples.tsv:md5,2959e173c93309ed97881f585007e767",
+                "reveal_features.tsv:md5,c936ed2e90dd96d53b2ba97c281d1675",
+                "reveal_matrix.tsv:md5,5d529c965c86ff9a04f41cd07bee8ae7",
+                "reveal_samples.tsv:md5,646e04f20ffd6b6006a77ac5be77b3ab",
                 "reveal.parquet:md5,2adf02f47028522d4ba8407668cfa879",
                 "reveal.parquet:md5,bec40b998a383424d185ed13faebe4c2",
                 "reveal_detectability.tsv:md5,c18b839e4854984d14595022f62bed6f",
@@ -180,6 +205,10 @@
                 "multiqc_npx_qc_summary_table.txt:md5,ab89a42a01f5af2d7f6c0ad7c3ace9e3",
                 "reveal_plate_balance.tsv:md5,b447951f373cfaf1e472d31c455766cf",
                 "reveal_plate_effects.tsv:md5,38e2de9c21845d0ef8f7a3695457e574",
+                "reveal_members.tsv:md5,f85370b9450995cede1c70d2ea4a213e",
+                "reveal_module_scores.tsv:md5,472f437efb68d9be85c91f231b6e2e6e",
+                "reveal_modules.tsv:md5,92f58c3ec5238504b16d3deced750827",
+                "reveal_modules_note.txt:md5,a5da3c014b65294b36908fc779d6d5f4",
                 "reveal.parquet:md5,8fc349ab7d6a982696c46b4e8e29e635",
                 "reveal_assay_metrics.tsv:md5,2bf12707894051aec66e7560501e70f5",
                 "reveal_assay_qc.tsv:md5,f03dd2eb5cf84fe9a706ad0291e621e7",
@@ -193,7 +222,7 @@
                 "reveal_vendor_default.tsv:md5,83922242ea27ed1fec662b07cf02a59c"
             ]
         ],
-        "timestamp": "2026-12-25T21:48:48.637192883",
+        "timestamp": "2026-12-25T23:05:29.54377629",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -19,7 +19,7 @@
 
 > **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, and explains the results in a report. Networks, protein context and multi-omics are planned.
 
-The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and "Association" work today. So do OlinkAnalyze in "Normalise and explore", MSigDB, Reactome and cameraPR in "Enrichment and networks", and MultiQC and Quarto in "Context and report".
+The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and "Association" work today. So do OlinkAnalyze, SummarizedExperiment and variancePartition in "Normalise and explore", WGCNA, MSigDB, Reactome and cameraPR in "Enrichment and networks", and MultiQC and Quarto in "Context and report".
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -36,10 +36,12 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 9. **Quality control summary.** Every sample and every assay gets one result with the reasons. You choose what is left out. A table shows how many samples, assays and values are left after each rule, next to the default of the vendor package.
 10. **Plates.** The plates of a dataset are compared, and the traits of your models are tested for an uneven spread over them. Intensity normalisation is possible, but only if the samples were randomised.
 11. **Bridging.** Datasets that share samples are put on one scale. The result is tested with shared samples that were not used for the calculation. Datasets without shared samples are never merged.
-12. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
-13. **Gene sets.** Hallmark and Reactome sets are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal.
-14. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons.
-15. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
+12. **Explore.** The main directions in which samples differ are compared with the plates, the datasets and your traits. All values are saved as one R object and as plain tables.
+13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
+14. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
+15. **Gene sets.** Hallmark and Reactome sets are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal.
+16. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons.
+17. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
 No value is deleted, and by default no value is changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
 

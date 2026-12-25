@@ -286,6 +286,26 @@
                 }
             }
         },
+        "protein_group_options": {
+            "title": "Groups of proteins",
+            "type": "object",
+            "fa_icon": "fas fa-object-ungroup",
+            "description": "Find proteins that rise and fall together.",
+            "properties": {
+                "skip_modules": {
+                    "type": "boolean",
+                    "description": "Do not look for groups of proteins.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "module_min_samples": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 20,
+                    "description": "Smallest number of people for this step. Groups from fewer people are mostly chance.",
+                    "fa_icon": "fas fa-users"
+                }
+            }
+        },
         "association_options": {
             "title": "Association",
             "type": "object",
@@ -546,6 +566,9 @@
         },
         {
             "$ref": "#/$defs/bridging_options"
+        },
+        {
+            "$ref": "#/$defs/protein_group_options"
         },
         {
             "$ref": "#/$defs/association_options"

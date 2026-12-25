@@ -1,0 +1,102 @@
+name: npx_modules
+description: Finds groups of proteins that rise and fall together, keeps the stable ones and gives each sample a score
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - co-expression
+  - network
+tools:
+  - WGCNA:
+      description: Groups of features that rise and fall together
+      homepage: https://cran.r-project.org/package=WGCNA
+      licence: ["GPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - experiment:
+        type: file
+        description: R object with all values, samples and proteins
+        pattern: "*_experiment.rds"
+        ontologies: []
+output:
+  modules:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_modules.tsv:
+          type: file
+          description: Groups with size, stability and top proteins
+          pattern: "*_modules.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  members:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_members.tsv:
+          type: file
+          description: Group of each protein
+          pattern: "*_members.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  scores:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_module_scores.tsv:
+          type: file
+          description: Score of each sample and stable group
+          pattern: "*_module_scores.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_module_scores.parquet:
+          type: file
+          description: The scores in the format of the protein values, for the models
+          pattern: "*_module_scores.parquet"
+          ontologies: []
+  note:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_modules_note.txt:
+          type: file
+          description: What was found, or why nothing was calculated
+          pattern: "*_modules_note.txt"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

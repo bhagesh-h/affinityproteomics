@@ -48,6 +48,11 @@ input:
       description: |
         Quality of the bridging for each assay
         Structure: [ val(meta), path(tsv) ]
+  - ch_explore:
+      type: file
+      description: |
+        Tables of the exploration and of the protein groups for the report
+        Structure: [ val(meta), path(tsv) ]
 output:
   - graded:
       type: file

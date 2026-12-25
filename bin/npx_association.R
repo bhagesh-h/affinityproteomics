@@ -50,10 +50,11 @@ columns <- c("dataset", "sample_id", "sample_type", "assay_type", "feature_id", 
 data <- do.call(rbind, lapply(args[["npx"]], function(path) as.data.frame(arrow::read_parquet(path, col_select = dplyr::all_of(columns)))))
 data <- data[data[["use"]] & data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay" & !is.na(data[["value"]]), ]
 unit <- unique(data[["unit"]])
-if (!all(unit %in% c("NPX", NA))) { # concentrations are analysed on the log2 scale, as NPX
-    change <- !(data[["unit"]] %in% c("NPX", NA))
+ready <- c("NPX", "SD", NA) # SD is the score of a group of proteins
+if (!all(unit %in% ready)) { # concentrations are analysed on the log2 scale, as NPX
+    change <- !(data[["unit"]] %in% ready)
     data <- data[!change | data[["value"]] > 0, ]
-    change <- !(data[["unit"]] %in% c("NPX", NA))
+    change <- !(data[["unit"]] %in% ready)
     data[["value"]][change] <- log2(data[["value"]][change])
     data[["lod"]][change] <- log2(data[["lod"]][change])
 }

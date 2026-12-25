@@ -24,6 +24,9 @@
 
 - [limma](https://doi.org/10.1093/nar/gkv007)
 - [variancePartition and dream](https://doi.org/10.1093/bioinformatics/btaa687)
+- [variancePartition, shares of the differences](https://doi.org/10.1186/s12859-016-1323-z)
+- [SummarizedExperiment and Bioconductor](https://doi.org/10.1038/nmeth.3252)
+- [WGCNA](https://doi.org/10.1186/1471-2105-9-559)
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
 - [metafor](https://doi.org/10.18637/jss.v036.i03)
 - [CAMERA gene set test](https://doi.org/10.1093/nar/gks461)

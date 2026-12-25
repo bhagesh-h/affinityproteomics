@@ -1,0 +1,62 @@
+nextflow_process {
+
+    name "Test Process NPX_MODULES"
+    script "../main.nf"
+    process "NPX_MODULES"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/explore"
+    tag "npx/modules"
+
+    setup {
+        run("NPX_EXPLORE") {
+            script "../../explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age', 'reported_sex', 'stage']
+                """
+            }
+        }
+    }
+
+    test("study - one planted group") {
+        when {
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.experiment
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.members[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            assert process.success
+            assert snapshot(
+                rows.findAll { row -> row.module }.collect { row -> row.assay }.sort(),
+                path(process.out.note[0][1]).readLines(),
+                process.out.npx.size(),
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.experiment
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

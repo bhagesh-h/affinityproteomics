@@ -1,0 +1,55 @@
+nextflow_process {
+
+    name "Test Process NPX_EXPLORE"
+    script "../main.nf"
+    process "NPX_EXPLORE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/explore"
+
+    test("study - known traits") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age', 'reported_sex', 'stage']
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.pca_traits[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            assert process.success
+            assert snapshot(
+                rows.findAll { row -> row.fdr.toDouble() < 1e-6 }.collect { row -> [row.component, row.trait, Math.round(row.percent_explained.toDouble())] },
+                path(process.out.variance[0][1]).readLines()[0],
+                path(process.out.matrix[0][1]).readLines().size(),
+                path(process.out.matrix[0][1]).readLines()[1],
+                path(process.out.samples[0][1]).readLines().take(3),
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age', 'reported_sex', 'stage']
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

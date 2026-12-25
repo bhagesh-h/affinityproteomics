@@ -1,0 +1,104 @@
+{
+    "study - known traits": {
+        "content": [
+            [
+                [
+                    "PC2",
+                    "group",
+                    85
+                ],
+                [
+                    "PC3",
+                    "age",
+                    60
+                ]
+            ],
+            "feature_id\tuniprot\tassay\tplate\tgroup\treported_sex\tperson\tage\tstage\tunexplained",
+            261,
+            "OID40000\t2.294\t5.045\t3.493\t4.349\t4.844\t4.344\t4.176\t5.178\t5.033\t5.167\t2.861\t5.674\t3.21\t4.798\t4.009\t4.738\t4.328\t5.572\t4.408\t3.629\t4.19\t5.442\t4.536\t5.326\t3.466\t4.388\t4.604\t4.51\t3.958\t4.551\t6.277\t4.64\t4.162\t4.971\t3.867\t3.804\t3.868\t3.949\t3.374\t5.583\t4.829\t4.658\t3.899\t4.709\t4.31\t4.749\t4.071\t6.349\t4.29\t5.671\t3.738\t3.452\t3.929\t4.883\t4.774\t4.403\t4.271\t5.351\t2.825\t4.862\t3.326\t4.888\t4.333\t5.412\t3.173\t5.037\t3.504\t4.057\t3.839\t5.087\t3.838\t4.645\t4.005\t4.095\t5.45\t5.206\t3.749\t5.003\t3.366\t4.225\t4.932\t5.069\t4.692\t4.796\t3.138\t5.24\t3.995\t4.613\t4.893\t4.85\t2.941\t5.687\t3.614\t4.231\t3.876\t5.056\t4.191\t5.141\t4.579\t4.489\t3.199\t5.919\t4.105\t5.181\t4.386\t4.594\t4.881\t5.134\t4.505\t4.204\t3.831\t5.333\t3.848\t5.679\t3.457\t4.781\t4.438\t4.261\t3.681\t4.764\t5.468\t4.34\t4.16\t5.558\t4.434\t4.19\t3.902\t4.494\t3.481\t5.059",
+            [
+                "sample\tdataset\tsample_id\tplate\tsubject_id\ttimepoint\tgroup\tstage\tage\treported_sex\tmonths\tdied",
+                "study|001\tstudy\t001\tPlate1\tS001\tV1\tcontrol\t1\t39\tmale\t1.35\t1",
+                "study|002\tstudy\t002\tPlate1\tS002\tV1\tcase\t1\t67\tmale\t3.56\t1"
+            ],
+            [
+                "versions.yml:md5,453b543acd60db036022fba8146a157f"
+            ]
+        ],
+        "timestamp": "2026-12-25T23:04:59.617475765",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "experiment": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_experiment.rds:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "features": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_features.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "matrix": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_matrix.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "pca": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pca.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "pca_traits": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pca_traits.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "samples": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_samples.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "variance": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_variance.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,c0a3bc17177a0e0f93bd7db531d21f64"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T23:05:03.356745549",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -50,6 +50,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.within_normalisation,
         params.skip_bridging,
         models,
+        params.skip_modules,
         params.skip_differential,
         params.skip_enrichment,
         params.gene_sets ? [file(params.gene_sets, checkIfExists: true)] : [],

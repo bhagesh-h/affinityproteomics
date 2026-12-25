@@ -43,6 +43,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_EXPLORE": {
+                    "R": "4.5.3",
+                    "SummarizedExperiment": "1.40.0",
+                    "variancePartition": "1.40.2"
+                },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -62,6 +67,10 @@
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
+                },
+                "NPX_MODULES": {
+                    "R": "4.5.3",
+                    "WGCNA": 1.74
                 },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
@@ -101,6 +110,14 @@
                 "checks/quality_check.tsv",
                 "checks/quality_completeness.tsv",
                 "checks/quality_samples.tsv",
+                "explore",
+                "explore/quality_experiment.rds",
+                "explore/quality_features.tsv",
+                "explore/quality_matrix.tsv",
+                "explore/quality_pca.tsv",
+                "explore/quality_pca_traits.tsv",
+                "explore/quality_samples.tsv",
+                "explore/quality_variance.tsv",
                 "harmonised",
                 "harmonised/quality.parquet",
                 "lod",
@@ -173,6 +190,11 @@
                 "normalised/quality_plate_effects.tsv",
                 "pipeline_info",
                 "pipeline_info/affinityproteomics_software_mqc_versions.yml",
+                "protein_groups",
+                "protein_groups/quality_members.tsv",
+                "protein_groups/quality_module_scores.tsv",
+                "protein_groups/quality_modules.tsv",
+                "protein_groups/quality_modules_note.txt",
                 "quality_control",
                 "quality_control/quality.parquet",
                 "quality_control/quality_assay_metrics.tsv",
@@ -193,6 +215,9 @@
                 "quality_check.tsv:md5,92290a71fa1be0e3ea021e34b708b726",
                 "quality_completeness.tsv:md5,9254b0533bb62bdc1290d37df16e1734",
                 "quality_samples.tsv:md5,b531ca3b6891c27c355cb762efb3f838",
+                "quality_features.tsv:md5,4a9db38b506aff5efa3a63c00f3b1ec8",
+                "quality_matrix.tsv:md5,8b565269c573f9aa7bf27e9f78fdef51",
+                "quality_samples.tsv:md5,0038a3f9649d407dbd67118556c7cf56",
                 "quality.parquet:md5,42c117adff5b2a51ac801038d11e99be",
                 "quality.parquet:md5,e7d6f17be00e1a4d43d7005d394671f3",
                 "quality_detectability.tsv:md5,c21f2fcc87922a8689a58c62b1aeee60",
@@ -211,6 +236,10 @@
                 "multiqc_npx_sample_quality_table.txt:md5,4f015ae1ff055e565d22270525ea6973",
                 "quality_plate_balance.tsv:md5,b447951f373cfaf1e472d31c455766cf",
                 "quality_plate_effects.tsv:md5,033a71afe19e7916b990252014833ea8",
+                "quality_members.tsv:md5,f85370b9450995cede1c70d2ea4a213e",
+                "quality_module_scores.tsv:md5,472f437efb68d9be85c91f231b6e2e6e",
+                "quality_modules.tsv:md5,92f58c3ec5238504b16d3deced750827",
+                "quality_modules_note.txt:md5,2bd55d08d22e5ad02f807d55a6c95968",
                 "quality.parquet:md5,f66352d62cd0075f2d2e9fc4ee8ab194",
                 "quality_assay_metrics.tsv:md5,c7301190129cf99b3e439c9fc5bfabf6",
                 "quality_assay_qc.tsv:md5,1eb0cf2cd905f4bfae613e2306c31a89",
@@ -224,7 +253,7 @@
                 "quality_vendor_default.tsv:md5,c6f47b1455c9000db079d02a4ff727d9"
             ]
         ],
-        "timestamp": "2026-12-25T21:48:47.603026967",
+        "timestamp": "2026-12-25T23:12:31.333621117",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
