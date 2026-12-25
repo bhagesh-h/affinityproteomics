@@ -1,0 +1,4 @@
+dataset,npx_file,product,matrix
+cases,plain.csv,explore3072,serum
+cases,plain.csv,explore3072,plasma_edta
+other,absent.csv,explore3072,serum

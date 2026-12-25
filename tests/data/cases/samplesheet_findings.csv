@@ -1,0 +1,3 @@
+dataset,npx_file,product,matrix
+cases,plain.csv,explore3072,serum
+doubled,duplicated.csv,explore3072,serum

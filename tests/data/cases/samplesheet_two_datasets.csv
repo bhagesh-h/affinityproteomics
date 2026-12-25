@@ -1,0 +1,4 @@
+dataset,npx_file,product,matrix
+cases,panel_inflammation.csv,explore3072,serum
+cases,panel_oncology.csv,explore3072,serum
+wide,wide_npx.csv,target96,serum
