@@ -12,6 +12,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_EXPLORE": {
+                    "R": "4.5.3",
+                    "SummarizedExperiment": "1.40.0",
+                    "variancePartition": "1.40.2"
+                },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -31,6 +36,10 @@
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
+                },
+                "NPX_MODULES": {
+                    "R": "4.5.3",
+                    "WGCNA": 1.74
                 },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
@@ -82,7 +91,7 @@
                 "quality\tInflammation\treported_sex\tpeople\t20\t2\t0.100504\t1\tno sign of a difference\t\t"
             ]
         ],
-        "timestamp": "2026-12-25T21:53:41.91800349",
+        "timestamp": "2026-12-25T23:11:28.186775792",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

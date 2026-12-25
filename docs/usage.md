@@ -188,6 +188,15 @@ The pipeline always compares the plates of a dataset. With `--models` it also te
 
 It works within one dataset only. It does not make several datasets comparable, and it is not possible for concentrations (`QUANT`).
 
+## Groups of proteins
+
+Proteins that rise and fall together are found in every analysis with enough people. The models are then also fitted to the groups, see [the output documentation](output.md#protein-groups).
+
+| Parameter              | What it does                                                                |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `--skip_modules`       | No groups of proteins                                                       |
+| `--module_min_samples` | Smallest number of people. With fewer, groups are mostly chance. Default 50 |
+
 ## Gene sets
 
 If models are given, gene sets are tested with their results. By default Hallmark (MSigDB) and Reactome are downloaded in a fixed version. This is the only step that needs the network.

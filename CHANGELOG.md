@@ -28,6 +28,9 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Models for groups, numbers, ordered levels, repeated measurements, subgroups and survival, with limma, variancePartition and survival, and meta-analysis with metafor (`--fdr`, `--skip_differential`)
 - Checks of the study design, of values below the limit of detection, and of the robustness of significant proteins (`--skip_robustness`)
 - Gene sets with cameraPR and the measured proteins as background, from Hallmark, Reactome or your own file (`--gene_sets`, `--gene_set_collections`, `--enrichment_min_set`, `--enrichment_max_set`, `--enrichment_min_coverage`, `--enrichment_min_proteins`, `--set_overlap`, `--skip_enrichment`)
+- One R object (SummarizedExperiment) and plain tables with all values, samples and proteins
+- Principal components, the traits that they follow, and the share of the differences that each trait explains
+- Groups of proteins that rise and fall together with WGCNA, checked in random halves of the samples and tested with your models (`--skip_modules`, `--module_min_samples`)
 - Evidence grades with reasons, results as sentences, and a study report in one HTML file
 - `--qc_only` to stop after the quality control
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)

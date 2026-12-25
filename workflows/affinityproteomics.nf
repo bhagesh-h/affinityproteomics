@@ -8,6 +8,7 @@ include { LOD                    } from '../subworkflows/local/lod'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control'
 include { NORMALISE              } from '../subworkflows/local/normalise'
 include { BRIDGE                 } from '../subworkflows/local/bridge'
+include { EXPLORE                } from '../subworkflows/local/explore'
 include { ASSOCIATION            } from '../subworkflows/local/association'
 include { ENRICHMENT             } from '../subworkflows/local/enrichment'
 include { INTERPRET              } from '../subworkflows/local/interpret'
@@ -37,6 +38,7 @@ workflow AFFINITYPROTEOMICS {
     within_normalisation //  string: none or intensity
     skip_bridging        // boolean: analyse every dataset on its own
     models               // channel: value, list of the models as maps, empty without models
+    skip_modules         // boolean: do not look for groups of proteins
     skip_differential    // boolean: do not fit the models
     skip_enrichment      // boolean: do not test gene sets
     gene_sets            //    list: GMT files of the user, or []
@@ -90,6 +92,11 @@ workflow AFFINITYPROTEOMICS {
             ch_multiqc_files = ch_multiqc_files.mix(BRIDGE.out.multiqc.map { _meta, tables -> tables })
 
             //
+            // SUBWORKFLOW: Data object, principal components and groups of proteins
+            //
+            EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, skip_differential ? channel.value([]) : models, skip_modules)
+
+            //
             // SUBWORKFLOW: Fit the models of the user
             //
             if (!skip_differential) {
@@ -116,7 +123,8 @@ workflow AFFINITYPROTEOMICS {
                     ASSOCIATION.out.robustness,
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
-                    BRIDGE.out.quality
+                    BRIDGE.out.quality,
+                    EXPLORE.out.pca.mix(EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] })
                 )
             }
         }

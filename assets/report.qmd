@@ -97,6 +97,61 @@ for (name in names(answers)) {
 }
 ```
 
+## What do the samples differ by?
+
+```{r}
+#| results: asis
+#| fig-height: 4
+for (path in files("_pca.tsv")) {
+    name <- sub("_pca.tsv$", "", basename(path))
+    pca <- read.delim(path, quote = "", check.names = FALSE)
+    if (!nrow(pca)) next
+    say("### ", name)
+    links <- read.delim(file.path(params$folder, paste0(name, "_pca_traits.tsv")), quote = "")
+    title <- function(k) {
+        share <- links$percent_of_variance[links$component == paste0("PC", k)][1]
+        paste0("PC", k, if (length(share) && !is.na(share)) paste0(" (", round(share), "% of the differences)"))
+    }
+    print(ggplot(pca, aes(PC1, PC2, shape = dataset)) + geom_point(alpha = 0.7, colour = "#0072B2") + labs(x = title(1), y = title(2), shape = "Dataset") + theme_minimal(base_size = 12))
+    cat("\n\n")
+    say("Each point is a sample. Samples that are close to each other have similar proteins.")
+    links <- links[links$fdr < 0.05 & links$percent_explained >= 5, ]
+    links <- head(links[order(-links$percent_explained), ], 8)
+    for (i in seq_len(nrow(links))) cat("- ", links$trait[i], " explains ", round(links$percent_explained[i]), "% of ", links$component[i], ", which has ", signif(links$percent_of_variance[i], 2), "% of all differences\n", sep = "")
+    cat("\n")
+    share <- read.delim(file.path(params$folder, paste0(name, "_variance.tsv")), quote = "", check.names = FALSE)
+    if (nrow(share)) {
+        middle <- sort(vapply(share[-(1:3)], median, numeric(1)), decreasing = TRUE)
+        say("For a typical protein, the differences between samples come from: ", paste0(names(middle), " ", signif(middle, 2), "%", collapse = ", "), ".")
+    }
+}
+```
+
+## Proteins that rise and fall together
+
+```{r}
+#| results: asis
+groups <- files("_modules.tsv")
+groups <- groups[vapply(groups, function(path) nrow(read.delim(path, quote = "")) > 0, logical(1))]
+if (!length(groups)) say("No groups were calculated or found. The file with the ending `_modules_note.txt` names the reason.")
+for (path in groups) {
+    name <- sub("_modules.tsv$", "", basename(path))
+    table <- read.delim(path, quote = "")
+    say("### ", name)
+    say("These groups were found without looking at any trait. The stability is the share of protein pairs that are together again in random halves of the samples.")
+    print(knitr::kable(table, format = "pipe", digits = 2))
+    cat("\n\n")
+    results <- files("_groups_results.tsv")
+    results <- results[startsWith(basename(results), paste0(name, "_"))]
+    for (result in results) {
+        one <- read(result)
+        one <- if ("significant" %in% names(one)) one[one$significant == "yes", ] else one[0, ]
+        for (i in seq_len(nrow(one))) cat("- Group ", one$assay[i], " (", one$model[i], ", ", one$contrast[i], "): ", one$direction[i], ", FDR ", signif(one$fdr[i], 2), "\n", sep = "")
+    }
+    cat("\n")
+}
+```
+
 ## All significant proteins
 
 ```{r}

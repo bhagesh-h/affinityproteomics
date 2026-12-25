@@ -35,6 +35,11 @@
                     "R": "4.5.3",
                     "limma": "3.66.0"
                 },
+                "NPX_EXPLORE": {
+                    "R": "4.5.3",
+                    "SummarizedExperiment": "1.40.0",
+                    "variancePartition": "1.40.2"
+                },
                 "NPX_GENESETS": {
                     "pandas": "3.0.3",
                     "python": "3.13.18"
@@ -62,6 +67,10 @@
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
+                },
+                "NPX_MODULES": {
+                    "R": "4.5.3",
+                    "WGCNA": 1.74
                 },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
@@ -150,7 +159,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-25T22:52:22.156216346",
+        "timestamp": "2026-12-25T23:09:21.803781607",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

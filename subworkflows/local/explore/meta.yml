@@ -1,0 +1,75 @@
+name: explore
+description: Builds the data object, shows what the samples differ by, and finds and tests groups of proteins
+keywords:
+  - proteomics
+  - principal component analysis
+  - co-expression
+  - export
+components:
+  - npx/association
+  - npx/explore
+  - npx/modules
+input:
+  - ch_npx:
+      type: file
+      description: |
+        Values with the column use, one element per analysis
+        Structure: [ val(meta), path(parquet) ]
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables, can be empty
+        Structure: [ val(meta), path(tsv) ]
+  - ch_sample_qc:
+      type: file
+      description: |
+        Results of the quality control for each sample
+        Structure: [ val(meta), path(tsv) ]
+  - models:
+      type: list
+      description: |
+        Models of the user as a list of maps, empty without models
+  - skip_modules:
+      type: boolean
+      description: |
+        Do not look for groups of proteins
+output:
+  - experiment:
+      type: file
+      description: |
+        R object with all values, samples and proteins
+        Structure: [ val(meta), path(rds) ]
+  - matrix:
+      type: file
+      description: |
+        Used values, assays by samples
+        Structure: [ val(meta), path(tsv) ]
+  - pca:
+      type: file
+      description: |
+        Position of each sample on the principal components
+        Structure: [ val(meta), path(tsv) ]
+  - pca_traits:
+      type: file
+      description: |
+        Traits that the principal components follow
+        Structure: [ val(meta), path(tsv) ]
+  - variance:
+      type: file
+      description: |
+        Share of the differences that each trait explains
+        Structure: [ val(meta), path(tsv) ]
+  - groups:
+      type: file
+      description: |
+        Groups of proteins with size and stability
+        Structure: [ val(meta), path(tsv) ]
+  - group_results:
+      type: file
+      description: |
+        Models fitted to the groups
+        Structure: [ val(meta), val(model), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

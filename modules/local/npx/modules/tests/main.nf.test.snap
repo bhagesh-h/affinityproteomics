@@ -1,0 +1,99 @@
+{
+    "study - one planted group": {
+        "content": [
+            [
+                "GENE40",
+                "GENE41",
+                "GENE42",
+                "GENE43",
+                "GENE44",
+                "GENE45",
+                "GENE46",
+                "GENE47",
+                "GENE48",
+                "GENE49",
+                "GENE50",
+                "GENE51",
+                "GENE52",
+                "GENE53",
+                "GENE54",
+                "GENE55",
+                "GENE56",
+                "GENE57",
+                "GENE58",
+                "GENE59",
+                "GENE60",
+                "GENE61",
+                "GENE62",
+                "GENE63",
+                "GENE64",
+                "GENE65",
+                "GENE66",
+                "GENE67",
+                "GENE68",
+                "GENE69"
+            ],
+            [
+                "1 of 1 groups were found again in random halves of the samples"
+            ],
+            1,
+            [
+                "versions.yml:md5,641a555621588266faacd9e0f862e16b"
+            ]
+        ],
+        "timestamp": "2026-12-25T23:05:28.284192861",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "members": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_members.tsv:md5,2c8c9759d4bf4ac392bea195273eecd8"
+                    ]
+                ],
+                "modules": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_modules.tsv:md5,2c8c9759d4bf4ac392bea195273eecd8"
+                    ]
+                ],
+                "note": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_modules_note.txt:md5,f50b84b1db4b83ba62ec1deacc69c260"
+                    ]
+                ],
+                "npx": [
+                    
+                ],
+                "scores": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_module_scores.tsv:md5,2c8c9759d4bf4ac392bea195273eecd8"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,7c8ea5094e69a4728e8f69d5ad6c5f9d"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T23:05:32.563602282",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

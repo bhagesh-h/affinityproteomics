@@ -4,27 +4,29 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 
 ## Tools that run in the pipeline
 
-| Tool              | Licence           | Used in                             | How it is used                                                                                   |
-| ----------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Nextflow          | Apache-2.0        | everything                          | Workflow engine                                                                                  |
-| nf-schema         | Apache-2.0        | start of the run                    | Plugin                                                                                           |
-| Python            | PSF-2.0           | `NPX_*`                             | Language                                                                                         |
-| pandas            | BSD-3-Clause      | `NPX_*`                             | Library                                                                                          |
-| Apache Arrow      | Apache-2.0        | `NPX_*`, `OLINKANALYZE_*`           | Library for Parquet files                                                                        |
-| openpyxl          | MIT               | `NPX_*`                             | Library for Excel files                                                                          |
-| PyYAML            | MIT               | `NPX_*`                             | Library                                                                                          |
-| R                 | GPL-2.0-or-later  | `OLINKANALYZE_*`                    | Language                                                                                         |
-| OlinkAnalyze      | AGPL-3.0-or-later | `OLINKANALYZE_*`                    | Unmodified package from CRAN, in its own process and container. No source code is copied from it |
-| limma             | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_ENRICHMENT` | R package                                                                                        |
-| variancePartition | GPL-2.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
-| lmerTest          | GPL-2.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
-| survival          | LGPL-2.0-or-later | `NPX_ASSOCIATION`                   | R package                                                                                        |
-| metafor           | GPL-2.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
-| ashr              | GPL-3.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
-| Quarto            | MIT               | `QUARTO_REPORT`                     | Command-line program                                                                             |
-| ggplot2, DT       | MIT               | `QUARTO_REPORT`                     | R packages                                                                                       |
-| ggrepel           | GPL-3.0-only      | `QUARTO_REPORT`                     | R package                                                                                        |
-| MultiQC           | GPL-3.0-or-later  | `MULTIQC`                           | Command-line program                                                                             |
+| Tool                 | Licence           | Used in                             | How it is used                                                                                   |
+| -------------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Nextflow             | Apache-2.0        | everything                          | Workflow engine                                                                                  |
+| nf-schema            | Apache-2.0        | start of the run                    | Plugin                                                                                           |
+| Python               | PSF-2.0           | `NPX_*`                             | Language                                                                                         |
+| pandas               | BSD-3-Clause      | `NPX_*`                             | Library                                                                                          |
+| Apache Arrow         | Apache-2.0        | `NPX_*`, `OLINKANALYZE_*`           | Library for Parquet files                                                                        |
+| openpyxl             | MIT               | `NPX_*`                             | Library for Excel files                                                                          |
+| PyYAML               | MIT               | `NPX_*`                             | Library                                                                                          |
+| R                    | GPL-2.0-or-later  | `OLINKANALYZE_*`                    | Language                                                                                         |
+| OlinkAnalyze         | AGPL-3.0-or-later | `OLINKANALYZE_*`                    | Unmodified package from CRAN, in its own process and container. No source code is copied from it |
+| limma                | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_ENRICHMENT` | R package                                                                                        |
+| variancePartition    | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_EXPLORE`    | R package                                                                                        |
+| SummarizedExperiment | Artistic-2.0      | `NPX_EXPLORE`, `NPX_MODULES`        | R package                                                                                        |
+| WGCNA                | GPL-2.0-or-later  | `NPX_MODULES`                       | R package                                                                                        |
+| lmerTest             | GPL-2.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
+| survival             | LGPL-2.0-or-later | `NPX_ASSOCIATION`                   | R package                                                                                        |
+| metafor              | GPL-2.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
+| ashr                 | GPL-3.0-or-later  | `NPX_ASSOCIATION`                   | R package                                                                                        |
+| Quarto               | MIT               | `QUARTO_REPORT`                     | Command-line program                                                                             |
+| ggplot2, DT          | MIT               | `QUARTO_REPORT`                     | R packages                                                                                       |
+| ggrepel              | GPL-3.0-only      | `QUARTO_REPORT`                     | R package                                                                                        |
+| MultiQC              | GPL-3.0-or-later  | `MULTIQC`                           | Command-line program                                                                             |
 
 ## Data that the pipeline downloads
 
