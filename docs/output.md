@@ -452,6 +452,78 @@ The shift always fits the samples it was calculated from. An honest test needs o
 
 Do not interpret an assay with the result `poor` from the joined data alone. In the public datasets PAD000022 (Explore 3072) and PAD000019 (Explore HT) with 80 shared samples, the median difference falls from 0.32 to 0.08 NPX, but 866 of 2,852 assays are `poor`, mostly because their values are close to the limit of detection.
 
+## Association
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `association/`
+  - `<analysis>_<model>_results.tsv`: one row for each protein and comparison
+  - `<analysis>_<model>_design.tsv`: checks of the study design
+  - `<analysis>_<model>_context.tsv`: numbers of significant proteins and the smallest difference that could be found
+  - `<analysis>_<model>_robustness.tsv`: repeated calculations for the significant proteins
+  - `<analysis>_<model>_untested.tsv`: proteins without a test, with the reason
+  - `<analysis>_<model>_model.json`: what was calculated, in one sentence and as data
+
+</details>
+
+This step runs with `--models`. The `<analysis>` is the name of a dataset, `bridged` for connected datasets, or `meta` for models with `strategy: meta`. If a model cannot be used for an analysis, its JSON file has the status `skipped` and the reason.
+
+### Which method is used
+
+| Question of the model                    | Method                                                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Groups, a number, or ordered levels      | Linear model with [limma](https://doi.org/10.1093/nar/gkv007)                                   |
+| The same with several samples per person | Mixed model with `dream` of [variancePartition](https://doi.org/10.1093/bioinformatics/btaa687) |
+| Time to an event                         | Cox model with the R package survival                                                           |
+| Several datasets without shared samples  | One model in each dataset, joined with [metafor](https://doi.org/10.18637/jss.v036.i03)         |
+
+`dream` cannot fit proteins with a missing value in the version used here. For these the same mixed model is fitted with `lmerTest`, with the same moderation of the variance.
+
+Connected datasets always have the dataset as a covariate. With `stratify_by` or `interaction`, there is one row for each subgroup and one for the difference between the subgroups. **Only the row `difference` tells whether subgroups differ.** A protein that is significant in women and not in men can still have the same effect in both.
+
+### How to read a result
+
+1. `significant` is `yes` if `fdr` is below `--fdr`.
+2. `effect` is the size: the difference in NPX between the groups, or per unit of a number. 1 NPX is a doubling. `fold_change` and `percent_change` say the same in other words. `ci_low` and `ci_high` show how uncertain it is.
+3. `effect_in_technical_sd` compares the size with the measurement error. A value below 1 is smaller than the error of one measurement.
+4. `lod_check` and the robustness table show whether the result depends on values below the LOD or on the method.
+
+| Column                                    | Description                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `contrast`, `kind`                        | The comparison. `main`, `subgroup` or `difference`                                                                                    |
+| `direction`                               | The direction in words                                                                                                                |
+| `p`, `fdr`                                | P value, and after correction for the number of proteins (Benjamini-Hochberg)                                                         |
+| `overall_p`, `overall_fdr`                | Test of all groups together, for traits with more than two groups. A comparison is only significant if this test is too               |
+| `not_linear_p`                            | For ordered levels: a small value means that the change is not the same from level to level                                           |
+| `shrunken_effect`                         | Effect after shrinkage of uncertain values with [ashr](https://doi.org/10.1093/biostatistics/kxw041). Better for ranking              |
+| `standardised_effect`                     | Effect divided by the standard deviation that is left after the model                                                                 |
+| `percent_below_lod`                       | Share of the used samples below the LOD                                                                                               |
+| `censored_effect`, `censored_p`           | Effect of a model that knows that values below the LOD are only an upper limit, for proteins with more than 5% of them                |
+| `detection_p`                             | Test whether the protein is detected more often in one group, for 25 to 75% below the LOD                                             |
+| `lod_check`                               | `not_needed`, `robust`, `attenuated` (less than half of the effect, or no longer P < 0.05), `sign_change`, `not_possible` or `no_lod` |
+| `hazard_ratio`, `hazard_ratio_per_sd`     | For Cox models: risk with 1 NPX or 1 standard deviation more. `effect` is its natural logarithm                                       |
+| `proportional_hazards_p`                  | For Cox models: a small value means that the effect changes with time                                                                 |
+| `heterogeneity_percent`, `same_direction` | For joined datasets: how much the datasets disagree                                                                                   |
+
+For models with `nonlinear: true`, `effect` is the difference between the highest and the lowest third of the trait. It describes the curve and has no own test.
+
+### Is the result robust?
+
+The most significant proteins (up to 200) are tested again under other conditions. `pass` means that the direction is the same and at least half of the effect is left. The checks marked with a star also need P < 0.05.
+
+| Check                        | What is different                                                |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `ranks` \*                   | Ranks instead of values, so that extreme values count less       |
+| `most_influential_sample` \* | Without the sample that changes the result most                  |
+| `each_dataset`, `each_plate` | Without each dataset or plate in turn. The worst result is shown |
+| `without_flagged_samples`    | Without samples that have a finding in the quality control       |
+| `with_red_cell_score` \*     | With the score for broken red blood cells as covariate           |
+
+### Checks of the design
+
+The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. A strong link between the groups and the plates is reported as `serious` or `warning`. No calculation can repair it.
+
 ## MultiQC
 
 <details markdown="1">

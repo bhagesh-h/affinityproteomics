@@ -286,6 +286,33 @@
                 }
             }
         },
+        "association_options": {
+            "title": "Association",
+            "type": "object",
+            "fa_icon": "fas fa-chart-line",
+            "description": "Fit the models of --models to every protein.",
+            "properties": {
+                "skip_differential": {
+                    "type": "boolean",
+                    "description": "Check the models, but do not fit them.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "fdr": {
+                    "type": "number",
+                    "default": 0.05,
+                    "exclusiveMinimum": 0,
+                    "maximum": 0.5,
+                    "description": "Limit of the false discovery rate for a significant protein.",
+                    "help_text": "With 0.05, about 5 of 100 significant proteins are expected to be wrong.",
+                    "fa_icon": "fas fa-filter"
+                },
+                "skip_robustness": {
+                    "type": "boolean",
+                    "description": "Do not repeat the models under other conditions for the significant proteins.",
+                    "fa_icon": "fas fa-forward"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -452,6 +479,9 @@
         },
         {
             "$ref": "#/$defs/bridging_options"
+        },
+        {
+            "$ref": "#/$defs/association_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

@@ -1,0 +1,88 @@
+- name: group_v1
+  question: Do protein levels differ between cases and controls at the first visit?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex, "@plate"]
+  subset:
+    column: timepoint
+    equals: V1
+- name: group_all
+  question: Do protein levels differ between cases and controls over all visits?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+  random: [subject_id]
+- name: age
+  question: Which proteins change with age?
+  trait: age
+  trait_type: continuous
+  unit: years
+  unit_size: 10
+  effect_label:
+    up: higher in older people
+    down: lower in older people
+  covariates: [reported_sex]
+  subset:
+    column: timepoint
+    equals: V1
+- name: age_curve
+  question: Which proteins change with age, also if not in a straight line?
+  trait: age
+  trait_type: continuous
+  nonlinear: true
+  effect_label:
+    up: higher in older people
+    down: lower in older people
+  subset:
+    column: timepoint
+    equals: V1
+- name: stage_groups
+  question: Do protein levels differ between the stages?
+  trait: stage
+  trait_type: categorical
+  reference: "0"
+  contrasts: [1-0, 2-0, 2-1]
+  subset:
+    column: timepoint
+    equals: V1
+- name: stage_trend
+  question: Which proteins rise or fall steadily with the stage?
+  trait: stage
+  trait_type: ordinal
+  levels: ["0", "1", "2"]
+  subset:
+    column: timepoint
+    equals: V1
+- name: group_by_sex
+  question: Is the difference between cases and controls the same in women and men?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  stratify_by: reported_sex
+  subset:
+    column: timepoint
+    equals: V1
+- name: survival
+  question: Which proteins are related to survival?
+  trait: died
+  trait_type: survival
+  time: months
+  event: died
+  effect_label:
+    up: higher risk
+    down: lower risk
+  covariates: [age]
+  subset:
+    column: timepoint
+    equals: V1

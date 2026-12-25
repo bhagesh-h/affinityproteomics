@@ -8,6 +8,7 @@ include { LOD                    } from '../subworkflows/local/lod'
 include { QUALITY_CONTROL        } from '../subworkflows/local/quality_control'
 include { NORMALISE              } from '../subworkflows/local/normalise'
 include { BRIDGE                 } from '../subworkflows/local/bridge'
+include { ASSOCIATION            } from '../subworkflows/local/association'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -33,7 +34,8 @@ workflow AFFINITYPROTEOMICS {
     qc_only              // boolean: stop after the quality control
     within_normalisation //  string: none or intensity
     skip_bridging        // boolean: analyse every dataset on its own
-    traits               //    list: traits of the models with their type, for example 'group:categorical'
+    models               // channel: value, list of the models as maps, empty without models
+    skip_differential    // boolean: do not fit the models
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -70,6 +72,8 @@ workflow AFFINITYPROTEOMICS {
         // SUBWORKFLOW: Differences between the plates
         //
         if (!qc_only) {
+            // The traits of the models are compared between the plates. The trait of a survival model is a number
+            def traits = models.map { entries -> entries.collect { model -> "${model.trait}:${model.trait_type in ['continuous', 'survival'] ? 'continuous' : 'categorical'}".toString() }.unique() }
             NORMALISE(QUALITY_CONTROL.out.npx, READ_NPX.out.samples, traits, within_normalisation)
             ch_multiqc_files = ch_multiqc_files.mix(NORMALISE.out.multiqc.map { _meta, tables -> tables })
 
@@ -79,6 +83,14 @@ workflow AFFINITYPROTEOMICS {
             BRIDGE(NORMALISE.out.npx, READ_NPX.out.samples, skip_bridging)
             ch_npx = BRIDGE.out.npx
             ch_multiqc_files = ch_multiqc_files.mix(BRIDGE.out.multiqc.map { _meta, tables -> tables })
+
+            //
+            // SUBWORKFLOW: Fit the models of the user
+            //
+            if (!skip_differential) {
+                ASSOCIATION(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, QUALITY_CONTROL.out.assays, models)
+                ch_multiqc_files = ch_multiqc_files.mix(ASSOCIATION.out.multiqc)
+            }
         }
     }
 

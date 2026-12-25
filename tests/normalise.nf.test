@@ -12,6 +12,7 @@ nextflow_pipeline {
                 samples              = "$projectDir/tests/data/cases/quality_samples.csv"
                 models               = "$projectDir/tests/data/cases/models_sex.yml"
                 within_normalisation = 'intensity'
+                skip_differential    = true
                 min_plate_samples    = 15
                 outdir               = "$outputDir"
             }

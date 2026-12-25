@@ -22,6 +22,11 @@
 
   > Nevola K, Sun J, Guess M, et al. OlinkAnalyze: Facilitate Analysis of Proteomic Data from Olink. R package. https://cran.r-project.org/package=OlinkAnalyze
 
+- [limma](https://doi.org/10.1093/nar/gkv007)
+- [variancePartition and dream](https://doi.org/10.1093/bioinformatics/btaa687)
+- [lmerTest](https://doi.org/10.18637/jss.v082.i13)
+- [metafor](https://doi.org/10.18637/jss.v036.i03)
+- [ashr](https://doi.org/10.1093/biostatistics/kxw041)
 - [Olink Explore and intensity normalisation](https://doi.org/10.1016/j.mcpro.2021.100168)
 
   > Wik L, Nordberg N, Broberg J, et al. Proximity Extension Assay in Combination with Next-Generation Sequencing for High-throughput Proteome-wide Analysis. Mol Cell Proteomics. 2021;20:100168. doi: 10.1016/j.mcpro.2021.100168.

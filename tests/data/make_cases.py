@@ -140,6 +140,9 @@ def main():
     with open(FOLDER / "quality2.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(text(second).encode())
     write("bridge_samples.csv", "\n".join(",".join(row) for row in both) + "\n")
+    data, people = effect_study()
+    data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
+    people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)
@@ -280,6 +283,45 @@ def second_batch(table, samples):
     for number, new in enumerate(others.values(), 21):
         people.append(["quality2", new, f"P{number}", "V1", "male" if number % 2 else "female", "case" if number % 4 < 2 else "control", "", "false", ""])
     return batch, [head, *rows, *people]
+
+
+def effect_study():
+    """Study for the statistics, after the quality control: 260 proteins, 90 people, 40 of them with a second visit, 3 plates.
+
+    Returns the values and the sample table. What is planted, by the number of the assay:
+      0 to 19    0.8 NPX higher in cases
+      20 to 29   0.6 NPX lower in cases
+      30 to 39   0.04 NPX more for each year of age
+      40 to 69   rise and fall together, not related to any trait
+      70 to 74   0.5 NPX more for each stage
+      75         higher values shorten the time to the event
+      76         higher in cases, but four of five values are below the LOD
+      77         looks different only because of one extreme sample
+    """
+    import pandas as pd
+
+    numbers = random.Random(47)
+    people = [f"S{number:03d}" for number in range(1, 91)]
+    about, rows, samples = {}, [], []
+    for index, person in enumerate(people):
+        about[person] = {"group": "case" if index % 2 else "control", "stage": str(numbers.randrange(3)), "age": numbers.randrange(35, 75), "sex": numbers.choice(["female", "male"]), "together": numbers.gauss(0, 1)}
+    wells = [(f"{index + 1:03d}", person, "V1") for index, person in enumerate(people)] + [(f"{index + 101:03d}", person, "V2") for index, person in enumerate(people[:40])]
+    own = {(person, assay): numbers.gauss(0, 0.6) for person in people for assay in range(260)}
+    for index, (sample, person, visit) in enumerate(wells):
+        one = about[person]
+        case, plate = one["group"] == "case", f"Plate{1 + (index // 2) % 3}"
+        for assay in range(260):
+            value = 4 + assay % 7 + own[person, assay] + numbers.gauss(0, 0.3)
+            value += 0.8 * case * (assay < 20 or assay == 76) - 0.6 * case * (20 <= assay < 30) + 0.04 * (one["age"] - 55) * (30 <= assay < 40) + one["together"] * (40 <= assay < 70) + 0.5 * int(one["stage"]) * (70 <= assay < 75)
+            value += 14 * (assay == 77 and sample == "002")
+            lod = 4 + assay % 7 + (1.2 if assay == 76 else -4)
+            rows.append(("study", sample, f"study|{sample}", "SAMPLE", plate, f"OID4{assay:04d}", f"Q{40000 + assay}", f"GENE{assay}", "assay", "Explore", str(1 + assay % 4), round(value, 3), round(lod, 3), value < lod))
+        if visit == "V1":
+            one["time"] = numbers.expovariate(0.15 * 2 ** (1.5 * own[person, 75]))
+        samples.append({"dataset": "study", "sample_id": sample, "subject_id": person, "timepoint": visit, "group": one["group"], "stage": one["stage"], "age": one["age"], "reported_sex": one["sex"], "months": round(min(one["time"], 12) + 0.01, 2), "died": int(one["time"] < 12)})
+    data = pd.DataFrame(rows, columns=["dataset", "sample_id", "sample_uid", "sample_type", "plate_id", "feature_id", "uniprot", "assay", "assay_type", "panel", "block", "value", "lod", "below_lod"])
+    data = data.assign(unit="NPX", use=True, excluded_by=pd.Series(pd.NA, index=data.index, dtype="str"), plate_shift=0.0)
+    return data, pd.DataFrame(samples)
 
 
 main()

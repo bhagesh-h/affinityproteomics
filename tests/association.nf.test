@@ -1,0 +1,27 @@
+nextflow_pipeline {
+
+    name "Test the models"
+    script "../main.nf"
+    tag "pipeline"
+    tag "association"
+
+    test("models on two connected datasets") {
+        when {
+            params {
+                input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models            = "$projectDir/tests/data/cases/models_bridge.yml"
+                min_plate_samples = 15
+                outdir            = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),
+                getAllFilesFromDir("$outputDir/association", relative: false, includeDir: false).findAll { f -> f.name.endsWith('_design.tsv') }.collect { f -> f.text }
+            ).match()
+        }
+    }
+}

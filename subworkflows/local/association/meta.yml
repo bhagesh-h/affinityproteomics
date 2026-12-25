@@ -1,0 +1,74 @@
+name: association
+description: Fits every model to every protein, once for each analysis
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - differential abundance
+components:
+  - npx/association
+input:
+  - ch_npx:
+      type: file
+      description: |
+        Values with the column use, one element per analysis
+        Structure: [ val(meta), path(parquet) ]
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables
+        Structure: [ val(meta), path(tsv) ]
+  - ch_sample_qc:
+      type: file
+      description: |
+        Results of the quality control for each sample
+        Structure: [ val(meta), path(tsv) ]
+  - ch_assay_qc:
+      type: file
+      description: |
+        Results of the quality control for each assay
+        Structure: [ val(meta), path(tsv) ]
+  - models:
+      type: list
+      description: |
+        List of the models as maps
+output:
+  - results:
+      type: file
+      description: |
+        One row for each protein and comparison
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - model:
+      type: file
+      description: |
+        What was calculated
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - design:
+      type: file
+      description: |
+        Checks of the study design
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - context:
+      type: file
+      description: |
+        Numbers for each comparison
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - robustness:
+      type: file
+      description: |
+        Repeated calculations for the significant proteins
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - untested:
+      type: file
+      description: |
+        Proteins without a test, with the reason
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - multiqc:
+      type: file
+      description: |
+        Table for MultiQC
+        Structure: path(tsv)
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

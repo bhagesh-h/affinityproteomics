@@ -25,6 +25,8 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Comparison of the plates: differences of samples and controls for each assay, and a test whether the traits of the models are spread over the plates
 - Intensity normalisation with OlinkAnalyze, which stops if the samples were not randomised or a plate is too small (`--within_normalisation`, `--min_plate_samples`, `--allow_unrandomised_intensity`)
 - Bridging of datasets that share samples, with OlinkAnalyze within a product and median centring between products, tested with samples that were not used for the calculation (`--min_bridges`, `--bridge_reference`, `--skip_bridging`)
+- Models for groups, numbers, ordered levels, repeated measurements, subgroups and survival, with limma, variancePartition and survival, and meta-analysis with metafor (`--fdr`, `--skip_differential`)
+- Checks of the study design, of values below the limit of detection, and of the robustness of significant proteins (`--skip_robustness`)
 - `--qc_only` to stop after the quality control
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)
 - Documentation of the inputs, the outputs and every check
