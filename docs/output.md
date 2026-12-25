@@ -2,44 +2,170 @@
 
 ## Introduction
 
-This document describes the output produced by the pipeline. Most of the plots are taken from the MultiQC report, which summarises results at the end of the pipeline.
+This page describes every file the pipeline writes. All paths are relative to the folder given with `--outdir`. `<dataset>` is the name in the samplesheet, and `<n>` is the number of the file within its dataset.
 
-The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
+Start with `multiqc/multiqc_report.html`. It shows the size of each dataset and all findings of the checks.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
+- [Checks](#checks): what was found in the files, with advice
+- [Harmonised values](#harmonised-values): all values of a dataset in one format
+- [MultiQC](#multiqc): the report
+- [Pipeline information](#pipeline-information): versions, parameters and run times
 
-## Pipeline overview
+## Checks
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+<details markdown="1">
+<summary>Output files</summary>
 
-- [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+- `checks/`
+  - `<dataset>_check.tsv`: one row per finding
+  - `<dataset>_completeness.tsv`: measured assays per sample and panel
+  - `<dataset>_samples.tsv`: samples of the files next to the sample table
+- `checks/files/`
+  - `<dataset>_<n>_inspect.json`: how the file is built
+  - `<dataset>_<n>_npx_harmonise_log.tsv`: every change made while reading
+  - `<dataset>_<n>_olinkanalyze.tsv`: result of `check_npx()` from OlinkAnalyze
 
-### MultiQC
+</details>
+
+These files are written even when the run stops because of an error. The pipeline removes and corrects nothing.
+
+### `<dataset>_check.tsv`
+
+| Column       | Description                                     |
+| ------------ | ----------------------------------------------- |
+| `dataset`    | Name of the dataset                             |
+| `rule`       | Name of the rule, see the table below           |
+| `severity`   | `error`, `warning` or `note`                    |
+| `count`      | How many were found                             |
+| `unit`       | What was counted, for example samples or assays |
+| `examples`   | The first cases                                 |
+| `meaning`    | What the finding means                          |
+| `what_to_do` | Advice                                          |
+
+- **error:** the analysis stops, after all datasets are checked. With `--check_only` it does not stop.
+- **warning:** the analysis goes on, but you should look at it.
+- **note:** information that explains later results.
+
+| Rule                            | Severity | Meaning                                                                                                                                               | What to do                                                                                                               |
+| ------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `no_shared_samples`             | error    | No sample of the NPX file is in the sample table.                                                                                                     | Check that the column 'dataset' matches the samplesheet and that 'sample_id' is written as in the NPX file.              |
+| `ids_match_only_after_trimming` | error    | These samples match the sample table only after leading zeros and surrounding spaces are removed. Spreadsheet programs remove leading zeros from IDs. | Correct the IDs in the sample table, or continue with --id_match relaxed if every listed pair is the same sample.        |
+| `duplicate_measurement`         | error    | The same assay appears more than once for the same sample on the same plate.                                                                          | Check whether an export was listed twice in the samplesheet, or whether two samples share one ID.                        |
+| `invalid_feature_id`            | error    | The assay ID does not have the form expected for this platform.                                                                                       | Export the file again from the vendor software. Do not rename or shorten the OlinkID column.                             |
+| `product_differs`               | error    | The panels in the file do not belong to the product given in the samplesheet.                                                                         | Correct the column 'product' in the samplesheet.                                                                         |
+| `product_not_recognised`        | warning  | The product could not be recognised from the panel names, so the samplesheet is used as given.                                                        | Check that the column 'product' in the samplesheet is correct.                                                           |
+| `matrix_differs`                | warning  | The sample material written in the file differs from the samplesheet.                                                                                 | Find out which one is right. Serum and plasma values must not be mixed.                                                  |
+| `dataset_not_in_table`          | warning  | The sample table has no rows for this dataset. Its samples stay in quality control and cannot be used in models.                                      | Add the samples, or check that the column 'dataset' is written as in the samplesheet.                                    |
+| `samples_not_in_table`          | warning  | These samples are in the NPX file but not in the sample table. They stay in quality control and cannot be used in models.                             | Add them to the sample table, or accept that they have no phenotype.                                                     |
+| `table_rows_without_data`       | warning  | These rows of the sample table have no NPX values.                                                                                                    | Check the IDs, and ask the laboratory whether the samples were measured.                                                 |
+| `ids_matched_after_trimming`    | warning  | These samples were matched after leading zeros and surrounding spaces were removed (--id_match relaxed).                                              | Look at the pairs in the table of matched samples.                                                                       |
+| `incomplete_panels`             | warning  | These samples were not measured on every panel or lack values for some assays.                                                                        | See the completeness table. Models use the samples that have a value, so the number of samples differs between proteins. |
+| `assays_without_values`         | warning  | These assays have no value in any sample.                                                                                                             | Nothing if they are few. They cannot be tested.                                                                          |
+| `qc_columns_disagree`           | warning  | The file has two columns with the same QC information and they differ. The newer column is used.                                                      | Ask the laboratory which status is final.                                                                                |
+| `mixed_normalisation`           | warning  | The file mixes values with different normalisation. They are not on the same scale.                                                                   | Ask for one export with a single normalisation, preferably plate control.                                                |
+| `several_panel_versions`        | warning  | One panel was measured with several versions or reagent lots.                                                                                         | Treat the lots as batches and check for a shift between them.                                                            |
+| `vendor_check_failed`           | warning  | The check of the vendor package OlinkAnalyze reported a problem or stopped.                                                                           | Read the message in the OlinkAnalyze table. Steps that use this package may need a corrected export.                     |
+| `qc_not_available`              | note     | The file has no QC status. It is reported as NOT_AVAILABLE, not as passed.                                                                            | Ask for an export with QC columns if the laboratory still has the project.                                               |
+| `panel_version_not_available`   | note     | The file does not name the version or reagent lot of the panels.                                                                                      | A fixed LOD file cannot be matched without it. Ask the laboratory for the lot numbers.                                   |
+| `sample_type_from_name`         | note     | The file does not say which samples are controls. Controls were recognised by their names.                                                            | Check that the listed controls are right and that no control is missing.                                                 |
+| `sample_type_unknown`           | warning  | The file does not say which samples are controls and no name looks like a control. All are treated as samples.                                        | Check that the file has no controls, or rename them. Unrecognised controls would be analysed as people.                  |
+| `several_proteins_per_assay`    | note     | These assays measure a complex or several proteins with one value.                                                                                    | Do not attribute the result to one of the proteins alone.                                                                |
+| `proteins_with_several_assays`  | note     | These proteins are measured by more than one assay.                                                                                                   | Compare the assays. Agreement between them supports a result.                                                            |
+| `few_negative_controls`         | note     | Fewer negative controls than needed to calculate the limit of detection from this file.                                                               | Ask the vendor for the fixed LOD file that belongs to the reagent lot.                                                   |
+| `vendor_qc_warnings`            | note     | The vendor software marked these values with a QC warning or failure. Nothing is removed at this step.                                                | See the quality control results.                                                                                         |
+| `missing_values`                | note     | These rows have no value.                                                                                                                             | Nothing if they are few. See the completeness table.                                                                     |
+
+### `<dataset>_completeness.tsv`
+
+| Column            | Description                         |
+| ----------------- | ----------------------------------- |
+| `sample_id`       | Sample                              |
+| `panel`           | Panel                               |
+| `assays_measured` | Assays with a value for this sample |
+| `assays_expected` | Assays of the panel in this dataset |
+| `status`          | `complete`, `partial` or `missing`  |
+
+### `<dataset>_samples.tsv`
+
+Only with `--samples`. One row per sample of the NPX files. Rows of the sample table without values are listed in the check table.
+
+| Column            | Description                                                                  |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `dataset`         | Name of the dataset                                                          |
+| `sample_id`       | ID in the NPX file                                                           |
+| `sample_id_table` | ID in the sample table                                                       |
+| `match`           | `exact`, `after trimming` (only with `--id_match relaxed`) or `not in table` |
+| all other columns | Copied from the sample table                                                 |
+
+### `<dataset>_<n>_npx_harmonise_log.tsv`
+
+| Column    | Description                                                       |
+| --------- | ----------------------------------------------------------------- |
+| `dataset` | Name of the dataset                                               |
+| `file`    | Name of the export                                                |
+| `step`    | Part of the reading, for example columns or protein IDs           |
+| `item`    | Column or value that was changed                                  |
+| `count`   | How many were changed                                             |
+| `detail`  | What was changed                                                  |
+| `rule`    | Rule of the check table that reports this change, if there is one |
+
+## Harmonised values
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `harmonised/`
+  - `<dataset>.parquet`: all files of the dataset, one row per sample and assay, controls included
+
+</details>
+
+Read it with `pandas.read_parquet()` in Python or `arrow::read_parquet()` in R. An empty cell means that the export does not contain the information.
+
+| Column                       | Description                                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataset`                    | Name of the dataset                                                                                                                            |
+| `sample_id`                  | ID in the export, as text                                                                                                                      |
+| `sample_uid`                 | Unique name of the measured sample: dataset, ID and plate, for some controls also the well                                                     |
+| `sample_type`                | `SAMPLE`, `NEGATIVE_CONTROL`, `PLATE_CONTROL` or `SAMPLE_CONTROL`                                                                              |
+| `plate_id`, `well_id`        | Position in the laboratory                                                                                                                     |
+| `platform`                   | `olink`                                                                                                                                        |
+| `feature_id`                 | Assay (`OlinkID`). Use this column to tell assays apart, because some proteins have several assays                                             |
+| `uniprot`                    | Protein. Several IDs separated by `;` mean one value for several proteins                                                                      |
+| `assay`                      | Name of the assay                                                                                                                              |
+| `assay_type`                 | `assay`, or the kind of internal control                                                                                                       |
+| `panel`, `block`             | Panel and dilution block                                                                                                                       |
+| `panel_version`              | Version or lot of the panel                                                                                                                    |
+| `data_analysis_ref_id`       | Reference of the vendor for the data analysis                                                                                                  |
+| `value`                      | The measured value                                                                                                                             |
+| `unit`                       | Unit of `value`. `NPX` is relative and on a log2 scale: one unit more is about twice the amount. Do not compare NPX between different proteins |
+| `pc_npx`, `ext_npx`, `count` | NPX normalised with the plate controls, NPX before plate normalisation, and the sequencing count                                               |
+| `lod_imported`               | Limit of detection written in the export                                                                                                       |
+| `sample_qc`, `assay_qc`      | Quality status of the vendor. `NOT_AVAILABLE` means that the export has no status, not that it passed                                          |
+| `normalization`              | How the vendor normalised the values                                                                                                           |
+| `software_version`           | Version of the vendor software                                                                                                                 |
+| `source_file`, `source_row`  | Where the value comes from                                                                                                                     |
+
+## MultiQC
 
 <details markdown="1">
 <summary>Output files</summary>
 
 - `multiqc/`
-  - `multiqc_report.html`: a standalone HTML file that can be viewed in your web browser.
-  - `multiqc_data/`: directory containing parsed statistics from the different tools used in the pipeline.
-  - `multiqc_plots/`: directory containing static images from the report in various formats.
+  - `multiqc_report.html`: the report, opens in a web browser
+  - `multiqc_data/`: the tables of the report as text files
+  - `multiqc_plots/`: images of the report
 
 </details>
 
-[MultiQC](http://multiqc.info) is a visualization tool that generates a single HTML report summarising all samples in your project. Most of the pipeline QC results are visualised in the report and further statistics are available in the report data directory.
-
-Results generated by MultiQC collate pipeline QC from supported tools e.g. FastQC. The pipeline has special steps which also allow the software versions to be reported in the MultiQC output for future traceability. For more information about how to use MultiQC reports, see <http://multiqc.info>.
-
-### Pipeline information
+## Pipeline information
 
 <details markdown="1">
 <summary>Output files</summary>
 
 - `pipeline_info/`
   - Reports generated by Nextflow: `execution_report.html`, `execution_timeline.html`, `execution_trace.txt` and `pipeline_dag.dot`/`pipeline_dag.svg`.
-  - Reports generated by the pipeline: `pipeline_report.html`, `pipeline_report.txt` and `software_versions.yml`. The `pipeline_report*` files will only be present if the `--email` / `--email_on_fail` parameter's are used when running the pipeline.
-  - Reformatted samplesheet files used as input to the pipeline: `samplesheet.valid.csv`.
+  - Versions of all tools: `affinityproteomics_software_mqc_versions.yml`.
+  - `pipeline_report.html` and `pipeline_report.txt`, only when `--email` or `--email_on_fail` is used.
   - Parameters used by the pipeline run: `params.json`.
 
 </details>

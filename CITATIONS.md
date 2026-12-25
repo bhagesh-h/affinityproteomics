@@ -10,9 +10,25 @@
 
 ## Pipeline tools
 
+- [Apache Arrow](https://arrow.apache.org/)
+
+  > Apache Arrow Developers. Apache Arrow: a cross-language development platform for in-memory analytics. https://arrow.apache.org
+
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
 > Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
+
+- [OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze)
+
+  > Nevola K, Sun J, Guess M, et al. OlinkAnalyze: Facilitate Analysis of Proteomic Data from Olink. R package. https://cran.r-project.org/package=OlinkAnalyze
+
+- [pandas](https://doi.org/10.25080/Majora-92bf1922-00a)
+
+  > McKinney W. Data Structures for Statistical Computing in Python. Proceedings of the 9th Python in Science Conference. 2010:56-61. doi: 10.25080/Majora-92bf1922-00a.
+
+## Test data
+
+- [PRIDE Affinity record PAD000009](https://www.ebi.ac.uk/pride/) (CC0-1.0): reference plasma NIST SRM 1950 measured with Olink Reveal
 
 ## Software packaging/containerisation tools
 

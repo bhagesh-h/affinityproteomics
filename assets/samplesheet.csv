@@ -1,3 +1,4 @@
-sample,fastq_1,fastq_2
-SAMPLE_PAIRED_END,/path/to/fastq/files/AEG588A1_S1_L002_R1_001.fastq.gz,/path/to/fastq/files/AEG588A1_S1_L002_R2_001.fastq.gz
-SAMPLE_SINGLE_END,/path/to/fastq/files/AEG588A4_S4_L003_R1_001.fastq.gz,
+dataset,npx_file,product,matrix
+cohort_a,/path/to/cohort_a_npx.parquet,explore_ht,plasma_edta
+cohort_b,/path/to/cohort_b_inflammation.csv,explore3072,serum
+cohort_b,/path/to/cohort_b_oncology.csv,explore3072,serum

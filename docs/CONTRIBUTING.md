@@ -27,7 +27,7 @@ To contribute code to any nf-core pipeline:
 - [ ] Update relevant documentation within the `docs/` folder, use nf-core/tools to update `nextflow_schema.json`, and update `CITATIONS.md`.
 - [ ] Run and/or update tests. See [Testing](#testing) for more information.
 - [ ] [Lint](#lint-tests) your code with nf-core/tools.
-- [ ] Submit a pull request (PR) against the `dev` branch and request a review.
+- [ ] Submit a pull request (PR) against the `main` branch, with one feature per pull request.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
 
@@ -162,4 +162,10 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+- **Everything runs in Docker.** `dev/nfdev` starts Nextflow, nf-test, the linters and the metro map in one image, so nothing has to be installed. Run `dev/nfdev` without arguments to see its commands.
+- **One feature per pull request**, with tests, documentation and a line in `CHANGELOG.md`.
+- **Nothing is dropped silently.** Every value, sample or assay that a module removes or masks must appear in a table with the reason.
+- **Every rule explains itself.** A new check needs an entry in `assets/check_rules.yml` with its meaning and what to do, and a row in `docs/output.md`. A test compares them.
+- **No study data in the repository.** Test files are artificial or come from public records without data of individual people. A pre-commit hook blocks other protein data.
+- **The metro map stays current.** Change `assets/metro_map.mmd` and run `dev/nfdev metro`.
+- **Plain language** in the documentation, messages and reports.

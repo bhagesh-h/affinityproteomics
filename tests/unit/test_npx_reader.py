@@ -16,6 +16,9 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bin"))
+import npx_common  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 CASES = REPO / "tests" / "data" / "cases"
 RULES = yaml.safe_load((REPO / "assets" / "check_rules.yml").read_text())
@@ -250,6 +253,15 @@ class Rules(unittest.TestCase):
                 self.assertIn(text["severity"], ("error", "warning", "note"))
         used = set(re.findall(r'report\.add\(\s*"(\w+)"', code))
         self.assertLessEqual(used, set(RULES))
+
+    def test_every_rule_and_column_is_documented(self):
+        page = (REPO / "docs" / "output.md").read_text()
+        for rule, text in RULES.items():
+            with self.subTest(rule):
+                self.assertRegex(page, rf"\| `{rule}` +\| {text['severity']} +\| {re.escape(text['meaning'])} +\| {re.escape(text['what_to_do'])} +\|")
+        for column in npx_common.CANONICAL:
+            with self.subTest(column):
+                self.assertIn(f"`{column}`", page)
 
 
 if __name__ == "__main__":
