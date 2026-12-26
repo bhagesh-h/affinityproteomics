@@ -3,6 +3,7 @@
 # How well do the proteins predict the trait of a model, and do they add something to the clinical variables?
 #   three models   clinical variables alone, proteins alone, and both together (elastic net, glmnet)
 #   validation     repeated cross-validation. Every choice is made again without the people who are predicted
+#   small panel    how good is the prediction with only 1, 2, 3, 5, 10, 20 or 50 proteins?
 #   datasets       each dataset predicted by a model of the other datasets, and datasets that were kept back (validate_on)
 #   final model    fitted to all people, as a table that can be applied to another study with --score_models
 # The clinical variables are the covariates of the model. They are never penalised.
@@ -16,6 +17,8 @@ REPEATS <- as.integer(option("repeats", "5"))
 RESAMPLES <- 500 # for the intervals
 SMALLEST <- 20 # people in the smaller group, or events
 ALPHAS <- c(0.5, 1) # mixture of the elastic net, 1 is the lasso
+SIZES <- c(1, 2, 3, 5, 10, 20, 50) # proteins in a small panel
+LOSS <- 0.01 # a small panel may be worse than all proteins by this much
 # The same numbers with one core and with several
 RNGkind("L'Ecuyer-CMRG")
 set.seed(as.integer(option("seed", "1")))
@@ -23,7 +26,7 @@ set.seed(as.integer(option("seed", "1")))
 model <- jsonlite::fromJSON(option("model"), simplifyVector = TRUE)
 kind <- model[["trait_type"]]
 analysis <- option("analysis")
-tables <- list(performance = "model", calibration = "model", decisions = "threshold", proteins = "feature_id", people = "sample_id", subgroups = "group", final = "term")
+tables <- list(performance = "model", calibration = "model", decisions = "threshold", proteins = "feature_id", people = "sample_id", subgroups = "group", final = "term", panels = "proteins", small_panel = "feature_id")
 finish <- function(status, reason, facts = list(), results = list()) {
     for (name in names(tables)) {
         table <- results[[name]]
@@ -115,12 +118,37 @@ fit_net <- function(i, with_clinical) {
     beta <- as.matrix(coef(best, s = "lambda.min"))[, 1]
     c(own, list(start = if (kind == "survival") 0 else beta[1], beta = if (kind == "survival") beta else beta[-1]))
 }
+# The proteins in the order in which the lasso lets them in, and the ridge regression with the first ones
+both_scaled <- function(i, own) cbind(if (!is.null(own[["clinical"]])) scaled(Z[i, , drop = FALSE], own[["clinical"]]), scaled(X[i, , drop = FALSE], own[["proteins"]]))
+own_scaling <- function(i, with_clinical) list(clinical = if (with_clinical && ncol(Z)) scaling(Z[i, , drop = FALSE]), proteins = scaling(X[i, , drop = FALSE]))
+entry_order <- function(i, with_clinical) {
+    M <- both_scaled(i, own_scaling(i, with_clinical))
+    free <- ncol(M) - ncol(X)
+    fit <- suppressWarnings(glmnet::glmnet(M, rows(outcome, i), family = family, alpha = 1, penalty.factor = rep(0:1, c(free, ncol(X))), standardize = FALSE, nlambda = 200, dfmax = free + 2 * max(SIZES)))
+    beta <- as.matrix(fit[["beta"]])[free + seq_len(ncol(X)), , drop = FALSE]
+    first <- apply(beta != 0, 1, function(x) if (any(x)) which(x)[1] else NA_integer_)
+    order(first, -abs(beta[cbind(seq_along(first), ifelse(is.na(first), 1L, first))]))[seq_len(sum(!is.na(first)))]
+}
+fit_panel <- function(i, panel, with_clinical) {
+    own <- own_scaling(i, with_clinical)
+    M <- both_scaled(i, own)
+    free <- ncol(M) - ncol(X)
+    used <- c(seq_len(free), free + panel)
+    # glmnet needs two columns. A column of zeros gets no weight
+    fit <- suppressWarnings(glmnet::cv.glmnet(cbind(M[, used, drop = FALSE], 0), rows(outcome, i), family = family, alpha = 0, foldid = make_folds(i, 10), penalty.factor = rep(0:1, c(free, length(panel) + 1)), standardize = FALSE, lambda.min.ratio = 1e-6))
+    found <- as.matrix(coef(fit, s = "lambda.min"))[, 1]
+    beta <- numeric(ncol(M))
+    beta[used] <- (if (kind == "survival") found else found[-1])[seq_along(used)]
+    c(own, list(start = if (kind == "survival") 0 else found[[1]], beta = beta))
+}
 predicted <- function(fit, i) {
     M <- cbind(if (!is.null(fit[["clinical"]])) scaled(Z[i, , drop = FALSE], fit[["clinical"]]), if (!is.null(fit[["proteins"]])) scaled(X[i, , drop = FALSE], fit[["proteins"]]))
     as.numeric(fit[["start"]] + M %*% fit[["beta"]])
 }
 NAMES <- c(clinical = "Clinical variables", proteins = "Proteins", both = "Clinical variables and proteins")
 used <- if (ncol(Z)) names(NAMES) else "proteins"
+best <- if (ncol(Z)) "both" else "proteins"
+sizes <- SIZES[SIZES < ncol(X)]
 if (!ncol(Z)) note("The model has no covariates, so there is nothing to compare with. Whether the proteins add something to age, sex and the usual clinical variables is not known")
 fit_all <- function(i) sapply(used, function(name) if (name == "clinical") fit_clinical(i) else fit_net(i, name == "both"), simplify = FALSE)
 
@@ -131,8 +159,11 @@ jobs <- expand.grid(fold = seq_len(FOLDS), turn = seq_len(REPEATS))
 folds <- lapply(seq_len(REPEATS), function(turn) make_folds(training, FOLDS))
 done <- parallel::mclapply(seq_len(nrow(jobs)), function(j) {
     out <- training[folds[[jobs[["turn"]][j]]] == jobs[["fold"]][j]]
-    fits <- fit_all(setdiff(training, out))
-    list(out = out, predicted = lapply(fits, predicted, out), chosen = colnames(X)[(if (is.null(fits[["both"]])) fits[["proteins"]][["beta"]] else fits[["both"]][["beta"]][-seq_len(ncol(Z))]) != 0])
+    inside <- setdiff(training, out)
+    fits <- fit_all(inside)
+    entered <- entry_order(inside, best == "both")
+    panels <- lapply(sizes, function(size) predicted(fit_panel(inside, head(entered, size), best == "both"), out))
+    list(out = out, entered = entered, panels = panels, predicted = lapply(fits, predicted, out), chosen = colnames(X)[(if (is.null(fits[["both"]])) fits[["proteins"]][["beta"]] else fits[["both"]][["beta"]][-seq_len(ncol(Z))]) != 0])
 }, mc.cores = CPUS)
 broken <- vapply(done, inherits, TRUE, "try-error")
 if (any(broken)) stop(done[[which(broken)[1]]])
@@ -192,7 +223,6 @@ if (any(held)) {
 
 # --- are the predicted numbers right? -----------------------------------------------------------------
 
-best <- if ("both" %in% used) "both" else "proteins"
 risk <- function(x) if (kind == "binary") plogis(x) else x
 calibration <- do.call(rbind, lapply(used, function(name) {
     x <- rowMeans(guess[[name]][training, , drop = FALSE])
@@ -228,6 +258,32 @@ subgroups <- do.call(rbind, lapply(names(groups), function(name) {
     cbind(group = name, row[c("uses", "measure", "value", "ci_low", "ci_high", "people")])
 }))
 
+# --- how few proteins are enough? ----------------------------------------------------------------------
+
+small <- lapply(seq_along(sizes), function(k) {
+    all <- matrix(NA_real_, nrow(people), REPEATS)
+    for (j in seq_len(nrow(jobs))) all[done[[j]][["out"]], jobs[["turn"]][j]] <- done[[j]][["panels"]][[k]]
+    all
+})
+compared <- c(small, guess[best])
+draws <- lapply(seq_len(RESAMPLES), function(b) training[sample.int(length(training), replace = TRUE)])
+values <- vapply(compared, over_repeats, 0, training)
+drawn <- do.call(rbind, parallel::mclapply(draws, function(draw) vapply(compared, over_repeats, 0, draw), mc.cores = CPUS))
+full <- length(compared)
+limits <- function(M) t(apply(M, 2, quantile, c(0.025, 0.975), na.rm = TRUE))
+alone <- limits(drawn)
+lost <- limits(drawn[, full] - drawn)
+panels <- data.frame(model = model[["name"]], proteins = c(sizes, NA), uses = c(rep("small panel", length(sizes)), "elastic net of all proteins"), measure = measure, value = values, ci_low = alone[, 1], ci_high = alone[, 2], loss = values[full] - values, loss_low = lost[, 1], loss_high = lost[, 2])
+useful <- if ("clinical" %in% used) results[results[["uses"]] == "Gain from the proteins" & results[["validation"]] == INTERNAL, "ci_low"] > 0 else panels[["ci_low"]][full] > if (kind == "continuous") 0 else 0.5
+few <- if (useful) which(panels[["loss"]][-full] <= LOSS)[1] else NA
+small_panel <- NULL
+if (!is.na(few)) {
+    entered <- head(entry_order(training, best == "both"), sizes[few])
+    at <- match(colnames(X)[entered], known[["feature_id"]])
+    often <- rowMeans(vapply(done, function(one) entered %in% head(one[["entered"]], sizes[few]), logical(length(entered))) |> matrix(nrow = length(entered)))
+    small_panel <- data.frame(model = model[["name"]], order = seq_along(entered), feature_id = colnames(X)[entered], uniprot = known[["uniprot"]][at], assay = known[["assay"]][at], chosen_percent = 100 * often, weight = tail(fit_panel(training, entered, best == "both")[["beta"]], ncol(X))[entered])
+}
+
 # --- the final model -------------------------------------------------------------------------------------
 
 chosen <- table(factor(unlist(lapply(done, `[[`, "chosen")), colnames(X))) / nrow(jobs)
@@ -242,18 +298,20 @@ if (!is.null(one[["clinical"]])) final_table <- rbind(final_table, data.frame(te
 kept <- protein_weights(best) != 0
 if (any(kept)) final_table <- rbind(final_table, data.frame(term = colnames(X)[kept], kind = "protein", uniprot = known[["uniprot"]][at][kept], assay = known[["assay"]][at][kept], weight = unname(protein_weights(best)[kept]), center = one[["proteins"]][["center"]][kept], spread = one[["proteins"]][["spread"]][kept]))
 # The proteins alone, in the format of --score_models
-kept <- protein_weights("proteins") != 0
-if (any(kept)) {
+as_score <- function(name, fit) {
+    weight <- tail(fit[["beta"]], ncol(X))
+    kept <- weight != 0
+    if (!any(kept)) return(NULL)
     score <- data.frame(
-        score = paste0(PREFIX, "_proteins"), platform = if (is.null(data[["platform"]])) "olink" else data[["platform"]][1], uniprot = known[["uniprot"]][at][kept], coefficient = protein_weights("proteins")[kept], mean = final[["proteins"]][["proteins"]][["center"]][kept],
-        sd = final[["proteins"]][["proteins"]][["spread"]][kept], intercept = unname(final[["proteins"]][["start"]]), predicts = if (identical(model[["trait"]], "age")) "age" else "other", source = paste("this study, model", model[["name"]]), licence = "own result"
+        score = paste0(PREFIX, name), platform = if (is.null(data[["platform"]])) "olink" else data[["platform"]][1], uniprot = known[["uniprot"]][at][kept], coefficient = weight[kept], mean = fit[["proteins"]][["center"]][kept],
+        sd = fit[["proteins"]][["spread"]][kept], intercept = unname(fit[["start"]]), predicts = if (identical(model[["trait"]], "age")) "age" else "other", source = paste("this study, model", model[["name"]]), licence = "own result"
     )
     # A protein complex is found again with its first protein
     score[["uniprot"]] <- sub("[_;, ].*$", "", score[["uniprot"]])
-    write_tsv(score[!duplicated(score[["uniprot"]]), ], "_score_model.tsv")
-} else {
-    note("No protein was chosen for the final model of the proteins alone")
+    score[!duplicated(score[["uniprot"]]), ]
 }
+scores <- rbind(as_score("_proteins", final[["proteins"]]), if (!is.null(small_panel)) as_score("_small_panel", fit_panel(training, match(small_panel[["feature_id"]], colnames(X)), FALSE)))
+if (is.null(scores)) note("No protein was chosen for the final model of the proteins alone") else write_tsv(scores, "_score_model.tsv")
 predictions <- people[c("dataset", "sample_id")]
 predictions[["fold"]] <- ifelse(held, "kept back", "cross-validation")
 for (name in used) predictions[[paste0("predicted_by_", name)]] <- risk(ifelse(held, if (is.null(external)) NA_real_ else external[[name]][, 1], rowMeans(guess[[name]])))
@@ -270,6 +328,12 @@ if ("clinical" %in% used) {
     sentences <- c(sentences, paste0("The clinical variables alone (", paste(clinical, collapse = ", "), ") reached ", shown(pick(NAMES[["clinical"]])), ". ", if (gain[["ci_low"]] > 0) "The proteins add to them: " else "It is not shown that the proteins add to them: ", "difference ", shown(gain), "."))
 }
 if (!is.null(external)) sentences <- c(sentences, paste0("In the people who were kept back it reached ", shown(pick(NAMES[[best]], "kept back")), ".")) else note("Only validated inside this study. In other people a prediction is usually worse")
+if (!is.null(small_panel)) {
+    sentences <- c(sentences, paste0("A small panel is enough: with ", nrow(small_panel), if (nrow(small_panel) == 1) " protein" else " proteins", if (best == "both") " and the clinical variables", " the prediction reached ", shown(panels[few, ]), "."))
+    note("The size of the small panel was chosen with the same people. Test the panel in other people before you use it, for example with --score_models")
+} else if (useful) {
+    sentences <- c(sentences, paste0("No panel of up to ", max(sizes), " proteins is as good as all proteins."))
+}
 slope <- calibration[["slope"]][calibration[["uses"]] == NAMES[[best]]][1]
 if (kind != "continuous" && pick(NAMES[[best]])[["value"]] > 0.98) {
     note("The people are separated almost completely, so it cannot be judged if the predicted values are right. Check that the difference is not technical, for example the plate or the handling of the samples")
@@ -281,4 +345,4 @@ note("For research only, not for decisions about patients")
 finish("done", "", list(
     trait = paste(main, collapse = ", "), trait_type = kind, measure = measure, sentences = as.list(sentences), clinical = as.list(clinical), people = length(training), events = training_events, proteins_offered = ncol(X), proteins_in_final_model = sum(proteins[["weight"]] != 0),
     folds = FOLDS, repeats = REPEATS, calibration_slope = slope, kept_back = as.list(unique(people[["dataset"]][held]))
-), list(performance = results, calibration = calibration, decisions = decisions, proteins = proteins, people = predictions, subgroups = subgroups, final = final_table))
+), list(performance = results, calibration = calibration, decisions = decisions, proteins = proteins, people = predictions, subgroups = subgroups, final = final_table, panels = panels, small_panel = small_panel))

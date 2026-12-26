@@ -241,10 +241,12 @@
                 "bridged_sex_predicted_calibration.tsv",
                 "bridged_sex_predicted_decisions.tsv",
                 "bridged_sex_predicted_final.tsv",
+                "bridged_sex_predicted_panels.tsv",
                 "bridged_sex_predicted_people.tsv",
                 "bridged_sex_predicted_performance.tsv",
                 "bridged_sex_predicted_prediction.json",
                 "bridged_sex_predicted_proteins.tsv",
+                "bridged_sex_predicted_small_panel.tsv",
                 "bridged_sex_predicted_subgroups.tsv"
             ],
             [
@@ -310,7 +312,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T16:22:20.498314523",
+        "timestamp": "2026-12-26T16:44:21.377844797",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

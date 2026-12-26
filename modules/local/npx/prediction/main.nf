@@ -18,6 +18,8 @@ process NPX_PREDICTION {
     tuple val(meta), val(model), path("${prefix}_decisions.tsv")   , emit: decisions
     tuple val(meta), val(model), path("${prefix}_subgroups.tsv")   , emit: subgroups
     tuple val(meta), val(model), path("${prefix}_proteins.tsv")    , emit: proteins
+    tuple val(meta), val(model), path("${prefix}_panels.tsv")      , emit: panels
+    tuple val(meta), val(model), path("${prefix}_small_panel.tsv") , emit: small_panel
     tuple val(meta), val(model), path("${prefix}_people.tsv")      , emit: people
     tuple val(meta), val(model), path("${prefix}_final.tsv")       , emit: final_model
     tuple val(meta), val(model), path("${prefix}_score_model.tsv") , emit: score_model, optional: true
@@ -54,7 +56,7 @@ process NPX_PREDICTION {
     prefix = task.ext.prefix ?: "${meta.id}_${model.name}"
     """
     echo '{}' > ${prefix}_prediction.json
-    for name in performance calibration decisions subgroups proteins people final; do
+    for name in performance calibration decisions subgroups proteins panels small_panel people final; do
         printf 'model\\n' > ${prefix}_\${name}.tsv
     done
     printf '"%s":\\n    stub: stub\\n' "${task.process}" > versions.yml

@@ -56,5 +56,6 @@ The sentence does **not** say that TNF causes the disease, that every case has a
 - **"The protein is made in the liver, so the liver is damaged."** A protein in blood can come from several tissues, from cell damage, or from the handling of the sample.
 - **"The score of a gene set separates the groups, and it is significant again."** A set that was found in the same data always separates the groups. Such scores are shown without a test.
 - **"The conclusion is 'results agree', so the protein is a cause."** It means that nothing speaks against a cause. Look at the assumptions that failed or cannot be tested.
+- **"The small panel has the most important proteins."** It has proteins that together say as much as all others. A protein with the same information can replace each of them.
 - **"A variant changes the protein, so the protein causes the disease."** The variant only shows that the protein is under genetic control. The section on genetic support asks the other question.
 - **"This person is six years older than their real age."** An age gap from proteins is a sign that goes with risk in large groups. For one person it is too uncertain, and it is not a diagnosis.

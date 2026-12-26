@@ -237,6 +237,16 @@ for (path in found) {
     }
     chosen <- head(table("proteins"), 15)
     if (nrow(chosen)) say("Proteins that were chosen most often in ", one$folds * one$repeats, " repetitions: ", paste0(chosen$assay, " (", round(chosen$chosen_percent), "%)", collapse = ", "), ". Proteins that rise and fall together can replace each other, so a protein that was not chosen can be just as important.")
+    small <- table("panels")
+    if (nrow(small)) {
+        say("**How few proteins are enough?** The prediction was repeated with only the first proteins that were chosen. The dashed line is the prediction with all proteins. More proteins can make a small panel worse, because they add noise.")
+        all <- small$value[is.na(small$proteins)]
+        few <- small[!is.na(small$proteins), ]
+        print(ggplot(few, aes(factor(proteins), value)) + geom_hline(yintercept = all, linetype = 2, colour = "grey40") + geom_pointrange(aes(ymin = ci_low, ymax = ci_high), colour = "#0072B2") + labs(x = "Proteins in the panel", y = one$measure) + theme_minimal(base_size = 12))
+        cat("\n\n")
+        panel <- table("small_panel")
+        if (nrow(panel)) say("The small panel: ", paste0(panel$assay, " (", round(panel$chosen_percent), "%)", collapse = ", "), ". The number says how often the protein was also in a panel of this size when a part of the people was left out. Below about 80%, other proteins could take its place.")
+    }
     parts <- table("subgroups")
     if (nrow(parts)) print(knitr::kable(parts[c("group", "people", "measure", "value", "ci_low", "ci_high")], digits = 2, row.names = FALSE, col.names = c("Group", "People", "Measure", "Value", "95% interval from", "to")))
     cat("\n\n**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")

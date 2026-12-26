@@ -170,6 +170,7 @@ With `prediction: true`, a binary, continuous or survival model also answers ano
 - Everybody is predicted by a model that was made without them. All choices are made again each time, for example which proteins are used.
 - Each person counts once. With several visits, choose one with `subset`.
 - At least 20 people in the smaller group (or with the event) are needed, and at least 10 for each clinical variable. Otherwise the reason is written instead of a result.
+- The result also says how few proteins would be enough, for example to plan a smaller and cheaper test. The size of this panel is chosen with the same people, so confirm it in another study.
 - `validate_on` keeps datasets back and tests the final model with them. They must be connected with the others by [bridge samples](#several-datasets). For a study that is not connected, give the table `_score_model.tsv` to `--score_models` of a run with that study.
 
 The prediction is for research only and not for decisions about patients.

@@ -185,6 +185,34 @@
                         "study_group_v1_prediction.json:md5,8a80554c91d9fca8acb82f023de02f11"
                     ]
                 ],
+                "panels": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "covariates": [
+                                "age",
+                                "reported_sex",
+                                "@plate"
+                            ],
+                            "effect_label": {
+                                "down": "lower in cases",
+                                "up": "higher in cases"
+                            },
+                            "name": "group_v1",
+                            "question": "Do protein levels differ between cases and controls at the first visit?",
+                            "reference": "control",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "group",
+                            "trait_type": "binary"
+                        },
+                        "study_group_v1_panels.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
                 "people": [
                     [
                         {
@@ -272,6 +300,34 @@
                 "score_model": [
                     
                 ],
+                "small_panel": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "covariates": [
+                                "age",
+                                "reported_sex",
+                                "@plate"
+                            ],
+                            "effect_label": {
+                                "down": "lower in cases",
+                                "up": "higher in cases"
+                            },
+                            "name": "group_v1",
+                            "question": "Do protein levels differ between cases and controls at the first visit?",
+                            "reference": "control",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "group",
+                            "trait_type": "binary"
+                        },
+                        "study_group_v1_small_panel.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
                 "subgroups": [
                     [
                         {
@@ -305,7 +361,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-26T11:44:11.757849159",
+        "timestamp": "2026-12-26T16:43:19.07897766",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
