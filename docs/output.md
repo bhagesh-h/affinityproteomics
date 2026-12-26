@@ -899,6 +899,11 @@ If two models use the same people, similar effects are expected, also without an
 
 </details>
 
+The first table has one row for each sample. These parts help to find technical problems:
+
+- **Status of the laboratory for each block**: many failed samples in one block point to a problem with this block. Failed blocks spread over many samples are normal in small numbers.
+- **Plate layout**: each field is a well, and its number says how far the sample lies above or below the others. A row, a column or a corner of one colour is a sign of a problem with the pipetting or the temperature. Single strong fields can be people who really differ. The picture needs the column `WellID` in the export. With more than 24 plates, only those with the largest differences are shown.
+
 ## Pipeline information
 
 <details markdown="1">
