@@ -35,6 +35,11 @@ The grade does not change a P value or the order of the results. It says how muc
 | C     | One weakness, or not found again                          | Report it together with the reason            |
 | D     | Several weaknesses, or mostly below the detection limit   | Do not interpret it alone                     |
 
+**Read the reason, not only the letter.** In made-up studies with a known answer ([validation](validation.md)), the two most frequent reasons had different meanings:
+
+- **A failed check**, for example "weaker without one of the plates": most of these results were wrong.
+- **Only values below the detection limit**: nearly all of these results were right, but the difference was too small, about 70% of the true one. The instrument cannot show how low a low value is.
+
 ## An example
 
 > TNF: higher in cases, 1.6 times (95% interval 1.3 to 1.9). 4% of values were below the detection limit. Evidence: B, good, passed all checks, not tested in independent data.

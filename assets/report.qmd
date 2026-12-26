@@ -46,7 +46,7 @@ for (one in answers) {
 
 1. **Is it significant?** The FDR says how many of the significant proteins are expected to be wrong.
 2. **How large is it?** The values are on a log2 scale, so an effect of 1 is a doubling.
-3. **How far can it be trusted?** The evidence grade follows fixed rules. **A** passed all checks and was found again in an independent study. **B** passed all checks. **C** has one weakness. **D** must not be interpreted alone. The reason is always given.
+3. **How far can it be trusted?** The evidence grade follows fixed rules. **A** passed all checks and was found again in an independent study. **B** passed all checks. **C** has one weakness. **D** must not be interpreted alone. The reason is always given. If it is a failed check, the difference itself can be wrong. If it is only values below the detection limit, the direction is usually right, but the real difference is probably larger.
 
 The values are relative. They can be compared between samples, but not between proteins.
 

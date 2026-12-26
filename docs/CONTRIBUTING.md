@@ -167,5 +167,6 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 - **Nothing is dropped silently.** Every value, sample or assay that a module removes or masks must appear in a table with the reason.
 - **Every rule explains itself.** A new check needs an entry in `assets/check_rules.yml` with its meaning and what to do, and a row in `docs/output.md`. A test compares them.
 - **No study data in the repository.** Test files are artificial or come from public records without data of individual people. A pre-commit hook blocks other protein data.
+- **After a change of the statistics, run `dev/validation/run.sh <empty output folder>`** and update [the validation page](validation.md).
 - **The metro map stays current.** Change `assets/metro_map.mmd` and run `dev/nfdev metro`.
 - **Plain language** in the documentation, messages and reports.

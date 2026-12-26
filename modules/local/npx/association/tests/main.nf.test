@@ -184,6 +184,27 @@ nextflow_process {
         }
     }
 
+    test("study - groups that are not spread evenly over the plates") {
+        when {
+            process {
+                """
+                def model = [name: 'clinics', question: 'Do the clinics differ?', trait: 'clinic', trait_type: 'binary', reference: 'south', subset: [column: 'timepoint', equals: 'V1']]
+                input[0] = channel.of(model, model + [name: 'clinics_plate', covariates: ['@plate']]).map { one -> [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), one] }
+                input[1] = file("${projectDir}/tests/data/cases/study_outcome.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        then {
+            def plates = process.out.design.collectEntries { _meta, model, table -> [model.name, path(table).readLines().find { line -> line.startsWith('Trait and plate') }] }
+            assert process.success
+            assert plates.clinics.contains('\twarning\t') && plates.clinics.endsWith('Consider the covariate @plate')
+            // The covariate solves it
+            assert plates.clinics_plate.contains('\tok\t')
+        }
+    }
+
     test("study - trait that is mixed up with a covariate") {
         when {
             process {

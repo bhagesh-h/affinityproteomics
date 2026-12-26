@@ -228,7 +228,11 @@ def main():
     later = random.Random(83)
     protein = data[data["assay"] == "GENE30"].set_index("sample_id")["value"]
     pressure = [round(120 + 8 * (protein[sample] - protein.mean()) + later.gauss(0, 3), 1) for sample in people["sample_id"]]
-    people.assign(pressure=pressure, high=[int(value > 120) for value in pressure]).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
+    # Two clinics that are not spread evenly over the plates
+    plates = data.drop_duplicates("sample_id").set_index("sample_id")["plate_id"]
+    turn = people.groupby(people["sample_id"].map(plates)).cumcount()
+    clinic = ["north" if place % 10 < {"Plate1": 8, "Plate2": 5, "Plate3": 2}[plates[sample]] else "south" for sample, place in zip(people["sample_id"], turn, strict=True)]
+    people.assign(pressure=pressure, high=[int(value > 120) for value in pressure], clinic=clinic).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)

@@ -98,6 +98,7 @@ Then open `results/multiqc/multiqc_report.html`.
 
 - [Usage](docs/usage.md): how to export the files, the samplesheet, the sample table, the models and all options
 - [Output](docs/output.md): every result file, every column and every check
+- [Validation](docs/validation.md): how often the results are right, tested with made-up studies and public data
 - [Licences](docs/development/licences.md) of the tools and test data
 
 ## Credits

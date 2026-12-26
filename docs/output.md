@@ -556,7 +556,7 @@ The most significant proteins (up to 200) are tested again under other condition
 
 ### Checks of the design
 
-The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. A strong link between the groups and the plates is reported as `serious` or `warning`. No calculation can repair it.
+The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. If all groups are on different plates, this is reported as `serious`, and no calculation can repair it. If the groups are only spread unevenly, there is a `warning`. Then add the covariate `@plate` to the model: in made-up studies, about 4% of the significant proteins were wrong with it, and 28% without it ([validation](validation.md)).
 
 ## Prediction
 
