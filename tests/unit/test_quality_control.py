@@ -34,10 +34,10 @@ class Study(unittest.TestCase):
         cls.data = cls.read("quality", CASES / "quality_samples.csv")
 
     @classmethod
-    def read(cls, name, samples):
-        export = CASES / f"{name}.csv.gz"
+    def read(cls, name, samples, export=None, quant_type="NPX"):
+        export = CASES / f"{export or name}.csv.gz"
         cls.step("npx_inspect.py", "--input", export, "--output", "i.json")
-        cls.step("npx_harmonise.py", "--input", export, "--inspect", "i.json", "--dataset", name, "--prefix", "h", "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv")
+        cls.step("npx_harmonise.py", "--input", export, "--inspect", "i.json", "--dataset", name, "--prefix", "h", "--quant_type", quant_type, "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv")
         cls.step(
             "npx_check.py", "--npx", "h.parquet", "--logs", "h_harmonise_log.tsv", "--inspect", "i.json", "--dataset", name, "--product", "explore384", "--matrix", "serum",
             "--platforms", REPO / "assets/platforms.yml", "--rules", REPO / "assets/check_rules.yml", "--samples", samples, "--prefix", name,
@@ -101,6 +101,37 @@ class AssayQuality(Study):
         self.assertEqual(metrics.loc["IL6", "other_assays_of_protein"].tolist(), [1, 1])
         self.assertGreater(metrics.loc["IL6", "correlation_with_them"].min(), 0.8)
         self.assertTrue(metrics.loc[metrics["other_assays_of_protein"] == 0, "correlation_with_them"].isna().all())
+
+
+class Concentrations(Study):
+    """The same study as concentrations (2 to the power of the NPX) must give the same results: the logarithm is taken once."""
+
+    def results(self, quant_type):
+        self.step("npx_assay_qc.py", "--npx", "lod.parquet", "--detectability", "lod_detectability.tsv", "--dataset", "quality", "--prefix", "a")
+        self.step("npx_sample_qc.py", "--npx", "lod.parquet", "--detectability", "lod_detectability.tsv", "--dataset", "quality", "--quant_type", quant_type, "--prefix", "s")
+        self.step("npx_identity.py", "--npx", "lod.parquet", "--samples", "quality_samples.tsv", "--markers", REPO / "assets/identity_markers.yml", "--dataset", "quality", "--prefix", "i")
+        pd.read_parquet(self.work / "lod.parquet").assign(use=True).to_parquet(self.work / "used.parquet")
+        self.step("npx_normalise.py", "--npx", "used.parquet", "--dataset", "quality", "--quant_type", quant_type, "--prefix", "n")
+        return {file.name: pd.read_csv(file, sep="\t", dtype="str") for file in sorted(self.work.glob("[asin]_*.tsv")) if not file.stem.endswith("_mqc")}
+
+    def test_same_results_as_npx(self):
+        npx = self.data[self.data["assay_type"] == "assay"].reset_index(drop=True)
+        npx.to_parquet(self.work / "lod.parquet")
+        expected = self.results("NPX")
+        amounts = self.read("quality", CASES / "quality_samples.csv", export="concentrations", quant_type="QUANT")
+        self.assertEqual(set(amounts["unit"]), {"log2 pg/mL"})
+        pd.testing.assert_series_equal(amounts["value"], npx["value"], atol=1e-6)
+        pd.testing.assert_series_equal(amounts["lod"], npx["lod"], atol=1e-6)
+        found = self.results("QUANT")
+        self.assertGreater(len(expected), 6)
+        self.assertEqual(list(found), list(expected))
+        for name, table in expected.items():
+            with self.subTest(name):
+                self.assertEqual(found[name].shape, table.shape)
+                for column in table:
+                    one, two = (pd.to_numeric(part[column], errors="coerce") for part in (table, found[name]))
+                    pd.testing.assert_series_equal(two, one, atol=2e-3, rtol=1e-3)
+                    pd.testing.assert_series_equal(found[name][column].where(two.isna()), table[column].where(one.isna()))
 
 
 class SampleQuality(Study):

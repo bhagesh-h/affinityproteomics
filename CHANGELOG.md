@@ -38,6 +38,10 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)
 - Documentation of the inputs, the outputs and every check
 
+### `Fixed`
+
+- Concentrations (`quant_type` set to `QUANT`) were put on the log2 scale twice: once when they were read, and again in the quality control, the normalisation and the models. NPX values were not affected
+
 ### `Dependencies`
 
 | Tool         | Version |

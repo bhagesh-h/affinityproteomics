@@ -29,7 +29,6 @@ process NPX_IDENTITY {
         --npx ${npx} \\
         ${sample_table} \\
         --markers ${markers} \\
-        --quant_type ${meta.quant_type} \\
         --dataset ${meta.id} \\
         --prefix ${prefix} \\
         ${args}

@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 import pandas as pd
-from npx_common import flag_table, log2_values, run, write_tsv
+from npx_common import flag_table, run, write_tsv
 
 CLASSES = ["up to 25%", "25 to 50%", "over 50%", "no LOD"]
 MIN_SAMPLES = 10
@@ -26,13 +26,13 @@ def cv(sd):
 
 def precision(data):
     """CV within a plate (mean over the plates) and over all plates, from the sample controls."""
-    controls = data[(data["sample_type"] == "SAMPLE_CONTROL") & (data["sample_qc"] != "FAIL") & data["log2"].notna()]
-    plates = controls.groupby(["feature_id", "plate_id"])["log2"].agg(["std", "size"])
+    controls = data[(data["sample_type"] == "SAMPLE_CONTROL") & (data["sample_qc"] != "FAIL") & data["value"].notna()]
+    plates = controls.groupby(["feature_id", "plate_id"])["value"].agg(["std", "size"])
     plates = plates[plates["size"] >= 2]
     intra = cv(plates["std"]).groupby("feature_id").mean()
     # Over plates only if at least two plates have a control for the assay
     several = controls.groupby("feature_id")["plate_id"].nunique()
-    total = controls.groupby("feature_id")["log2"].agg(["std", "size"])
+    total = controls.groupby("feature_id")["value"].agg(["std", "size"])
     inter = cv(total["std"]).where((several >= 2) & (total["size"] >= 3))
     return pd.DataFrame({"control_measurements": total["size"], "intra_cv": intra, "inter_cv": inter})
 
@@ -44,7 +44,7 @@ def same_protein(samples):
     for _, group in assays.groupby(assays):
         if len(group) < 2:
             continue
-        wide = samples[samples["feature_id"].isin(group.index)].pivot_table(index="sample_id", columns="feature_id", values="log2")
+        wide = samples[samples["feature_id"].isin(group.index)].pivot_table(index="sample_id", columns="feature_id", values="value")
         # Spearman is Pearson on ranks. Pairs with too few common samples stay empty
         ranks = wide.rank()
         matrix = ranks.corr(min_periods=MIN_SAMPLES)
@@ -84,7 +84,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--npx", required=True, help="values with the columns lod and below_lod")
     parser.add_argument("--detectability", required=True, help="table of npx_lod.py")
-    parser.add_argument("--quant_type", choices=["NPX", "QUANT"], default="NPX")
     parser.add_argument("--max_intra_cv", type=float, help="flag assays with a larger CV within plates")
     parser.add_argument("--max_inter_cv", type=float, help="flag assays with a larger CV over all plates")
     parser.add_argument("--dataset", required=True)
@@ -93,7 +92,6 @@ def main():
 
     data = pd.read_parquet(args.npx)
     data = data[data["assay_type"] == "assay"].copy()
-    data["log2"] = log2_values(data, args.quant_type)
     samples = data[data["sample_type"] == "SAMPLE"]
 
     table = pd.read_csv(args.detectability, sep="\t", dtype={"block": "str", "panel": "str"}).set_index("feature_id", drop=False)

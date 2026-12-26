@@ -25,7 +25,6 @@ process NPX_ASSAYQC {
     npx_assay_qc.py \\
         --npx ${npx} \\
         --detectability ${detectability} \\
-        --quant_type ${meta.quant_type} \\
         --dataset ${meta.id} \\
         --prefix ${prefix} \\
         ${args}

@@ -1,0 +1,39 @@
+nextflow_pipeline {
+
+    name "Test absolute concentrations"
+    script "../main.nf"
+    tag "pipeline"
+    tag "concentrations"
+
+    test("the quality study as concentrations gives the differences on the log2 scale") {
+
+        when {
+            params {
+                input         = "$projectDir/tests/data/cases/samplesheet_concentrations.csv"
+                samples       = "$projectDir/tests/data/cases/quality_samples.csv"
+                models        = "$projectDir/tests/data/cases/models_sex.yml"
+                outdir        = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The planted differences between the sexes, on the log2 scale, are inside the 95% intervals
+            def lines = path("$outputDir/association/quality_sex_all_results.tsv").readLines().collect { line -> line.split('\t', -1).toList() }
+            def interval = { name ->
+                def row = lines.find { line -> line[lines[0].indexOf('assay')] == name }
+                [row[lines[0].indexOf('ci_low')] as Double, row[lines[0].indexOf('ci_high')] as Double]
+            }
+            [KLK3: 4, INSL3: 3, PZP: -3, LEP: -2].each { name, planted ->
+                assert interval(name)[0] < planted && planted < interval(name)[1]
+            }
+            assertAll(
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                    getAllFilesFromDir("$outputDir/harmonised", relative: true, includeDir: true),
+                    lines.size()
+                ).match() }
+            )
+        }
+    }
+}

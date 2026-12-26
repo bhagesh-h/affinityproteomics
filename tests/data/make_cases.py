@@ -134,6 +134,11 @@ def main():
     with open(FOLDER / "quality.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(text(table).encode())
     write("quality_samples.csv", "\n".join(",".join(row) for row in people) + "\n")
+    # The same study as absolute concentrations: 2 to the power of the NPX. Internal controls have no concentration
+    amounts = [row | {"Quantified_value": "NA" if row["NPX"] == "NA" else f"{2 ** float(row['NPX']):.10g}", "Unit": "pg/mL", "LOD": f"{2 ** float(row['LOD']):.10g}"} for row in table if row["AssayType"] == "assay"]
+    with open(FOLDER / "concentrations.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
+        handle.write(text(amounts).encode())
+    write("samplesheet_concentrations.csv", "dataset,npx_file,product,matrix,quant_type\nquality,concentrations.csv.gz,explore384,serum,QUANT\n")
     write("samplesheet_quality.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\n")
     # --- bridging ---
     second, both = second_batch(table, people)

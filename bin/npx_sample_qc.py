@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 import pandas as pd
-from npx_common import flag_table, log2_values, run, write_tsv
+from npx_common import flag_table, run, write_tsv
 
 SAMPLE = ["sample_uid", "sample_id", "plate_id", "panel"]
 MIN_ASSAYS = 3
@@ -51,11 +51,11 @@ def components(values):
 def panel_metrics(data, usable, limit):
     """Spread, median and components of the samples of one panel."""
     good = data[data["sample_qc"] != "FAIL"]
-    quantiles = good.groupby("sample_uid")["log2"].quantile([0.25, 0.5, 0.75]).unstack()
+    quantiles = good.groupby("sample_uid")["value"].quantile([0.25, 0.5, 0.75]).unstack()
     table = pd.DataFrame(index=pd.Index(data["sample_uid"].unique(), name="sample_uid"))
     table["iqr"] = quantiles[0.75] - quantiles[0.25]
     table["median"] = quantiles[0.5]
-    wide = good[good["feature_id"].isin(usable)].pivot_table(index="sample_uid", columns="feature_id", values="log2")
+    wide = good[good["feature_id"].isin(usable)].pivot_table(index="sample_uid", columns="feature_id", values="value")
     scores, assays, explained = components(wide)
     table = table.join(scores)
     table["pca_assays"] = assays
@@ -125,7 +125,6 @@ def main():
 
     data = pd.read_parquet(args.npx)
     samples = data[(data["assay_type"] == "assay") & (data["sample_type"] == "SAMPLE")].copy()
-    samples["log2"] = log2_values(samples, args.quant_type)
     # Assays below the LOD in many samples add noise to the components. Without an LOD all assays are used
     detectability = pd.read_csv(args.detectability, sep="\t").set_index("feature_id")["detectability"]
     usable = detectability.index[detectability.isin(["up to 25%", "no LOD"])]
