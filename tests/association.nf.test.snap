@@ -80,6 +80,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_MEDIATION": {
+                    "R": "4.5.3",
+                    "arrow": "26.0.1"
+                },
                 "NPX_MODULES": {
                     "R": "4.5.3",
                     "WGCNA": 1.74
@@ -217,6 +221,11 @@
                 "bridged_sex_predicted_subgroups.tsv"
             ],
             [
+                "",
+                "bridged_sex_predicted_mediation.json",
+                "bridged_sex_predicted_mediation.tsv"
+            ],
+            [
                 [
                     [
                         "set",
@@ -263,7 +272,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T12:11:58.985610903",
+        "timestamp": "2026-12-26T12:42:05.675622279",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

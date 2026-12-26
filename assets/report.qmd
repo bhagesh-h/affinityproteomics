@@ -243,6 +243,36 @@ for (path in found) {
 }
 ```
 
+## Which proteins could lie in between?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_mediation.json")
+if (!length(found)) say("No model has `mediation`.")
+if (length(found)) say("If an exposure changes a protein and the protein changes the outcome, a part of the effect may run through the protein. The numbers show what would fit to this idea. They cannot prove it.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path)
+    say("### ", one$question, if (length(found) > 1) paste0(" (", one$analysis, ")"))
+    if (one$status != "done") {
+        say("No result: ", one$reason, ".")
+        next
+    }
+    if (one$order != "in_time") say("**Exploratory.** The order in time is not confirmed.")
+    say(one$sentence)
+    table <- read.delim(sub("[.]json$", ".tsv", path), quote = "")
+    table <- head(table[!is.na(table$indirect_effect), ], 20)
+    if (nrow(table)) {
+        table$assay <- reorder(factor(table$assay), table$indirect_effect)
+        print(ggplot(table, aes(indirect_effect, assay)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = indirect_low, xmax = indirect_high), colour = "#0072B2") + labs(x = paste0("Change of ", one$outcome, " through the protein, for ", one$step), y = NULL) + theme_minimal(base_size = 12))
+        cat("\n\n")
+        print(knitr::kable(table[order(table$p), c("assay", "fdr", "indirect_effect", "total_effect", "percent_through_protein", "e_value_of_interval")], digits = 3, row.names = FALSE, col.names = c("Protein", "FDR", "Through the protein", "Whole effect", "Percent through the protein", "E-value")))
+        cat("\n\n")
+    }
+    cat("**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")
+}
+```
+
 ## What is known about these proteins?
 
 ```{r}

@@ -17,7 +17,7 @@
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, tests how well the proteins predict a trait, and explains the results in a report. Genetics, multi-omics and mass spectrometry are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, tests how well the proteins predict a trait, looks for proteins between an exposure and an outcome, and explains the results in a report. Genetics, multi-omics and mass spectrometry are planned.
 
 Each station on the map is a tool or a data resource. Sections 1 to 7 work today. Section 8 is planned and not part of the pipeline yet. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
 
@@ -46,10 +46,11 @@ Each station on the map is a tool or a data resource. Sections 1 to 7 work today
 12. **Explore.** The main directions in which samples differ are compared with the plates, the datasets and your traits. All values are saved as one R object and as plain tables.
 13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
 14. **Prediction.** If you ask for it in a model, the pipeline tests how well the proteins predict the trait, and whether they add something to variables such as age and sex. Everybody is predicted by a model that was made without them.
-15. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
-16. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
-17. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found.
-18. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
+15. **Mediation.** If you ask for it in a model, the pipeline looks for proteins that could lie between an exposure and an outcome, for example between body mass index and diabetes. It says how strong an unknown common cause must be to explain the result.
+16. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
+17. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
+18. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found.
+19. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
 No value is deleted, and by default no value is changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
 

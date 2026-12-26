@@ -181,6 +181,26 @@
                 },
                 "errorMessage": "validate_on must list the datasets that are kept back to test the prediction"
             },
+            "mediation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "outcome": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9._]*$"
+                    },
+                    "outcome_type": {
+                        "type": "string",
+                        "enum": ["binary", "continuous"]
+                    },
+                    "order": {
+                        "type": "string",
+                        "enum": ["in_time", "exploratory"]
+                    }
+                },
+                "required": ["outcome", "outcome_type", "order"],
+                "errorMessage": "mediation needs outcome (a column), outcome_type (binary or continuous) and order: in_time if the exposure came before the protein and the protein before the outcome, otherwise exploratory"
+            },
             "min_n": {
                 "type": "integer",
                 "minimum": 6,

@@ -321,7 +321,7 @@ def validateModels(models, sample_rows) {
     }
     entries.each { model ->
         def fixed = (model.covariates ?: []).findAll { covariate -> !covariate.startsWith('@') }
-        def named = [model.trait, model.time, model.event, model.interaction, model.stratify_by, model.subset?.column] + fixed + (model.random ?: [])
+        def named = [model.trait, model.time, model.event, model.interaction, model.stratify_by, model.subset?.column, model.mediation?.outcome] + fixed + (model.random ?: [])
         def missing = named.findAll { column -> column && !(column in columns) }.unique()
         if (missing) {
             problems << "model '${model.name}' uses columns that are not in the sample table: ${missing.join(', ')}"
@@ -335,6 +335,15 @@ def validateModels(models, sample_rows) {
         }
         if (model.prediction && !(model.trait_type in ['binary', 'continuous', 'survival'])) {
             problems << "model '${model.name}': a prediction needs a binary, continuous or survival trait"
+        }
+        if (model.mediation && !(model.trait_type in ['binary', 'continuous'])) {
+            problems << "model '${model.name}': for a mediation the trait is the exposure, and it must be binary or continuous"
+        }
+        if (model.mediation && model.random) {
+            problems << "model '${model.name}': a mediation needs one sample for each person. Choose one time point with 'subset' and leave out 'random'"
+        }
+        if (model.mediation && model.mediation.outcome in [model.trait] + fixed) {
+            problems << "model '${model.name}': the outcome of the mediation is also the trait or a covariate"
         }
         if (model.prediction && model.random) {
             problems << "model '${model.name}': a prediction needs one sample for each person. Choose one time point with 'subset' and leave out 'random'"

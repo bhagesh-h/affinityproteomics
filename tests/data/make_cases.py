@@ -211,6 +211,11 @@ def main():
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")
+    # Mediation: higher age raises protein 30, and protein 30 raises the outcome. Age itself does nothing to the outcome
+    later = random.Random(83)
+    protein = data[data["assay"] == "GENE30"].set_index("sample_id")["value"]
+    pressure = [round(120 + 8 * (protein[sample] - protein.mean()) + later.gauss(0, 3), 1) for sample in people["sample_id"]]
+    people.assign(pressure=pressure, high=[int(value > 120) for value in pressure]).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)

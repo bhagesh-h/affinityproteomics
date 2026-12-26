@@ -587,6 +587,29 @@ Three predictions are compared: the clinical variables alone, the proteins alone
 
 The interval describes the people who were drawn, not the choice of the study. A prediction is usually worse in another hospital or population.
 
+## Mediation
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `mediation/`, only for models with `mediation`
+  - `<analysis>_<model>_mediation.tsv`: one row for each protein
+  - `<analysis>_<model>_mediation.json`: the result in words, with its limits
+
+</details>
+
+| Column                                      | Meaning                                                                                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exposure_to_protein`, `protein_to_outcome` | Both steps, for one standard deviation of the protein                                                                                                                                           |
+| `p`, `fdr`                                  | The larger P value of both steps. Both must be there                                                                                                                                            |
+| `on_the_way`                                | `possible` or `not shown`                                                                                                                                                                       |
+| `indirect_effect`                           | Change of the outcome through the protein. For a binary outcome, the change of the probability                                                                                                  |
+| `direct_effect`, `total_effect`             | Change that does not run through the protein, and the whole change                                                                                                                              |
+| `percent_through_protein`                   | Never more than 100. Empty if the whole effect is not clear                                                                                                                                     |
+| `e_value`, `e_value_of_interval`            | How strong an unknown common cause of protein and outcome must be to explain the [result](https://doi.org/10.7326/M16-2607), and the end of its interval. Close to 1 means a weak one is enough |
+
+The effects are for one standard deviation of a continuous exposure, or for the group instead of the reference. The model allows that the protein acts differently at different levels of the exposure. The size is calculated for up to 50 proteins.
+
 ## Protein groups
 
 <details markdown="1">

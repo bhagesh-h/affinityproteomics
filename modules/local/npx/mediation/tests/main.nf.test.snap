@@ -1,0 +1,124 @@
+{
+    "study - outcome as a number": {
+        "content": [
+            "done",
+            "1 of 260 proteins could lie on the way from age to pressure.",
+            90,
+            [
+                "Each protein was tested alone. Proteins that rise and fall together share the same effect, so the percentages must not be added",
+                "Common causes that were not measured can explain the result. The E-value says how strong they must be: close to 1 means that a weak one is enough"
+            ],
+            [
+                "analysis",
+                "model",
+                "feature_id",
+                "uniprot",
+                "assay",
+                "people",
+                "exposure_to_protein",
+                "exposure_to_protein_p",
+                "protein_to_outcome",
+                "protein_to_outcome_p",
+                "p",
+                "fdr",
+                "on_the_way",
+                "indirect_effect",
+                "indirect_low",
+                "indirect_high",
+                "direct_effect",
+                "total_effect",
+                "total_low",
+                "total_high",
+                "percent_through_protein",
+                "e_value",
+                "e_value_of_interval"
+            ],
+            [
+                "versions.yml:md5,844a5a4c56f218ad39349b687a53294d"
+            ]
+        ],
+        "timestamp": "2026-12-26T12:40:42.023772456",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "json": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "covariates": [
+                                "reported_sex"
+                            ],
+                            "mediation": {
+                                "order": "in_time",
+                                "outcome": "pressure",
+                                "outcome_type": "continuous"
+                            },
+                            "name": "age_pressure",
+                            "question": "Which proteins lie between age and blood pressure?",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "age",
+                            "trait_type": "continuous"
+                        },
+                        "study_age_pressure_mediation.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "mediation": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "covariates": [
+                                "reported_sex"
+                            ],
+                            "mediation": {
+                                "order": "in_time",
+                                "outcome": "pressure",
+                                "outcome_type": "continuous"
+                            },
+                            "name": "age_pressure",
+                            "question": "Which proteins lie between age and blood pressure?",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "age",
+                            "trait_type": "continuous"
+                        },
+                        "study_age_pressure_mediation.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,92c205772fd2b0c1aed34006c4d406a8"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T12:40:51.224917036",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - outcome yes or no, order not confirmed": {
+        "content": [
+            "done",
+            90,
+            1
+        ],
+        "timestamp": "2026-12-26T12:40:47.482709569",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

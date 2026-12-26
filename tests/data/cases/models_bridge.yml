@@ -29,6 +29,10 @@
     up: higher in men
     down: lower in men
   prediction: true
+  mediation:
+    outcome: group
+    outcome_type: binary
+    order: exploratory
   subset:
     column: timepoint
     equals: V1

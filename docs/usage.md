@@ -137,6 +137,7 @@ The run stops when a model uses a column that does not exist, when a level is mi
 | `random`                     | `[subject_id]` if people have several samples                                                    |
 | `stratify_by`, `interaction` | Column with subgroups. Gives the effect in each subgroup and the difference between them         |
 | `prediction`, `validate_on`  | See [prediction](#prediction)                                                                    |
+| `mediation`                  | See [mediation](#mediation)                                                                      |
 | `strategy`                   | `meta` fits every dataset alone and joins the results. For datasets without shared samples       |
 | `min_effect`                 | Smallest difference in NPX that matters. The test then asks whether the difference is larger     |
 | `subset`                     | Use only some samples, for example `{column: timepoint, equals: V1}`                             |
@@ -327,6 +328,28 @@ group,P02741,1.10,0.30
 | `contrast` | Name of the comparison, as in the result table, for example `case-control`. Needed if the model has several comparisons       |
 
 The people of the other study must not be part of your study.
+
+### Mediation
+
+An exposure can change a protein, and the protein can change an outcome. `mediation` in a model asks how much of the effect could run through each protein. The trait of the model is the exposure.
+
+```yaml title="models.yml"
+- name: bmi_diabetes
+  question: Which proteins could lie between body mass index and diabetes?
+  trait: bmi
+  trait_type: continuous
+  effect_label: { up: rises with body mass index, down: falls with body mass index }
+  covariates: [age, sex, smoking]
+  mediation:
+    outcome: diabetes
+    outcome_type: binary
+    order: in_time
+```
+
+- `outcome` is a column of the sample table, `outcome_type` is `binary` (0 or 1) or `continuous`.
+- `order: in_time` confirms that the exposure came before the protein, and the protein before the outcome. If everything was measured on the same day, use `exploratory`. The data cannot show the order, and the result is marked.
+- The covariates must contain every known common cause of the exposure, the protein and the outcome.
+- Each person counts once, and at least 50 people are needed.
 
 ## Information about the proteins
 
