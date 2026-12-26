@@ -4,15 +4,20 @@
 %%metro file: models_in | YAML
 %%metro file: check_out | TSV
 %%metro file: norm_out | RDS
+%%metro file: genotypes_in | GWAS
+%%metro file: omics_in | TSV
 %%metro file: stats_out | TSV
 %%metro file: report_out | HTML
-%%metro off_track: samples_in, models_in, check_out, norm_out, stats_out
-%%metro line: single | One dataset | #0072B2
-%%metro line: batches | Several batches, one product | #E69F00
-%%metro line: products | Several products | #009E73
+%%metro file: multiqc_out | HTML
+%%metro file: context_in | TSV
+%%metro off_track: samples_in, models_in, check_out, norm_out, stats_out, report_out, multiqc_out, context_in, genotypes_in, omics_in
+%%metro line: olink | Olink, one dataset | #0072B2
+%%metro line: separate | Olink, datasets without shared samples | #009E73
+%%metro line: bridged | Olink, datasets joined by shared samples | #E69F00
+%%metro line: other | SomaScan or NULISA, one dataset | #CC79A7
 %%metro legend: bl
 %%metro font_scale: 1.6
-%%metro stroke_scale: 1.8
+%%metro stroke_scale: 1.3
 %%metro section_x_gap: 24
 %%metro section_y_gap: 24
 %%metro center_ports: true
@@ -21,22 +26,29 @@
 %%metro grid: normalise | 2,0
 %%metro grid: association | 2,1
 %%metro grid: enrichment | 1,1
-%%metro grid: report | 0,1
+%%metro grid: groups | 0,1
+%%metro grid: integrate | 1,2
+%%metro grid: report | 0,2
 
 graph LR
     subgraph read [Read and check]
         npx_in[ ]
-        samples_in[ ]
+        schema[nf-schema]
+        openpyxl[openpyxl]
         arrow[PyArrow]
-        pandas[pandas]
         checknpx[OlinkAnalyze]
+        pandas[pandas]
         check_out[ ]
+        samples_in[ ]
 
-        npx_in -->|single,batches,products| arrow
-        arrow -->|single,batches,products| pandas
-        pandas -->|single,batches,products| checknpx
-        samples_in -->|single,batches,products| checknpx
-        checknpx -->|single,batches,products| check_out
+        npx_in -->|olink,separate,bridged,other| schema
+        schema -->|olink,separate,bridged,other| openpyxl
+        openpyxl -->|olink,separate,bridged,other| arrow
+        arrow -->|olink,separate,bridged| checknpx
+        checknpx -->|olink,separate,bridged| pandas
+        pandas -->|olink,separate,bridged,other| check_out
+        arrow -->|other| pandas
+        samples_in -->|olink,separate,bridged,other| schema
     end
 
     subgraph quality [Quality control]
@@ -44,8 +56,8 @@ graph LR
         assayqc[pandas]
         sampleqc[NumPy]
 
-        lod -->|single,batches,products| assayqc
-        assayqc -->|single,batches,products| sampleqc
+        lod -->|olink,separate,bridged| assayqc
+        assayqc -->|olink,separate,bridged,other| sampleqc
     end
 
     subgraph normalise [Normalise and explore]
@@ -55,11 +67,11 @@ graph LR
         varpart[variancePartition]
         norm_out[ ]
 
-        within -->|batches,products| bridge
-        within -->|single| se
-        bridge -->|batches,products| se
-        se -->|single,batches,products| varpart
-        varpart -->|single,batches,products| norm_out
+        within -->|olink,separate| se
+        se -->|olink,separate,bridged,other| varpart
+        varpart -->|olink,separate,bridged,other| norm_out
+        within -->|bridged| bridge
+        bridge -->|bridged| se
     end
 
     subgraph association [Association]
@@ -67,51 +79,104 @@ graph LR
         models_in[ ]
         limma[limma]
         dream[dream]
+        lmertest[lmerTest]
+        ashr[ashr]
         survival[survival]
         metafor[metafor]
         stats_out[ ]
 
-        models_in -->|single,batches,products| limma
-        limma -->|single,batches,products| dream
-        dream -->|single,batches,products| survival
-        survival -->|batches,products| metafor
-        survival -->|single| stats_out
-        metafor -->|batches,products| stats_out
+        models_in -->|olink,separate,bridged,other| limma
+        limma -->|olink,separate,bridged,other| dream
+        dream -->|olink,separate,bridged,other| lmertest
+        lmertest -->|olink,separate,bridged,other| ashr
+        ashr -->|olink,separate,bridged,other| survival
+        survival -->|olink,bridged,other| stats_out
+        survival -->|separate| metafor
+        metafor -->|separate| stats_out
     end
 
-    subgraph enrichment [Enrichment and networks]
+    subgraph enrichment [Enrichment]
         %%metro direction: RL
         msigdb[MSigDB]
         reactome[Reactome]
+        wikipathways[WikiPathways]
+        kegg[KEGG]
+        go[Gene Ontology]
+        hpa[Human Protein Atlas]
         camera[cameraPR]
+
+        msigdb -->|olink,separate,bridged,other| reactome
+        reactome -->|olink,separate,bridged,other| wikipathways
+        wikipathways -->|olink,separate,bridged,other| kegg
+        kegg -->|olink,separate,bridged,other| go
+        go -->|olink,separate,bridged,other| hpa
+        hpa -->|olink,separate,bridged,other| camera
+    end
+
+    subgraph groups [Networks and scores]
+        %%metro direction: RL
         wgcna[WGCNA]
+        organage[OrganAge]
+        pac[PAC]
         string[STRING]
 
-        msigdb -->|single,batches,products| reactome
-        reactome -->|single,batches,products| camera
-        camera -->|single,batches,products| wgcna
-        wgcna -->|single,batches,products| string
+        wgcna -->|olink,separate,bridged,other| organage
+        organage -->|olink,separate,bridged| pac
+        pac -->|olink,separate,bridged| string
+        organage -->|other| string
     end
 
-    subgraph report [Context and report]
-        %%metro direction: RL
-        uniprot[UniProt]
-        hpa[Human Protein Atlas]
-        opentargets[Open Targets]
-        multiqc[MultiQC]
+    subgraph report [Report]
+        context_in[ ]
+        ggplot[ggplot2]
         quarto[Quarto]
         report_out[ ]
+        multiqc[MultiQC]
+        multiqc_out[ ]
 
-        uniprot -->|single,batches,products| hpa
-        hpa -->|single,batches,products| opentargets
-        opentargets -->|single,batches,products| multiqc
-        multiqc -->|single,batches,products| quarto
-        quarto -->|single,batches,products| report_out
+        context_in -->|olink,separate,bridged,other| ggplot
+        ggplot -->|olink,separate,bridged,other| quarto
+        quarto -->|olink,separate,bridged,other| report_out
+        quarto -->|olink,separate,bridged,other| multiqc
+        multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    checknpx -->|single,batches,products| lod
-    sampleqc -->|single,batches,products| within
-    varpart -->|single,batches,products| limma
-    survival -->|single| msigdb
-    metafor -->|batches,products| msigdb
-    string -->|single,batches,products| uniprot
+    subgraph integrate [Planned: mass spectrometry, prediction, genetics, multi-omics]
+        limpa[limpa]
+        glmnet[glmnet]
+        plink[PLINK 2]
+        regenie[regenie]
+        susie[susieR]
+        coloc[coloc]
+        mofa[MOFA2]
+        mixomics[mixOmics]
+        decoupler[decoupleR]
+        complexportal[Complex Portal]
+        opentargets[Open Targets]
+        genotypes_in[ ]
+        omics_in[ ]
+
+        limpa -->|olink,separate,bridged,other| glmnet
+        glmnet -->|olink,separate,bridged,other| plink
+        plink -->|olink,separate,bridged,other| regenie
+        regenie -->|olink,separate,bridged,other| susie
+        susie -->|olink,separate,bridged,other| coloc
+        coloc -->|olink,separate,bridged,other| mofa
+        mofa -->|olink,separate,bridged,other| mixomics
+        mixomics -->|olink,separate,bridged,other| decoupler
+        decoupler -->|olink,separate,bridged,other| complexportal
+        complexportal -->|olink,separate,bridged,other| opentargets
+        genotypes_in -->|olink,separate,bridged,other| plink
+        omics_in -->|olink,separate,bridged,other| mofa
+    end
+
+    pandas -->|olink,separate,bridged| lod
+    pandas -->|other| assayqc
+    sampleqc -->|olink,separate,bridged| within
+    sampleqc -->|other| se
+    varpart -->|olink,separate,bridged,other| limma
+    survival -->|olink,bridged,other| msigdb
+    metafor -->|separate| msigdb
+    camera -->|olink,separate,bridged,other| wgcna
+    string -->|olink,separate,bridged,other| ggplot
+    multiqc -->|olink,separate,bridged,other| limpa

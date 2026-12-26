@@ -17,9 +17,16 @@
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, and explains the results in a report. Networks, protein context and multi-omics are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, and explains the results in a report. Prediction, genetics, multi-omics and mass spectrometry are planned.
 
-The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and "Association" work today. So do OlinkAnalyze, SummarizedExperiment and variancePartition in "Normalise and explore", WGCNA, STRING, MSigDB, Reactome and cameraPR in "Enrichment and networks", and the Human Protein Atlas, MultiQC and Quarto in "Context and report".
+Each station on the map is a tool or a data resource. Sections 1 to 7 work today. Section 8 is planned and not part of the pipeline yet. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
+
+| Line                                     | What it means                                                                                                                                                                                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Olink, one dataset                       | One or more export files of one product and one sample material                                                                                                                                                                               |
+| Olink, datasets without shared samples   | Each dataset is analysed on its own. With `strategy: meta` in a model, metafor combines the results                                                                                                                                           |
+| Olink, datasets joined by shared samples | The same people were measured at the same time point in both datasets. OlinkAnalyze uses these bridge samples to put the values on one scale, and the datasets are analysed as one. Also possible between Explore 3072, Explore HT and Reveal |
+| SomaScan or NULISA, one dataset          | OlinkAnalyze only knows Olink data, so its steps are left out. OrganAge is for SomaScan, not for NULISA                                                                                                                                       |
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -39,7 +46,7 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 12. **Explore.** The main directions in which samples differ are compared with the plates, the datasets and your traits. All values are saved as one R object and as plain tables.
 13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
 14. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
-15. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set.
+15. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
 16. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found.
 17. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
