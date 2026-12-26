@@ -43,6 +43,9 @@ nextflow_pipeline {
             // The genetic studies are made up, so none of their proteins was measured here
             assert path("$outputDir/report/study_report.html").text.contains("supported: 2, weak: 3, no effect found: 1, not tested: 1")
             assert path("$outputDir/genetics/plasma_disease_genetics.tsv").readLines()[0].split("\t").contains("same_direction_as_observed")
+            // Without a measured protein, the genetics stand alone
+            assert path("$outputDir/interpretation/causal_evidence.tsv").readLines().drop(1).collect { line -> line.split("\t", -1)[4] }.countBy { name -> name } == ["genetics only": 2, "weak genetics": 3]
+            assert path("$outputDir/report/study_report.html").text.contains("What do all results say together about a cause?")
             // The other data belong to other people, and the report says so
             assert path("$outputDir/report/study_report.html").text.contains("Not connected: no column of the data")
             assert snapshot(

@@ -204,7 +204,10 @@ workflow AFFINITYPROTEOMICS {
                     EXPLORE.out.features,
                     skip_context,
                     context_annotation,
-                    disease_profiles
+                    disease_profiles,
+                    NPX_GENETICS.out.genetics,
+                    NPX_MEDIATION.out.mediation.map { meta, _model, table -> [meta, table] },
+                    GENOTYPES.out.regions
                 )
             }
         }

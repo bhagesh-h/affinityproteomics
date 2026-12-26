@@ -404,6 +404,41 @@ for (path in found) {
 }
 ```
 
+## What do all results say together about a cause?
+
+```{r}
+#| results: asis
+found <- files("causal_evidence.tsv")
+if (!length(found)) say("This needs genetic studies (`--genetic_studies`).")
+if (length(found)) {
+    table <- read.delim(found, quote = "", colClasses = c(uniprot = "character"))
+    say("For each outcome of the genetic studies, the difference between the people of this study is shown next to the genetics and the mediation. Results that disagree come first. No line of evidence proves a cause.")
+    if (!nrow(table)) say("No protein has evidence for one of the outcomes.")
+    for (outcome in unique(table$outcome)) for (study in unique(table$protein_study[table$outcome == outcome])) {
+        part <- table[table$outcome == outcome & table$protein_study == study, ]
+        say("### ", outcome, ", proteins of ", study)
+        for (name in unique(part$conclusion)) {
+            these <- part$assay[part$conclusion == name]
+            cat("- **", toupper(substr(name, 1, 1)), substring(name, 2), " (", length(these), "):** ", paste(head(these, 15), collapse = ", "), if (length(these) > 15) " and others", ". ", part$sentence[part$conclusion == name][1], "\n", sep = "")
+        }
+        cat("\n")
+        shown <- part[part$genetic_support %in% c("supported", "weak"), ]
+        if (!nrow(shown)) next
+        shown <- head(shown, 25)
+        drug <- c(yes = "yes", no = "no")[shown$drug_target]
+        print(knitr::kable(data.frame(Protein = shown$assay, Conclusion = shown$conclusion, `This study` = ifelse(shown$observed_grade %in% c(NA, ""), "not found", paste0(shown$observed_direction, " (", shown$observed_grade, ")")), Genetics = shown$genetic_support, `Same direction` = shown$same_direction, `Drug target` = ifelse(is.na(drug), "not known", drug), Passed = shown$passed, Failed = shown$failed, `Cannot be tested` = shown$cannot_be_tested, check.names = FALSE), format = "pipe", row.names = FALSE))
+        cat("\n\n")
+    }
+    assumed <- read.delim(files("causal_assumptions.tsv"), quote = "", colClasses = "character")
+    if (nrow(assumed)) {
+        say("**What has to be true.** The last three columns count these assumptions. The table shows for how many proteins each one was tested. Every assumption of each protein is in `causal_assumptions.tsv`.")
+        count <- table(factor(assumed$assumption, unique(assumed$assumption)), factor(assumed$state, c("passed", "failed", "cannot be tested")))
+        print(knitr::kable(data.frame(Assumption = rownames(count), Passed = count[, 1], Failed = count[, 2], `Cannot be tested` = count[, 3], check.names = FALSE), format = "pipe", row.names = FALSE))
+        cat("\n\n")
+    }
+}
+```
+
 ## What is known about these proteins?
 
 ```{r}

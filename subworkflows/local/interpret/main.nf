@@ -4,6 +4,7 @@
 
 include { NPX_COMPARE   } from '../../../modules/local/npx/compare'
 include { NPX_CONTEXT   } from '../../../modules/local/npx/context'
+include { NPX_EVIDENCE  } from '../../../modules/local/npx/evidence'
 include { NPX_INTERPRET } from '../../../modules/local/npx/interpret'
 include { QUARTO_REPORT } from '../../../modules/local/quarto/report'
 
@@ -26,6 +27,9 @@ workflow INTERPRET {
     skip_context      // boolean: no information about the proteins
     annotation        //    path: information about the proteins, or [] to download it
     disease_profiles  //    path: published effects of diseases, or []
+    ch_genetics       // channel: [ val(meta), path(tsv) ], results of the genetic studies
+    ch_mediation      // channel: [ val(meta), path(tsv) ], results of the mediation
+    ch_regions        // channel: [ val(meta), path(tsv) ], places in the genome that change the proteins of this study
 
     main:
     def ch_tables = [ch_assay_qc, ch_bridge_quality, ch_samples].collect { tables ->
@@ -39,6 +43,7 @@ workflow INTERPRET {
     // What is known about the measured proteins. Nothing is downloaded if there is no result to explain
     def ch_known = channel.empty()
     def ch_links = channel.value([])
+    def ch_protein = channel.value([])
     if (!skip_context) {
         def ch_measured = ch_features
             .map { _meta, table -> table }
@@ -48,6 +53,7 @@ workflow INTERPRET {
             .map { tables, _ready -> tables }
         NPX_CONTEXT(ch_measured, file("${projectDir}/assets/context_sources.yml", checkIfExists: true), annotation)
         ch_links = NPX_CONTEXT.out.links
+        ch_protein = NPX_CONTEXT.out.context
         ch_known = NPX_CONTEXT.out.context.mix(NPX_CONTEXT.out.links, NPX_CONTEXT.out.sources)
     }
 
@@ -65,8 +71,21 @@ workflow INTERPRET {
         disease_profiles
     )
 
+    // All lines of evidence for each outcome of the genetic studies, side by side
+    def ch_sorted = [ch_genetics, ch_mediation, ch_regions].collect { tables ->
+        tables.toSortedList { a, b -> a[1].name <=> b[1].name }
+    }
+    NPX_EVIDENCE(
+        ch_sorted[0].filter { entries -> entries }.map { entries -> [entries.collect { meta, _table -> meta }] }.combine(models.map { entries -> [entries] }),
+        ch_sorted[0].map { entries -> entries.collect { _meta, table -> table } },
+        NPX_INTERPRET.out.graded.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name },
+        ch_sorted[1].map { entries -> entries.collect { _meta, table -> table } },
+        ch_sorted[2].map { entries -> entries.collect { _meta, table -> table } },
+        ch_protein
+    )
+
     // One report for all models, with the tables in a fixed order. Without a model there is no question to answer, and no report
-    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits, NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), ch_known).toSortedList { a, b -> a.name <=> b.name }
+    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits, NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, ch_known).toSortedList { a, b -> a.name <=> b.name }
     def ch_report = NPX_INTERPRET.out.graded
         .mix(NPX_INTERPRET.out.json, ch_design)
         .map { _meta, _model, table -> table }
@@ -85,6 +104,7 @@ workflow INTERPRET {
     traits   = NPX_COMPARE.out.traits     // channel: path(tsv)
     pairs    = NPX_COMPARE.out.pairs      // channel: path(tsv), measured proteins that bind each other
     profiles = NPX_COMPARE.out.profiles   // channel: path(tsv), comparison with published diseases
+    evidence = NPX_EVIDENCE.out.evidence  // channel: path(tsv), all lines of evidence for a cause
     known    = ch_known                   // channel: path(tsv)
     report   = QUARTO_REPORT.out.html     // channel: path(html)
 }

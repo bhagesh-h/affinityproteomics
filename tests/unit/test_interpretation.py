@@ -444,6 +444,63 @@ class GenePositions(unittest.TestCase):
         self.assertRegex(self.positions("uniprot,start,end\nP1,1,2\n").stderr, "ERROR: The table own.csv has no column chromosome")
 
 
+class Evidence(unittest.TestCase):
+    """Observed, genetic and mediation results of the same outcome, side by side."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        questions = {
+            "genetics": [{"proteins": "plasma", "protein_n": "1000", "outcome": "disease", "outcome_n": "5000", "outcome_type": "binary", "case_fraction": "0.1", "people": "separate", "model": "cases"}],
+            "models": [{"name": "cases", "trait": "disease_group"}, {"name": "weight", "trait": "bmi", "mediation": {"outcome": "disease_group"}}, {"name": "other", "trait": "bmi", "mediation": {"outcome": "pressure"}}],
+        }
+        (self.work / "questions.json").write_text(json.dumps(questions))
+        genes = [
+            # uniprot, support, effect, F, share a variant, epitope
+            ["AGREE", "supported", 0.3, 50, 0.95, "no"], ["DIFFER", "supported", -0.3, 50, 0.95, ""], ["ONLY", "supported", 0.3, 50, 0.95, ""], ["WEAK", "weak", 0.3, 5, 0.2, "yes"], ["NOTHING", "no effect found", 0.01, 50, "", ""], ["SILENT", "no effect found", 0.01, 50, "", ""],
+        ]  # fmt: skip
+        self.table("genetics.tsv", pd.DataFrame([["plasma", "disease", name, name.title(), support, effect, 0, 1, 0.01, 1, f, "yes", same, epitope, "", ""] for name, support, effect, f, same, epitope in genes], columns=["protein_study", "outcome", "uniprot", "protein", "support", "effect", "ci_low", "ci_high", "fdr", "variants", "smallest_f", "right_direction", "same_variant", "epitope", "variants_disagree_p", "egger_intercept_p"]))
+        seen = [["AGREE", 1, "yes"], ["DIFFER", 1, "yes"], ["ONLY", -1, "no"], ["NOTHING", 1, "yes"], ["SILENT", 1, "no"], ["MISSING", 1, "yes"], ["BETWEEN", 1, "no"]]
+        self.table("graded.tsv", pd.DataFrame([["cases", "main", f"F{name}", name, name.title(), "higher in cases", effect, 0.01 if hit == "yes" else 0.5, hit, "B" if hit == "yes" else ""] for name, effect, hit in seen], columns=["model", "kind", "feature_id", "uniprot", "assay", "direction", "effect", "fdr", "significant", "evidence"]))
+        self.table("mediation.tsv", pd.DataFrame([["weight", "BETWEEN", "possible"], ["weight", "AGREE", "possible"], ["weight", "SILENT", "not shown"], ["other", "SILENT", "possible"]], columns=["model", "uniprot", "on_the_way"]))
+        self.table("regions.tsv", pd.DataFrame([["AGREE", "cis", "no"], ["ONLY", "trans", "yes"]], columns=["uniprot", "type", "protein_changed"]))
+        self.table("context.tsv", pd.DataFrame([["AGREE", "yes"], ["ONLY", "no"]], columns=["uniprot", "drug_target"]))
+
+    def table(self, name, frame):
+        frame.to_csv(self.work / name, sep="\t", index=False)
+
+    def evidence(self, *more):
+        result = script("npx_evidence.py", "--questions", "questions.json", "--genetics", "genetics.tsv", *more, cwd=self.work)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        read = [pd.read_csv(self.work / name, sep="\t", keep_default_na=False, dtype=str).set_index("uniprot") for name in ("causal_evidence.tsv", "causal_assumptions.tsv")]
+        return *read, (self.work / "strobe_mr.md").read_text()
+
+    def test_all_lines_of_evidence(self):
+        table, assumed, strobe = self.evidence("--graded", "graded.tsv", "--mediation", "mediation.tsv", "--regions", "regions.tsv", "--context", "context.tsv")
+        # Results that disagree come first. SILENT has no evidence, and its mediation belongs to another outcome
+        expected = {"DIFFER": "results disagree", "AGREE": "results agree", "ONLY": "genetics only", "WEAK": "weak genetics", "NOTHING": "not supported by genetics", "MISSING": "genetics not available", "BETWEEN": "mediation only"}
+        self.assertEqual(table["conclusion"].to_dict(), expected)
+        self.assertEqual(list(table.index), list(expected))
+        self.assertEqual(table.loc["AGREE", ["same_direction", "on_the_way_from", "own_variants", "drug_target", "passed", "failed", "cannot_be_tested"]].tolist(), ["yes", "bmi", "cis", "yes", "4", "0", "3"])
+        self.assertEqual(table.loc["DIFFER", ["same_direction", "own_variants", "drug_target"]].tolist(), ["no", "none found", "not known"])
+        states = assumed.groupby("uniprot")["state"].agg(list).to_dict()
+        self.assertEqual(sorted(states), ["AGREE", "DIFFER", "ONLY", "WEAK"])
+        unknown = "cannot be tested"
+        self.assertEqual(states["WEAK"], ["failed", "passed", "failed", "failed", unknown, unknown, unknown])
+        self.assertEqual(states["ONLY"], ["passed", "passed", "passed", "failed", unknown, unknown, unknown])
+        self.assertIn("plasma (1000 people) and disease (5000 people, part with the disease: 0.1). People in both studies: separate", strobe)
+
+    def test_without_the_other_results(self):
+        table, _, _ = self.evidence()
+        self.assertEqual(table["conclusion"].to_dict(), {"AGREE": "genetics only", "DIFFER": "genetics only", "ONLY": "genetics only", "WEAK": "weak genetics"})
+        self.assertEqual(set(table["own_variants"]), {"not tested"})
+
+    def test_words_do_not_claim_a_cause(self):
+        for text in [*pd.read_csv(io.StringIO((self.evidence("--graded", "graded.tsv")[0]).to_csv()))["sentence"]]:
+            self.assertNotRegex(text, "causes|drives|activates|proves")
+
+
 class Containers(unittest.TestCase):
     def test_every_module_has_complete_addresses(self):
         """A wrong address for Singularity is not noticed by the tests, because they run with Docker."""

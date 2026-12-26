@@ -702,6 +702,26 @@ In the table of the swaps, `probably swapped` means that two people fit to the g
 
 Only the best variant of each region is used (1 million base pairs), because the relation between neighbouring variants is not in summary statistics. Regions with several independent variants are therefore simplified. A supported result makes a cause more likely and does not prove it.
 
+### All evidence together
+
+With `--genetic_studies`, the folder `interpretation/` also has:
+
+- `causal_evidence.tsv`: one row for each protein and outcome, with the result of your model, the genetics, the mediation and your own genotypes next to each other
+- `causal_assumptions.tsv`: what has to be true for each genetic result
+- `strobe_mr.md`: a draft for the [STROBE-MR checklist](https://doi.org/10.1136/bmj.n2233), with what the pipeline knows and a list of what you have to write
+
+| `conclusion`                | Meaning                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `results disagree`          | The people of your study and the genetics show opposite directions. The outcome or its treatment may have changed the protein |
+| `results agree`             | Your model and the genetics show the same direction, and the genetics are supported                                           |
+| `genetics only`             | The genetics are supported. Your study found no clear difference, or did not test it                                          |
+| `weak genetics`             | The genetic result has a weakness, for example no shared variant                                                              |
+| `not supported by genetics` | Your model found a difference, and the genetics did not                                                                       |
+| `genetics not available`    | Your model found a difference, and the genetic study has no usable variant for this protein                                   |
+| `mediation only`            | Only the mediation names the protein, for an exposure (`on_the_way_from`) and an outcome that is the trait of the model       |
+
+An assumption is `passed`, `failed` or `cannot be tested`. A passed test only means that no problem was found. Whether ancestry or the choice of the people play a role can never be tested with summary statistics, so no result has only passed assumptions. The column `own_variants` says if your own genotypes have a variant near the gene (`cis`) or far away (`trans`) that changes the protein.
+
 ## Protein groups
 
 <details markdown="1">

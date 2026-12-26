@@ -13,6 +13,7 @@ nextflow_process {
     tag "npx/interpret"
     tag "npx/classify"
     tag "npx/compare"
+    tag "npx/evidence"
     tag "npx/explore"
     tag "npx/factors"
     tag "npx/mediation"
@@ -146,6 +147,29 @@ nextflow_process {
                 """
             }
         }
+        run("NPX_EVIDENCE") {
+            script "../../../npx/evidence/main.nf"
+            process {
+                """
+                // Made-up genetic results of two proteins that are higher in the cases
+                def made_up = file("${launchDir}/plasma_disease_genetics.tsv")
+                made_up.text = [
+                    'protein_study\\toutcome\\tuniprot\\tprotein\\tsupport\\teffect\\tfdr\\tvariants\\tsmallest_f\\tright_direction\\tsame_variant',
+                    'plasma\\tdisease\\tQ40000\\tGENE0\\tsupported\\t0.2\\t0.001\\t1\\t60\\tyes\\t0.97',
+                    'plasma\\tdisease\\tQ40001\\tGENE1\\tsupported\\t-0.2\\t0.001\\t1\\t60\\tyes\\t0.97'
+                ].join('\\n') + '\\n'
+                input[0] = [
+                    [[proteins: 'plasma', protein_n: 1000, outcome: 'disease', outcome_n: 5000, outcome_type: 'binary', case_fraction: 0.1, people: 'separate', model: 'group_v1']],
+                    [[name: 'group_v1', trait: 'group'], [name: 'age_pressure', trait: 'age', mediation: [outcome: 'pressure']]]
+                ]
+                input[1] = made_up
+                input[2] = NPX_INTERPRET.out.graded.map { _meta, _model, graded -> graded }
+                input[3] = NPX_MEDIATION.out.mediation.map { _meta, _model, mediation -> mediation }
+                input[4] = GENOTYPES.out.regions.map { _meta, regions -> regions }
+                input[5] = []
+                """
+            }
+        }
     }
 
     test("study - report") {
@@ -153,7 +177,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), GENOTYPES.out.tables.map { _meta, table -> table }).toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, GENOTYPES.out.tables.map { _meta, table -> table }).toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -178,6 +202,9 @@ nextflow_process {
             assert html.contains("their level: 25 of 260.")
             assert html =~ /Be careful with GENE100\./
             assert html.contains("These samples fit the genotypes of somebody else better")
+            // One protein with the same direction in the genetics, one with the opposite direction
+            assert html =~ /Results disagree \(1\):<\/strong> GENE1\./
+            assert html =~ /Results agree \(1\):<\/strong> GENE0\./
             // Proteins that bind each other, and published diseases. GENE0 changes in all of them, GENE1 only in one
             assert html.contains("Do proteins that bind each other change together?")
             assert html.contains("opposite direction") && !html.contains("only one is significant")

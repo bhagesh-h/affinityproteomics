@@ -47,6 +47,10 @@
                     "R": "4.5.3",
                     "limma": "3.66.0"
                 },
+                "NPX_EVIDENCE": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
                     "SummarizedExperiment": "1.40.0",
@@ -208,6 +212,8 @@
                 "bridged_sex_predicted_graded.tsv",
                 "bridged_sex_predicted_summary.json",
                 "bridged_sex_predicted_summary.md",
+                "causal_assumptions.tsv",
+                "causal_evidence.tsv",
                 "disease_profiles.tsv",
                 "disease_specificity.tsv",
                 "meta_sex_each_dataset_graded.tsv",
@@ -217,6 +223,7 @@
                 "protein_context.tsv",
                 "protein_context_sources.tsv",
                 "protein_links.tsv",
+                "strobe_mr.md",
                 "trait_links.tsv"
             ],
             [
@@ -303,7 +310,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T15:54:56.136701944",
+        "timestamp": "2026-12-26T16:22:20.498314523",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

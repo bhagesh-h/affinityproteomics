@@ -16,6 +16,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
 - Genetic variants that change the level of a protein (`--genotypes`), with PLINK 2, regenie and susieR: near the gene and far away, the variants that could be the reason, variants that change the protein itself, and swapped samples
 - Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`)
+- All evidence for a cause side by side: your model, genetics, mediation and own genotypes, with the assumptions that passed, failed or cannot be tested, and a draft for the STROBE-MR checklist
 - Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with calibration, net benefit and datasets that are kept back
 - Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)
 - Published aging clocks for Olink Explore 3072 and SomaScan, for the whole body and for single organs (`--aging_clocks`)

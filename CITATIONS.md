@@ -30,6 +30,7 @@
 - [WGCNA](https://doi.org/10.1186/1471-2105-9-559)
 - [coloc](https://doi.org/10.1371/journal.pgen.1004383), only with `--genetic_studies`
 - [PLINK 2](https://doi.org/10.1186/s13742-015-0047-8), [regenie](https://doi.org/10.1038/s41588-021-00870-7) and [susieR](https://doi.org/10.1111/rssb.12388), only with `--genotypes`
+- [STROBE-MR statement](https://doi.org/10.1136/bmj.n2233), for the draft of the checklist with `--genetic_studies`
 - [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) and [DIABLO of mixOmics](https://doi.org/10.1093/bioinformatics/bty1054), only with `--omics`
 - [glmnet](https://doi.org/10.18637/jss.v033.i01), only with `prediction: true`
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
