@@ -46,6 +46,7 @@ nextflow_process {
                 input[1] = []
                 input[2] = []
                 input[3] = file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true)
+                input[4] = []
                 """
             }
         }

@@ -31,6 +31,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_COMPARE": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_ENRICHMENT": {
                     "R": "4.5.3",
                     "limma": "3.66.0"
@@ -146,7 +150,9 @@
                 "bridged_sex_all_summary.md",
                 "meta_sex_each_dataset_graded.tsv",
                 "meta_sex_each_dataset_summary.json",
-                "meta_sex_each_dataset_summary.md"
+                "meta_sex_each_dataset_summary.md",
+                "model_comparison.tsv",
+                "trait_links.tsv"
             ],
             [
                 "## Do protein levels differ between women and men?",
@@ -159,7 +165,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-25T23:09:21.803781607",
+        "timestamp": "2026-12-25T23:27:17.874142492",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

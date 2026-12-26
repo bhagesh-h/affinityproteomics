@@ -1,4 +1,242 @@
 {
+    "study - with an independent study": {
+        "content": [
+            [
+                "## Do protein levels differ between cases and controls at the first visit?",
+                "",
+                "Analysis `study`, model `group_v1`.",
+                "",
+                "Each protein was compared between the groups with a linear model that accounts for age, reported_sex and plate.",
+                "",
+                "### case-control",
+                "",
+                "case-control: 32 of 260 proteins differ (21 higher, 11 lower). Evidence: 26 A, 3 B, 2 C, 1 D. 28 of the 32 were measured in the independent study. 26 of these were found again: same direction and P < 0.05. The correlation of the effects is 0.84.",
+                "",
+                "- GENE6: higher in cases, 2.2 times (95% interval 1.8 to 2.7). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE13: higher in cases, 2.1 times (95% interval 1.7 to 2.6). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE3: higher in cases, 2 times (95% interval 1.7 to 2.4). 0% of values were below the detection limit. Evidence: C, limited (the opposite direction in the independent study).",
+                "- GENE2: higher in cases, 1.9 times (95% interval 1.6 to 2.2). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE23: lower in cases, 1.9 times (95% interval 1.6 to 2.3). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE76: higher in cases, 2 times (95% interval 1.6 to 2.5). 87% of values were below the detection limit. Evidence: D, do not interpret alone (87% of values below the detection limit).",
+                "- GENE1: higher in cases, 1.8 times (95% interval 1.5 to 2.1). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE19: higher in cases, 1.9 times (95% interval 1.6 to 2.3). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE15: higher in cases, 2 times (95% interval 1.6 to 2.5). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- GENE12: higher in cases, 1.7 times (95% interval 1.4 to 2.1). 0% of values were below the detection limit. Evidence: A, strong.",
+                "- Proteins of CASE_UP_TWIN were on average higher. 17 of its 17 members were measured. The signal comes mainly from GENE6, GENE13, GENE3, GENE2, GENE15.",
+                "- Proteins of CASE_DOWN were on average lower. 10 of its 10 members were measured. The signal comes mainly from GENE23, GENE24, GENE28, GENE20, GENE27.",
+                "",
+                "The P values are distributed as expected."
+            ],
+            [
+                [
+                    "assay",
+                    "evidence",
+                    "reasons",
+                    "replicated"
+                ],
+                [
+                    "GENE6",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE13",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE3",
+                    "C",
+                    "the opposite direction in the independent study",
+                    "opposite_direction"
+                ],
+                [
+                    "GENE2",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE23",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE76",
+                    "D",
+                    "87% of values below the detection limit",
+                    "not_measured"
+                ],
+                [
+                    "GENE1",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE19",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE15",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE12",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE8",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE0",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE16",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE11",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE5",
+                    "B",
+                    "",
+                    "not_measured"
+                ],
+                [
+                    "GENE24",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE4",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE28",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE17",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE10",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE20",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE18",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE7",
+                    "C",
+                    "the same direction in the independent study, but not significant there",
+                    "same_direction"
+                ],
+                [
+                    "GENE14",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE27",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE9",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE29",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE26",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE21",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE22",
+                    "A",
+                    "",
+                    "yes"
+                ],
+                [
+                    "GENE118",
+                    "B",
+                    "",
+                    "not_measured"
+                ],
+                [
+                    "GENE98",
+                    "B",
+                    "",
+                    "not_measured"
+                ]
+            ],
+            [
+                "versions.yml:md5,ca3c5c3dbfe0fcba8d1f3ac72b0368ff"
+            ]
+        ],
+        "timestamp": "2026-12-25T23:27:58.642265206",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
     "study - sentences and grades": {
         "content": [
             [

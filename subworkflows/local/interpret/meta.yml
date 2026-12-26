@@ -5,6 +5,7 @@ keywords:
   - interpretation
   - report
 components:
+  - npx/compare
   - npx/interpret
   - quarto/report
 input:
@@ -53,6 +54,20 @@ input:
       description: |
         Tables of the exploration and of the protein groups for the report
         Structure: [ val(meta), path(tsv) ]
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables
+        Structure: [ val(meta), path(tsv) ]
+  - models:
+      type: list
+      description: |
+        Models of the user as a list of maps
+  - replication:
+      type: file
+      description: |
+        Results of an independent study, or []
+        Structure: path(csv)
 output:
   - graded:
       type: file
@@ -69,6 +84,16 @@ output:
       description: |
         Answer to the question of the model as text
         Structure: [ val(meta), val(model), path(tsv) ]
+  - compared:
+      type: file
+      description: |
+        Results of the models compared with each other
+        Structure: path(tsv)
+  - traits:
+      type: file
+      description: |
+        How closely the traits are related
+        Structure: path(tsv)
   - report:
       type: file
       description: |

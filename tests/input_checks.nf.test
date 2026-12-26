@@ -129,4 +129,21 @@ nextflow_pipeline {
             ).match()
         }
     }
+
+    test("independent study - rows that belong to no model") {
+        when {
+            params {
+                input       = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples     = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models      = "$projectDir/tests/data/cases/models_bridge.yml"
+                replication = "$projectDir/tests/data/cases/replication.csv"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("these models are not in --models: group_v1")
+        }
+    }
 }

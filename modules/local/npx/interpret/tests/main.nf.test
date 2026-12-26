@@ -47,6 +47,7 @@ nextflow_process {
                 input[1] = []
                 input[2] = []
                 input[3] = file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true)
+                input[4] = []
                 """
             }
         }
@@ -54,6 +55,33 @@ nextflow_process {
             assert process.success
             assert snapshot(
                 path(process.out.markdown[0][2]).readLines(),
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("study - with an independent study") {
+        when {
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                    .join(NPX_ASSOCIATION.out.model, by: [0, 1])
+                    .join(NPX_ASSOCIATION.out.design, by: [0, 1])
+                    .join(NPX_ASSOCIATION.out.context, by: [0, 1])
+                    .join(NPX_ASSOCIATION.out.robustness, by: [0, 1])
+                    .join(NPX_ENRICHMENT.out.gene_sets, by: [0, 1])
+                input[1] = []
+                input[2] = []
+                input[3] = file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true)
+                input[4] = file("${projectDir}/tests/data/cases/replication.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(
+                path(process.out.markdown[0][2]).readLines(),
+                path(process.out.graded[0][2]).readLines().collect { line -> line.split("\t", -1) }.findAll { row -> row[16] in ["yes", "significant"] }.collect { row -> [row[6], row[17], row[18], row[-2]] },
                 process.out.versions
             ).match()
         }
@@ -73,6 +101,7 @@ nextflow_process {
                 input[1] = []
                 input[2] = []
                 input[3] = file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true)
+                input[4] = []
                 """
             }
         }

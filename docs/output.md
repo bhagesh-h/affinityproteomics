@@ -615,6 +615,8 @@ Without enough measured members a set is not tested. Panels with fewer than 200 
 - `interpretation/`
   - `<analysis>_<model>_graded.tsv`: the result table with `evidence`, `reasons` and `sentence`
   - `<analysis>_<model>_summary.md` and `_summary.json`: the answer to the question of the model in sentences
+  - `model_comparison.tsv`: how similar the results of the models are
+  - `trait_links.tsv`: how closely the traits of the models are related
 
 </details>
 
@@ -622,13 +624,32 @@ Without enough measured members a set is not tested. Panels with fewer than 200 
 
 Every significant protein gets a grade. The rules are fixed and are in [`assets/evidence_rules.yml`](../assets/evidence_rules.yml). The grade never changes a P value.
 
-| Grade | Meaning                | Rule                                                                                                                                                                                                     |
-| ----- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **B** | Good                   | Passed all checks                                                                                                                                                                                        |
-| **C** | Limited                | One weakness: a failed check, more than 25% of values below the LOD, an effect smaller than the error of one measurement, a quality finding, poor bridging, datasets that disagree, or no repeated tests |
-| **D** | Do not interpret alone | More than 50% of values below the LOD, a change of direction in a check, two failed checks, or groups that cannot be told apart from the plates or datasets                                              |
+| Grade | Meaning                | Rule                                                                                                                                                                                                                                                            |
+| ----- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A** | Strong                 | Passed all checks, and found again in an independent study (`--replication`): same direction and P < 0.05                                                                                                                                                       |
+| **B** | Good                   | Passed all checks                                                                                                                                                                                                                                               |
+| **C** | Limited                | One weakness: a failed check, more than 25% of values below the LOD, an effect smaller than the error of one measurement, a quality finding, poor bridging, datasets that disagree, no repeated tests, or measured in the independent study but not found again |
+| **D** | Do not interpret alone | More than 50% of values below the LOD, a change of direction in a check, two failed checks, or groups that cannot be told apart from the plates or datasets                                                                                                     |
 
-Grade A is reserved for results that were repeated in independent data. This version cannot compare with another study, so it is never given.
+Without `--replication`, B is the best grade.
+
+With `--replication`, the result table has three more columns: `replication_effect`, `replication_p` and `replicated`.
+
+| `replicated`         | Meaning                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `yes`                | Same direction and P < 0.05 in the independent study                                 |
+| `same_direction`     | Same direction, but P is 0.05 or more. The independent study may simply be too small |
+| `opposite_direction` | The other direction                                                                  |
+| `not_measured`       | The independent study has no result for this protein                                 |
+
+### Are the results separate findings?
+
+Two tables help to answer this. They are also in the study report.
+
+- `trait_links.tsv` shows how closely the traits and covariates of the models are related, from 0 (not at all) to 1 (one can be calculated from the other). With `related` = `yes` (0.5 or more), a protein that is linked to one trait is probably linked to the other as well. Each person counts once.
+- `model_comparison.tsv` compares every two comparisons of the run: how many proteins are significant in both, how many of the significant ones have the same direction, and the rank correlation of all effects. A protein with several assays counts once, with the assay that has the fewest values below the LOD.
+
+If two models use the same people, similar effects are expected, also without any biology. This is not a confirmation. Only an independent study is.
 
 ## MultiQC
 

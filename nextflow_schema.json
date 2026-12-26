@@ -400,6 +400,25 @@
                 }
             }
         },
+        "interpretation_options": {
+            "title": "Interpretation",
+            "type": "object",
+            "fa_icon": "fas fa-lightbulb",
+            "description": "How the results are judged.",
+            "properties": {
+                "replication": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_replication.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Results of an independent study, to see which proteins are found again.",
+                    "help_text": "CSV or TSV file with the columns `uniprot`, `effect` and `se`, and with `model` and `contrast` if there are several. The effect must have the same unit and direction as in the model.",
+                    "fa_icon": "fas fa-clone"
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -575,6 +594,9 @@
         },
         {
             "$ref": "#/$defs/enrichment_options"
+        },
+        {
+            "$ref": "#/$defs/interpretation_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

@@ -32,6 +32,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     lod_files   // channel: [ val(dataset), path(lod_file) ]
     samples     //    path: sample table, or []
     models      // channel: value, list of the models as maps
+    replication //    path: results of an independent study, or []
 
     main:
 
@@ -55,6 +56,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.skip_enrichment,
         params.gene_sets ? [file(params.gene_sets, checkIfExists: true)] : [],
         params.gene_set_collections,
+        replication,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -84,6 +86,7 @@ workflow {
         params.input,
         params.samples,
         params.models,
+        params.replication,
         params.lod_method,
         params.lod_group,
         params.within_normalisation,
@@ -100,7 +103,8 @@ workflow {
         PIPELINE_INITIALISATION.out.samplesheet,
         PIPELINE_INITIALISATION.out.lod_files,
         PIPELINE_INITIALISATION.out.samples,
-        PIPELINE_INITIALISATION.out.models
+        PIPELINE_INITIALISATION.out.models,
+        PIPELINE_INITIALISATION.out.replication
     )
     //
     // SUBWORKFLOW: Run completion tasks

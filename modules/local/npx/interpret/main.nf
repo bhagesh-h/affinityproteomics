@@ -12,6 +12,7 @@ process NPX_INTERPRET {
     path assay_qc, stageAs: 'assay_qc/*'
     path bridge_quality, stageAs: 'bridge/*'
     path rules
+    path replication
 
     output:
     tuple val(meta), val(model), path("${prefix}_graded.tsv")  , emit: graded
@@ -30,6 +31,7 @@ process NPX_INTERPRET {
         --context ${context} \\
         --robustness ${robustness} \\
         --rules ${rules} \\
+        ${replication ? "--replication ${replication}" : ''} \\
         ${gene_sets ? "--gene_sets ${gene_sets}" : ''} \\
         ${assay_qc ? "--assay_qc ${assay_qc}" : ''} \\
         ${bridge_quality ? "--bridge_quality ${bridge_quality}" : ''} \\

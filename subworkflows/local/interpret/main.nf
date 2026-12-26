@@ -2,6 +2,7 @@
 // Grades the results by fixed rules, explains them in sentences and writes the study report (M23, M32 and M33)
 //
 
+include { NPX_COMPARE   } from '../../../modules/local/npx/compare'
 include { NPX_INTERPRET } from '../../../modules/local/npx/interpret'
 include { QUARTO_REPORT } from '../../../modules/local/quarto/report'
 
@@ -17,18 +18,33 @@ workflow INTERPRET {
     ch_assay_qc       // channel: [ val(meta), path(tsv) ]
     ch_bridge_quality // channel: [ val(meta), path(tsv) ]
     ch_explore        // channel: [ val(meta), path(tsv) ], tables of the exploration for the report
+    ch_samples        // channel: [ val(meta), path(tsv) ], matched sample tables
+    models            // channel: value, list of the models as maps
+    replication       //    path: results of an independent study, or []
 
     main:
-    def ch_tables = [ch_assay_qc, ch_bridge_quality].collect { tables ->
+    def ch_tables = [ch_assay_qc, ch_bridge_quality, ch_samples].collect { tables ->
         tables.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
     }
     def ch_joined = [ch_model, ch_design, ch_context, ch_robustness, ch_gene_sets].inject(ch_results) { joined, one ->
         joined.join(one, by: [0, 1], failOnMismatch: true, failOnDuplicate: true)
     }
-    NPX_INTERPRET(ch_joined, ch_tables[0], ch_tables[1], file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true))
+    NPX_INTERPRET(ch_joined, ch_tables[0], ch_tables[1], file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true), replication)
+
+    // Do several models describe the same finding?
+    def ch_traits = models.map { entries ->
+        entries.collectMany { model -> [model.trait, model.stratify_by, model.interaction] + (model.covariates ?: []) }
+            .findAll { name -> name && !name.startsWith('@') }
+            .unique()
+    }
+    NPX_COMPARE(
+        NPX_INTERPRET.out.graded.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }.filter { tables -> tables },
+        ch_tables[2],
+        ch_traits
+    )
 
     // One report for all models, with the tables in a fixed order. Without a model there is no question to answer, and no report
-    def ch_extra = ch_explore.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
+    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits).toSortedList { a, b -> a.name <=> b.name }
     def ch_report = NPX_INTERPRET.out.graded
         .mix(NPX_INTERPRET.out.json, ch_design)
         .map { _meta, _model, table -> table }
@@ -43,5 +59,7 @@ workflow INTERPRET {
     graded   = NPX_INTERPRET.out.graded   // channel: [ val(meta), val(model), path(tsv) ]
     json     = NPX_INTERPRET.out.json     // channel: [ val(meta), val(model), path(json) ]
     markdown = NPX_INTERPRET.out.markdown // channel: [ val(meta), val(model), path(md) ]
+    compared = NPX_COMPARE.out.models     // channel: path(tsv)
+    traits   = NPX_COMPARE.out.traits     // channel: path(tsv)
     report   = QUARTO_REPORT.out.html     // channel: path(html)
 }

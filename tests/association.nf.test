@@ -12,6 +12,7 @@ nextflow_pipeline {
                 samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
                 models            = "$projectDir/tests/data/cases/models_bridge.yml"
                 gene_sets         = "$projectDir/tests/data/cases/sets.gmt"
+                replication       = "$projectDir/tests/data/cases/replication_sex.csv"
                 min_plate_samples = 15
                 outdir            = "$outputDir"
             }
