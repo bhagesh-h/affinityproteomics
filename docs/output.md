@@ -752,6 +752,8 @@ A score is the mean of the measured proteins of a set, after each protein was pu
   - `<analysis>_<model>_summary.md` and `_summary.json`: the answer to the question of the model in sentences
   - `model_comparison.tsv`: how similar the results of the models are
   - `trait_links.tsv`: how closely the traits of the models are related
+  - `binding_pairs.tsv`: proteins that bind each other, with the effects of both
+  - `disease_profiles.tsv`, `disease_specificity.tsv`: comparison with published diseases, only with `--disease_profiles`
   - `platform_agreement.tsv`: how well different products agree, only if they measured the same people
 
 </details>
@@ -795,6 +797,24 @@ Three more files are in `interpretation/`:
 | `linked_to`              | Up to five measured proteins that bind to it or are in the same complex, the most reliable first                                                                                                            |
 
 This describes proteins in healthy people. It does not say where a difference in your study comes from.
+
+`binding_pairs.tsv` puts pairs from `protein_links.tsv` side by side, for example a signal and its receptor, if at least one of the two is significant. `pattern` is `same direction`, `opposite direction` or `only one is significant`. This is a description without a P value. Methods that calculate a communication between cells were made for the RNA of single cells and are not used here.
+
+### Is the result specific for this disease?
+
+With `--disease_profiles`, two more tables are written:
+
+- `disease_profiles.tsv`: for every comparison and published disease the number of shared proteins (at least 10), the rank correlation of the effects, and how many significant proteins have the same direction
+- `disease_specificity.tsv`: for every significant protein the number of diseases that measured it (`profiles_with_protein`) and in which it changed with an FDR below 0.05 (`profiles_changed`)
+
+| `specificity`      | Meaning                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `general`          | Changed in at least half of the diseases. It is a sign of illness, not of one disease |
+| `in some diseases` | Changed in less than half                                                             |
+| `in no profile`    | Not changed in any of them                                                            |
+| `too few profiles` | Fewer than 5 diseases measured it                                                     |
+
+A high correlation does not mean that the people of your study have that disease. Published diseases that were compared with the same healthy people look more similar than they are.
 
 ### Are the results separate findings?
 

@@ -12,6 +12,7 @@ nextflow_process {
     tag "npx/enrichment"
     tag "npx/interpret"
     tag "npx/classify"
+    tag "npx/compare"
     tag "npx/explore"
     tag "npx/factors"
     tag "npx/mediation"
@@ -115,6 +116,18 @@ nextflow_process {
                 """
             }
         }
+        run("NPX_COMPARE") {
+            script "../../../npx/compare/main.nf"
+            process {
+                """
+                input[0] = NPX_INTERPRET.out.graded.map { _meta, _model, table -> [table] }
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = ['group', 'age']
+                input[3] = file("${projectDir}/tests/data/cases/binding.tsv", checkIfExists: true)
+                input[4] = file("${projectDir}/tests/data/cases/disease_profiles.csv", checkIfExists: true)
+                """
+            }
+        }
     }
 
     test("study - report") {
@@ -122,7 +135,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten()).toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -143,6 +156,11 @@ nextflow_process {
             assert html.contains("Probably swapped samples")
             assert html.contains("1 of 3 patterns are shared by several kinds of data")
             assert html.contains("It is not shown that the combination is better")
+            // Proteins that bind each other, and published diseases. GENE0 changes in all of them, GENE1 only in one
+            assert html.contains("Do proteins that bind each other change together?")
+            assert html.contains("opposite direction") && !html.contains("only one is significant")
+            assert html.contains("Is the result specific for this question?")
+            assert html =~ /not a marker of one disease: GENE0\./
             assert !(html =~ /(src|href)="https?:\/\/[^"]+\.(css|js|woff2?)"/)
             assert snapshot(process.out.versions).match()
         }

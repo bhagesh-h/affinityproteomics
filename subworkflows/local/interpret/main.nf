@@ -25,6 +25,7 @@ workflow INTERPRET {
     ch_features       // channel: [ val(meta), path(tsv) ], measured proteins of each analysis
     skip_context      // boolean: no information about the proteins
     annotation        //    path: information about the proteins, or [] to download it
+    disease_profiles  //    path: published effects of diseases, or []
 
     main:
     def ch_tables = [ch_assay_qc, ch_bridge_quality, ch_samples].collect { tables ->
@@ -35,20 +36,9 @@ workflow INTERPRET {
     }
     NPX_INTERPRET(ch_joined, ch_tables[0], ch_tables[1], file("${projectDir}/assets/evidence_rules.yml", checkIfExists: true), replication)
 
-    // Do several models describe the same finding?
-    def ch_traits = models.map { entries ->
-        entries.collectMany { model -> [model.trait, model.stratify_by, model.interaction] + (model.covariates ?: []) }
-            .findAll { name -> name && !name.startsWith('@') }
-            .unique()
-    }
-    NPX_COMPARE(
-        NPX_INTERPRET.out.graded.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }.filter { tables -> tables },
-        ch_tables[2],
-        ch_traits
-    )
-
     // What is known about the measured proteins. Nothing is downloaded if there is no result to explain
     def ch_known = channel.empty()
+    def ch_links = channel.value([])
     if (!skip_context) {
         def ch_measured = ch_features
             .map { _meta, table -> table }
@@ -57,11 +47,26 @@ workflow INTERPRET {
             .combine(ch_results.map { _meta, _model, _table -> true }.first())
             .map { tables, _ready -> tables }
         NPX_CONTEXT(ch_measured, file("${projectDir}/assets/context_sources.yml", checkIfExists: true), annotation)
+        ch_links = NPX_CONTEXT.out.links
         ch_known = NPX_CONTEXT.out.context.mix(NPX_CONTEXT.out.links, NPX_CONTEXT.out.sources)
     }
 
+    // Do several models describe the same finding, and is it known from other diseases?
+    def ch_traits = models.map { entries ->
+        entries.collectMany { model -> [model.trait, model.stratify_by, model.interaction] + (model.covariates ?: []) }
+            .findAll { name -> name && !name.startsWith('@') }
+            .unique()
+    }
+    NPX_COMPARE(
+        NPX_INTERPRET.out.graded.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }.filter { tables -> tables },
+        ch_tables[2],
+        ch_traits,
+        ch_links,
+        disease_profiles
+    )
+
     // One report for all models, with the tables in a fixed order. Without a model there is no question to answer, and no report
-    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits, ch_known).toSortedList { a, b -> a.name <=> b.name }
+    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits, NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), ch_known).toSortedList { a, b -> a.name <=> b.name }
     def ch_report = NPX_INTERPRET.out.graded
         .mix(NPX_INTERPRET.out.json, ch_design)
         .map { _meta, _model, table -> table }
@@ -78,6 +83,8 @@ workflow INTERPRET {
     markdown = NPX_INTERPRET.out.markdown // channel: [ val(meta), val(model), path(md) ]
     compared = NPX_COMPARE.out.models     // channel: path(tsv)
     traits   = NPX_COMPARE.out.traits     // channel: path(tsv)
+    pairs    = NPX_COMPARE.out.pairs      // channel: path(tsv), measured proteins that bind each other
+    profiles = NPX_COMPARE.out.profiles   // channel: path(tsv), comparison with published diseases
     known    = ch_known                   // channel: path(tsv)
     report   = QUARTO_REPORT.out.html     // channel: path(html)
 }

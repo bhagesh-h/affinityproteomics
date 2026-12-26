@@ -193,12 +193,15 @@
             ],
             [
                 "",
+                "binding_pairs.tsv",
                 "bridged_sex_all_graded.tsv",
                 "bridged_sex_all_summary.json",
                 "bridged_sex_all_summary.md",
                 "bridged_sex_predicted_graded.tsv",
                 "bridged_sex_predicted_summary.json",
                 "bridged_sex_predicted_summary.md",
+                "disease_profiles.tsv",
+                "disease_specificity.tsv",
                 "meta_sex_each_dataset_graded.tsv",
                 "meta_sex_each_dataset_summary.json",
                 "meta_sex_each_dataset_summary.md",
@@ -292,7 +295,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T14:10:03.972201714",
+        "timestamp": "2026-12-26T14:42:28.090393559",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

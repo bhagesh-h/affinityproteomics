@@ -39,6 +39,7 @@
 - [Proteomic aging clock PAC](https://doi.org/10.1111/acel.14195), only with `--aging_clocks`
 - [Organ age from Olink values](https://doi.org/10.1016/j.cmet.2024.10.005), only with `--aging_clocks`
 - [Organ age from SomaScan values](https://doi.org/10.1038/s41586-023-06802-1), only with `--aging_clocks`
+- [Complex Portal](https://doi.org/10.1093/nar/gkae1085), protein complexes as gene sets
 - [Human Protein Atlas](https://doi.org/10.1126/science.1260419) and its [blood atlas](https://doi.org/10.1126/science.aax9198)
 - [STRING](https://doi.org/10.1093/nar/gkac1000)
 - [ashr](https://doi.org/10.1093/biostatistics/kxw041)

@@ -56,6 +56,7 @@ workflow AFFINITYPROTEOMICS {
     omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
+    disease_profiles     //    path: published effects of diseases, or []
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -195,7 +196,8 @@ workflow AFFINITYPROTEOMICS {
                     replication,
                     EXPLORE.out.features,
                     skip_context,
-                    context_annotation
+                    context_annotation,
+                    disease_profiles
                 )
             }
         }

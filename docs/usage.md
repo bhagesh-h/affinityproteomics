@@ -282,15 +282,16 @@ If models are given, gene sets are tested with their results. By default Hallmar
 | `--accept_noncommercial_clocks` | You have read the licence of the clocks that forbid commercial use                                                                                                                  |
 | `--skip_enrichment`             | No gene sets                                                                                                                                                                        |
 
-| Collection                                  | Question it answers                                                                    | Licence                                                 |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `hallmark`                                  | Which broad processes change? 50 sets that overlap little                              | CC BY 4.0                                               |
-| `reactome`                                  | Which detailed pathways change?                                                        | CC0                                                     |
-| `tissue`                                    | Are the changed proteins mainly made in one tissue?                                    | CC BY 4.0                                               |
-| `blood_cells`                               | Are they mainly made in one kind of blood cell?                                        | CC BY 4.0                                               |
-| `wikipathways`                              | Pathways of diseases and drugs                                                         | CC0                                                     |
-| `kegg_medicus`                              | Pathways and disease networks of KEGG                                                  | CC BY-SA 4.0: a changed copy must have the same licence |
-| `go_process`, `go_function`, `go_component` | Gene Ontology: thousands of sets that overlap strongly. Use it for a detailed question | CC BY 4.0                                               |
+| Collection                                  | Question it answers                                                                                                 | Licence                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `hallmark`                                  | Which broad processes change? 50 sets that overlap little                                                           | CC BY 4.0                                               |
+| `reactome`                                  | Which detailed pathways change?                                                                                     | CC0                                                     |
+| `tissue`                                    | Are the changed proteins mainly made in one tissue?                                                                 | CC BY 4.0                                               |
+| `blood_cells`                               | Are they mainly made in one kind of blood cell?                                                                     | CC BY 4.0                                               |
+| `wikipathways`                              | Pathways of diseases and drugs                                                                                      | CC0                                                     |
+| `complexes`                                 | Do the parts of one protein complex change together? Has its own limits: 2 measured members and half of the complex | CC0                                                     |
+| `kegg_medicus`                              | Pathways and disease networks of KEGG                                                                               | CC BY-SA 4.0: a changed copy must have the same licence |
+| `go_process`, `go_function`, `go_component` | Gene Ontology: thousands of sets that overlap strongly. Use it for a detailed question                              | CC BY 4.0                                               |
 
 ### Published scores
 
@@ -350,6 +351,27 @@ group,P02741,1.10,0.30
 | `contrast` | Name of the comparison, as in the result table, for example `case-control`. Needed if the model has several comparisons       |
 
 The people of the other study must not be part of your study.
+
+## Published diseases
+
+Many proteins change in almost every disease. `--disease_profiles` compares your results with published effects, to see if they are specific for your question. The pipeline comes without such a table, because the large studies do not offer their effects as a file with a fixed version. You can make one from the supplement of a publication:
+
+```csv title="disease_profiles.csv"
+profile,uniprot,effect,fdr
+rheumatoid arthritis,P05231,0.80,0.0001
+rheumatoid arthritis,P02741,1.30,0.00001
+type 2 diabetes,P05231,0.35,0.01
+```
+
+| Column    | Description                                                             |
+| --------- | ----------------------------------------------------------------------- |
+| `profile` | Name of the disease                                                     |
+| `uniprot` | UniProt ID                                                              |
+| `effect`  | Above 0 if the protein is higher in the disease, below 0 if it is lower |
+| `fdr`     | P value after correction for the number of tests                        |
+
+- Give all measured proteins of a disease, not only the significant ones. Otherwise the pipeline cannot tell "not changed" from "not measured".
+- Use studies with the same product. Values of different products can disagree.
 
 ## Genetic support
 

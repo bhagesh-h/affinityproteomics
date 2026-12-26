@@ -14,6 +14,7 @@ nextflow_pipeline {
                 gene_sets          = "$projectDir/tests/data/cases/sets.gmt"
                 replication        = "$projectDir/tests/data/cases/replication_sex.csv"
                 context_annotation = "$projectDir/tests/data/cases/context.tsv"
+                disease_profiles   = "$projectDir/tests/data/cases/disease_profiles.csv"
                 score_sets         = "$projectDir/tests/data/cases/one_set.gmt"
                 score_models       = "$projectDir/tests/data/cases/score_models.csv"
                 aging_clocks       = "pac"

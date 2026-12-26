@@ -19,6 +19,9 @@ MIN_SHARE <- number("min_coverage", 0.1)
 OVERLAP <- number("overlap", 0.5)
 FDR <- number("fdr", 0.05)
 MIN_PROTEINS <- number("min_proteins", 200)
+# A complex has few members, so it has its own limits
+COMPLEX_MIN_SET <- 2
+COMPLEX_MIN_SHARE <- 0.5
 # How strongly the proteins of one set go together without any effect. The default of limma (0.01) was made for RNA. In three public
 # Olink datasets with people in random groups, it gave a false set in 23 to 74 of 100 runs, and these values in 0 to 11
 RELATED <- 0.05
@@ -38,6 +41,8 @@ parts <- strsplit(lines, "\t", fixed = TRUE)
 parts <- parts[lengths(parts) > 3]
 sets <- lapply(parts, function(x) unique(x[-(1:3)][nzchar(x[-(1:3)])]))
 collection <- vapply(parts, `[`, "", 1)
+min_set <- ifelse(collection == "complexes", COMPLEX_MIN_SET, MIN_SET)
+min_share <- ifelse(collection == "complexes", COMPLEX_MIN_SHARE, MIN_SHARE)
 related <- ifelse(collection %in% c("complexes", "tissue"), RELATED_CLOSELY, RELATED)
 names(sets) <- vapply(parts, `[`, "", 2)
 
@@ -55,14 +60,14 @@ for (name in unique(table[["contrast"]])) {
     # Gene sets can use gene names or UniProt IDs. A protein complex counts once
     genes <- strsplit(one[["assay"]], "[_;, ]+")
     proteins <- strsplit(one[["uniprot"]], "[_;, ]+")
-    ids <- if (length(intersect(unlist(proteins), unlist(sets))) > length(intersect(unlist(genes), unlist(sets)))) proteins else genes
-    lookup <- data.frame(id = unlist(ids), row = rep(seq_len(nrow(one)), lengths(ids)))
+    lookup <- data.frame(id = c(unlist(genes), unlist(proteins)), row = c(rep(seq_len(nrow(one)), lengths(genes)), rep(seq_len(nrow(one)), lengths(proteins))))
     members <- lapply(sets, function(x) sort(unique(lookup[["row"]][lookup[["id"]] %in% x])))
     measured <- lengths(members)
     total <- lengths(sets)
-    ok <- measured >= MIN_SET & total <= MAX_SET & measured / total >= MIN_SHARE & measured < nrow(one)
+    ok <- measured >= min_set & total <= MAX_SET & measured / total >= min_share & measured < nrow(one)
     for (from in unique(collection)) note(name, paste0(from, ": ", sum(ok & collection == from), " of ", sum(collection == from), " gene sets were tested"))
     note(name, paste0("The other gene sets have fewer than ", MIN_SET, " measured members, less than ", 100 * MIN_SHARE, "% of the members measured, or more than ", MAX_SET, " members"))
+    if ("complexes" %in% collection) note(name, paste0("Protein complexes have their own limits: at least ", COMPLEX_MIN_SET, " measured members and ", 100 * COMPLEX_MIN_SHARE, "% of the members"))
     if (!any(ok)) next
     # Test statistics on one scale, because the degrees of freedom differ between proteins
     z <- zscoreT(one[["statistic"]], ifelse(is.na(one[["df"]]), Inf, one[["df"]]))

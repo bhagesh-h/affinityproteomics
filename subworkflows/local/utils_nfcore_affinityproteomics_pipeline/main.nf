@@ -35,6 +35,7 @@ workflow PIPELINE_INITIALISATION {
     samples                      //  string: Path to the sample table (optional)
     models                       //  string: Path to the model definitions (optional)
     replication                  //  string: Path to the results of an independent study (optional)
+    disease_profiles             //  string: Path to published effects of diseases (optional)
     score_models                 //  string: Path to a table with published linear models (optional)
     aging_clocks                 //  string: Names of published aging clocks, separated by commas (optional)
     accept_noncommercial_clocks  // boolean: The user has read the licences that forbid commercial use
@@ -111,6 +112,9 @@ workflow PIPELINE_INITIALISATION {
     if (replication && !models) {
         error("--replication needs --models. The results of the independent study are compared with the results of the models.")
     }
+    if (disease_profiles && !models) {
+        error("--disease_profiles needs --models. The published effects are compared with the results of the models.")
+    }
     if (lod_group && !samples) {
         error("--lod_group needs --samples, the table with one row per sample.")
     }
@@ -131,6 +135,9 @@ workflow PIPELINE_INITIALISATION {
         validateReplication(replication, model_list)
     }
 
+    if (disease_profiles) {
+        samplesheetToList(disease_profiles, "${projectDir}/assets/schema_disease_profiles.json")
+    }
     if (score_models) {
         validateScoreModels(score_models)
     }

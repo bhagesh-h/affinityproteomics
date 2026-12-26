@@ -102,6 +102,7 @@ graph LR
         wikipathways[WikiPathways]
         kegg[KEGG]
         go[Gene Ontology]
+        complexportal[Complex Portal]
         hpa[Human Protein Atlas]
         camera[cameraPR]
 
@@ -109,7 +110,8 @@ graph LR
         reactome -->|olink,separate,bridged,other| wikipathways
         wikipathways -->|olink,separate,bridged,other| kegg
         kegg -->|olink,separate,bridged,other| go
-        go -->|olink,separate,bridged,other| hpa
+        go -->|olink,separate,bridged,other| complexportal
+        complexportal -->|olink,separate,bridged,other| hpa
         hpa -->|olink,separate,bridged,other| camera
     end
 
@@ -160,7 +162,6 @@ graph LR
         susie[susieR]
         decoupler[decoupleR]
         omnipath[OmniPath]
-        complexportal[Complex Portal]
         opentargets[Open Targets]
         genotypes_in[ ]
 
@@ -169,8 +170,7 @@ graph LR
         regenie -->|olink,separate,bridged,other| susie
         susie -->|olink,separate,bridged,other| decoupler
         decoupler -->|olink,separate,bridged,other| omnipath
-        omnipath -->|olink,separate,bridged,other| complexportal
-        complexportal -->|olink,separate,bridged,other| opentargets
+        omnipath -->|olink,separate,bridged,other| opentargets
         genotypes_in -->|olink,separate,bridged,other| plink
     end
 

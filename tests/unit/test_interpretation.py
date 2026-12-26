@@ -111,6 +111,23 @@ class Compare(unittest.TestCase):
         self.assertEqual(models[["model_1", "model_2", "significant_in_both", "same_direction_percent", "correlation_of_effects"]].to_numpy().tolist(), [["a", "b", 2, 100, 1], ["a", "c", 1, 0, -1], ["b", "c", 0, 0, -1]])
         self.assertEqual(len(traits), 0)
 
+    def test_binding_pairs_and_diseases(self):
+        number = range(20)
+        table = pd.DataFrame({"analysis": "study", "model": "a", "contrast": "x", "kind": "main", "feature_id": [f"O{n:02d}" for n in number], "uniprot": [f"P{n:02d}" for n in number], "assay": [f"G{n}" for n in number], "effect": [n - 9.5 for n in number], "fdr": 0.01, "significant": ["yes" if n in (0, 1, 19) else "no" for n in number], "percent_below_lod": 0})
+        table.to_csv(self.work / "r.tsv", sep="\t", index=False)
+        pd.DataFrame({"protein_1": ["G0", "G0", "G0", "G5", "G0"], "protein_2": ["G1", "G19", "G5", "G6", "missing"], "score": 900}).to_csv(self.work / "links.tsv", sep="\t", index=False)
+        # P00 changes in 4 of 6 diseases, P01 in 1 of 6, and P19 was measured in 2 only
+        rows = [(f"d{one}", f"P{n:02d}", (n - 9.5) * (-1 if one == 1 else 1), 0.01 if (n == 0 and one < 4) or (n == 1 and one == 2) else 0.5) for one in range(6) for n in number if n != 19 or one < 2]
+        pd.DataFrame(rows, columns=["profile", "uniprot", "effect", "fdr"]).to_csv(self.work / "diseases.csv", index=False)
+        result = script("npx_compare.py", "--results", "r.tsv", "--links", "links.tsv", "--profiles", "diseases.csv", cwd=self.work)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pairs = pd.read_csv(self.work / "binding_pairs.tsv", sep="\t")
+        self.assertEqual(pairs[["protein_1", "protein_2", "pattern"]].to_numpy().tolist(), [["G0", "G1", "same direction"], ["G0", "G19", "opposite direction"], ["G0", "G5", "only one is significant"]])
+        profiles = pd.read_csv(self.work / "disease_profiles.tsv", sep="\t").set_index("profile")
+        self.assertEqual(profiles.loc[["d0", "d1", "d2"], ["shared_proteins", "correlation_of_effects", "significant", "same_direction_percent"]].to_numpy().tolist(), [[20, 1, 3, 100], [20, -1, 3, 0], [19, 1, 2, 100]])
+        proteins = pd.read_csv(self.work / "disease_specificity.tsv", sep="\t")
+        self.assertEqual(proteins[["assay", "profiles_with_protein", "profiles_changed", "specificity"]].to_numpy().tolist(), [["G0", 6, 4, "general"], ["G1", 6, 1, "in some diseases"], ["G19", 2, 0, "too few profiles"]])
+
     def test_traits(self):
         rows = [{"subject_id": f"S{n}{m}", "group": "case" if n % 2 else "control", "again": "yes" if n % 2 else "no", "other": "x" if m else "y", "age": 30 + 10 * (n % 2) + m + n / 100, "score": -n - m / 10} for n, m in itertools.product(range(20), range(2))]
         samples = pd.DataFrame(rows)
@@ -386,6 +403,14 @@ class Context(unittest.TestCase):
         inside = [[f"{name} (from inside or the surface of cells)", "DDD"] for name in ("brain", "eye", "lung", "skin")]
         self.assertEqual(sorted(line.split("\t")[0::2] for line in (self.work / "tissue.gmt").read_text().splitlines()), sorted([["kidney (released)", "AAA"], ["liver (released)", "AAA"], *inside]))
         self.assertEqual((self.work / "blood_cells.gmt").read_text(), "T-cells (from inside or the surface of cells)\tmainly made here, Human Protein Atlas\tBBB\n")
+
+    def test_complexes_as_gene_sets(self):
+        lines = ["#Complex ac\tRecommended name\tAliases\tTaxonomy\tIdentifiers", "CPX-1\tFirst\t-\t9606\tP84022-2(1)|A0A075B6H7(2)|CHEBI:29105(0)", "CPX-2\tSame protein twice\t-\t9606\tP84022(2)", "CPX-3\tOne of two\t-\t9606\tQ13485(1)|[P15313,P21281](1)|URS00000B15DA_9606(1)|P02741-PRO_0000023526(1)"]
+        (self.work / "complexes.tsv").write_text("\n".join(lines) + "\n")
+        (self.work / "sets.yml").write_text(yaml.safe_dump({"complexes": {"version": "1", "licence": "CC0 1.0", "url": (self.work / "complexes.tsv").as_uri(), "format": "complex_portal"}}))
+        result = script("npx_genesets.py", "--sources", "sets.yml", "--collections", "complexes", cwd=self.work)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.work / "complexes.gmt").read_text(), "First (CPX-1)\tComplex Portal\tA0A075B6H7\tP84022\nOne of two (CPX-3)\tComplex Portal\tP02741\tP15313\tP21281\tQ13485\n")
 
     def test_changed_or_missing_files(self):
         self.sources["string_links"]["sha256"] = "0"

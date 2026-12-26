@@ -448,6 +448,17 @@
                     "help_text": "One row for each finished matrix with the columns name, type, matrix and is_log_scale, and optionally sample_column. The matrix has one row for each feature and one column for each sample.",
                     "fa_icon": "fas fa-layer-group"
                 },
+                "disease_profiles": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_disease_profiles.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Published effects of diseases, to see if a result is specific or a general sign of illness.",
+                    "help_text": "CSV or TSV file with the columns `profile` (name of the disease), `uniprot`, `effect` and `fdr`. Use effects of the same product, and with the same direction (above 0 is higher in the disease).",
+                    "fa_icon": "fas fa-notes-medical"
+                },
                 "score_sets": {
                     "type": "string",
                     "format": "file-path",

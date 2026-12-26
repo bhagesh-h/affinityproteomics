@@ -208,6 +208,16 @@ def main():
     write("score_models.csv", head + "small_score,olink,explore384,KLK3,1.5,,,0,other,artificial,MIT\nsmall_score,olink,explore384,INSL3,-0.5,,,0,other,artificial,MIT\n")
     wrong = ["nameless,olink,,,1,,,,,artificial,MIT", "twice,olink,,KLK3,1,,,,,artificial,MIT", "twice,olink,,KLK3,2,,,,,artificial,MIT", "changing,olink,,KLK3,1,,,,,artificial,MIT", "changing,olink,,FST,1,,,,,other,MIT"]
     write("score_models_wrong.csv", head + "\n".join(wrong) + "\n")
+    # Made-up diseases: number 1 is like the artificial study, number 2 is the opposite, the others are chance. Protein 0 changes in all of them, protein 1 only in number 1
+    disease = random.Random(97)
+    lines = []
+    for number in range(1, 7):
+        for assay in range(100):
+            planted = {1: 1, 2: -1}.get(number, 0) * (0.8 * (assay < 20) - 0.6 * (20 <= assay < 30))
+            fdr = 0.001 if assay == 0 or (number == 1 and assay < 30) or (number == 2 and 2 <= assay < 30) else 0.6
+            lines.append(f"disease {number},Q{40000 + assay},{planted + disease.gauss(0, 0.1):.3f},{fdr}\n")
+    write("disease_profiles.csv", "profile,uniprot,effect,fdr\n" + "".join(lines))
+    write("binding.tsv", "protein_1\tprotein_2\tscore\nGENE0\tGENE1\t900\nGENE0\tGENE20\t800\nGENE0\tGENE100\t750\nGENE100\tGENE101\t950\n")
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")

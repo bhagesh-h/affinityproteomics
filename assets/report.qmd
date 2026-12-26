@@ -376,6 +376,37 @@ if (!nrow(known)) say("This information was not asked for.") else if (!nrow(stro
 }
 ```
 
+```{r}
+#| results: asis
+binding <- files("binding_pairs.tsv")
+binding <- if (length(binding)) read.delim(binding, quote = "") else data.frame()
+if (nrow(binding)) binding <- binding[binding$pattern != "only one is significant", ]
+if (nrow(binding)) {
+    cat("## Do proteins that bind each other change together?\n\n")
+    say("Both proteins of each pair are significant. The table is a description, not a test: two proteins can change together without binding in these people. If a signal and its soluble receptor are both higher, less of the signal can be free to act.")
+    binding <- binding[order(pmax(binding$fdr_1, binding$fdr_2)), ]
+    print(knitr::kable(head(data.frame(Model = binding$model, Comparison = binding$contrast, `First protein` = binding$protein_1, Effect = binding$effect_1, `Second protein` = binding$protein_2, Effect = binding$effect_2, Pattern = binding$pattern, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
+}
+```
+
+```{r}
+#| results: asis
+profiles <- files("disease_profiles.tsv")
+profiles <- if (length(profiles)) read.delim(profiles, quote = "") else data.frame()
+if (length(files("disease_profiles.tsv"))) cat("## Is the result specific for this question?\n\n")
+if (length(files("disease_profiles.tsv")) && !nrow(profiles)) say("Too few proteins are both in the published profiles and in this study.")
+if (nrow(profiles)) {
+    say("The effects of this study were compared with published effects of diseases. A high correlation means that the same proteins change in the same direction. It does not mean that the people of this study have that disease. Published diseases that used the same healthy group look more similar than they are.")
+    profiles <- profiles[order(-abs(profiles$correlation_of_effects)), ]
+    print(knitr::kable(head(data.frame(Model = profiles$model, Comparison = profiles$contrast, Disease = profiles$profile, `Shared proteins` = profiles$shared_proteins, `Correlation of effects` = profiles$correlation_of_effects, `Significant here` = profiles$significant, `Same direction (%)` = profiles$same_direction_percent, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
+    specific <- read.delim(files("disease_specificity.tsv"), quote = "")
+    general <- specific[specific$specificity == "general", ]
+    if (nrow(general)) say("These proteins change in at least half of the published diseases. They are a general sign of illness, not a marker of one disease: ", paste(head(unique(general$assay), 30), collapse = ", "), ".")
+    few <- sum(specific$specificity == "too few profiles")
+    if (few) say("For ", few, " significant results, fewer than 5 diseases had the protein. That is too few to say if a protein is specific.")
+}
+```
+
 ## Are the results separate findings?
 
 ```{r}

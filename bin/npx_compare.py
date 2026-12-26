@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Compares the models of a run with each other, and the traits of the models with each other.
+"""Compares the models of a run with each other, with published disease profiles, and the traits of the models with each other.
 
 Two models with the same samples and related traits find the same proteins. These are not two
-separate findings, and the tables say so.
+separate findings, and the tables say so. Proteins that bind each other are put side by side.
 """
 
 import argparse
@@ -14,6 +14,9 @@ import pandas as pd
 from npx_common import run, write_tsv
 
 STRONG = 0.5  # traits with this strength or more are reported as related
+CHANGED = 0.05  # FDR of a published effect that counts as a change
+MIN_PROFILES = 5  # fewer profiles cannot tell if a protein is specific
+GENERAL = 0.5  # a protein that changes in this share of the diseases is a general sign of illness
 MIN_SHARED = 10  # smallest number of proteins or people for a comparison
 
 
@@ -79,11 +82,54 @@ def compare_traits(samples, traits):
     return pd.DataFrame(rows, columns=["trait_1", "trait_2", "people", "strength", "measure", "related"])
 
 
+def binding_pairs(tables, links):
+    """Pairs of measured proteins that bind each other, if at least one of them is significant."""
+    rows = []
+    for (analysis, model, contrast), table in tables.items() if len(links) else ():
+        named = table[~table["assay"].duplicated()].set_index("assay")
+        both = links[links["protein_1"].isin(named.index) & links["protein_2"].isin(named.index)]
+        for link in both.itertuples(index=False):
+            one, other = named.loc[link.protein_1], named.loc[link.protein_2]
+            hits = [one["significant"] == "yes", other["significant"] == "yes"]
+            if any(hits):
+                pattern = ("same direction" if np.sign(one["effect"]) == np.sign(other["effect"]) else "opposite direction") if all(hits) else "only one is significant"
+                rows.append([analysis, model, contrast, link.protein_1, link.protein_2, one["effect"], other["effect"], one["fdr"], other["fdr"], pattern, link.score])
+    names = ["analysis", "model", "contrast", "protein_1", "protein_2", "effect_1", "effect_2", "fdr_1", "fdr_2", "pattern", "score"]
+    return pd.DataFrame(rows, columns=names)
+
+
+def compare_profiles(tables, profiles):
+    """Correlation of the effects with each published profile, and how many profiles have each significant protein."""
+    known = profiles.drop_duplicates(["profile", "uniprot"])
+    rows, proteins = [], []
+    for (analysis, model, contrast), table in tables.items():
+        for name, profile in known.groupby("profile"):
+            profile = profile.set_index("uniprot")
+            shared = table.index.intersection(profile.index)
+            if len(shared) < MIN_SHARED:
+                continue
+            x, y = table.loc[shared], profile.loc[shared]
+            hits = x["significant"] == "yes"
+            same = np.sign(x["effect"]) == np.sign(y["effect"])
+            rows.append([analysis, model, contrast, name, len(shared), x["effect"].rank().corr(y["effect"].rank()), int(hits.sum()), 100 * same[hits].mean() if hits.any() else np.nan])
+        hits = table[table["significant"] == "yes"]
+        for uniprot, part in known[known["uniprot"].isin(hits.index)].groupby("uniprot"):
+            changed = part[part["fdr"] < CHANGED]
+            count, share = len(changed), len(changed) / len(part)
+            verdict = "too few profiles" if len(part) < MIN_PROFILES else "general" if share >= GENERAL else "in some diseases" if count else "in no profile"
+            proteins.append([analysis, model, contrast, uniprot, hits.loc[uniprot, "assay"], len(part), count, verdict, ", ".join(sorted(changed["profile"])[:10])])
+    first = pd.DataFrame(rows, columns=["analysis", "model", "contrast", "profile", "shared_proteins", "correlation_of_effects", "significant", "same_direction_percent"])
+    second = pd.DataFrame(proteins, columns=["analysis", "model", "contrast", "uniprot", "assay", "profiles_with_protein", "profiles_changed", "specificity", "changed_in"])
+    return first, second
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results", nargs="+", required=True, help="graded results of all models")
     parser.add_argument("--samples", nargs="*", default=[], help="matched sample tables")
     parser.add_argument("--traits", nargs="*", default=[], help="traits and covariates of the models")
+    parser.add_argument("--links", help="pairs of measured proteins that bind each other")
+    parser.add_argument("--profiles", help="published effects of diseases: profile, uniprot, effect, fdr")
     args = parser.parse_args()
 
     tables = {}
@@ -97,6 +143,15 @@ def main():
     write_tsv(models, "model_comparison.tsv")
     traits = compare_traits(pd.concat([read(path) for path in sorted(args.samples)], ignore_index=True), sorted(set(args.traits))) if args.samples else compare_traits(pd.DataFrame(), [])
     write_tsv(traits, "trait_links.tsv")
+    links = read(args.links) if args.links else pd.DataFrame(columns=["protein_1", "protein_2", "score"])
+    write_tsv(binding_pairs(tables, links), "binding_pairs.tsv")
+    if args.profiles:
+        profiles = pd.read_csv(args.profiles, sep=None, engine="python", dtype=str)
+        for name in ("effect", "fdr"):
+            profiles[name] = pd.to_numeric(profiles[name], errors="coerce")
+        compared, proteins = compare_profiles(tables, profiles.dropna(subset=["profile", "uniprot", "effect", "fdr"]))
+        write_tsv(compared, "disease_profiles.tsv")
+        write_tsv(proteins, "disease_specificity.tsv")
     print(f"{len(models)} pairs of comparisons, {(traits['related'] == 'yes').sum()} of {len(traits)} pairs of traits are related", file=sys.stderr)
 
 
