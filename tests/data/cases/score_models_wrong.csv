@@ -1,0 +1,6 @@
+score,platform,product,assay,coefficient,mean,sd,intercept,predicts,source,licence
+nameless,olink,,,1,,,,,artificial,MIT
+twice,olink,,KLK3,1,,,,,artificial,MIT
+twice,olink,,KLK3,2,,,,,artificial,MIT
+changing,olink,,KLK3,1,,,,,artificial,MIT
+changing,olink,,FST,1,,,,,other,MIT

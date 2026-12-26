@@ -35,6 +35,9 @@ workflow PIPELINE_INITIALISATION {
     samples                      //  string: Path to the sample table (optional)
     models                       //  string: Path to the model definitions (optional)
     replication                  //  string: Path to the results of an independent study (optional)
+    score_models                 //  string: Path to a table with published linear models (optional)
+    aging_clocks                 //  string: Names of published aging clocks, separated by commas (optional)
+    accept_noncommercial_clocks  // boolean: The user has read the licences that forbid commercial use
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
     within_normalisation         //  string: none or intensity
@@ -123,6 +126,13 @@ workflow PIPELINE_INITIALISATION {
     def model_list = models ? validateModels(models, sample_rows) : []
     if (replication) {
         validateReplication(replication, model_list)
+    }
+
+    if (score_models) {
+        validateScoreModels(score_models)
+    }
+    if (aging_clocks) {
+        validateClocks(aging_clocks, accept_noncommercial_clocks)
     }
 
     emit:
@@ -375,6 +385,55 @@ def validateReplication(replication, model_list) {
         error("Independent study:\n  - ${problems.join('\n  - ')}")
     }
     log.info("Independent study: ${rows.size()} results")
+}
+
+//
+// Published linear models: one row for each protein of a score. What describes the whole score is the same in all its rows
+//
+def validateScoreModels(score_models) {
+    def path = file(score_models, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def problems = []
+    // A protein is given by its assay ID, its UniProt ID or its name. A score can have one set of numbers for each product
+    def protein = { row -> row.feature_id ?: row.uniprot ?: row.assay }
+    def nameless = rows.findAll { row -> !protein.call(row) }.collect { row -> row.score }.unique()
+    if (nameless) {
+        problems << "these scores have rows without a protein, which needs a value in 'uniprot', 'assay' or 'feature_id': ${shortList(nameless)}"
+    }
+    def repeated = rows.countBy { row -> [row.score, row.product, protein.call(row)] }.findAll { _key, n -> n > 1 }.keySet().collect { key -> "${key[2]} in ${key[0]}" }.unique()
+    if (repeated) {
+        problems << "these proteins have more than one row in the same score: ${shortList(repeated)}"
+    }
+    rows.groupBy { row -> row.score }.each { score, entries ->
+        def products = entries.groupBy { row -> row.product }.values()
+        if (products.collect { part -> part.collect { row -> protein.call(row) }.toSet() }.unique().size() > 1) {
+            problems << "the score '${score}' has several values in 'product', but not the same proteins for each of them"
+        }
+        def changing = ['platform', 'source', 'licence', 'intercept', 'predicts'].findAll { column -> entries.collect { row -> row[column] }.unique().size() > 1 }
+        if (changing) {
+            problems << "the score '${score}' has different values in these columns, which must be the same in all its rows: ${changing.join(', ')}"
+        }
+    }
+    if (problems) {
+        error("Published scores:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Published scores: ${rows.collect { row -> row.score }.unique().size()}")
+}
+
+//
+// Published aging clocks: names and licences, before anything is downloaded
+//
+def validateClocks(aging_clocks, accept_noncommercial_clocks) {
+    def sources = new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/assets/aging_clocks.yml").text)
+    def names = aging_clocks.tokenize(',').collect { name -> name.trim() }
+    def unknown = names - sources.keySet()
+    if (unknown) {
+        error("--aging_clocks has unknown names: ${shortList(unknown)}. Possible: ${sources.keySet().join(', ')}.")
+    }
+    def restricted = names.findAll { name -> !sources[name].commercial }
+    if (restricted && !accept_noncommercial_clocks) {
+        error("The licence of these aging clocks forbids commercial use: ${restricted.join(', ')}. Read it (docs/usage.md, 'Aging clocks'). If it fits your work, add --accept_noncommercial_clocks.")
+    }
 }
 
 //

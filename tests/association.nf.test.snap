@@ -31,6 +31,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_CLOCKS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_COMPARE": {
                     "pandas": "3.0.3",
                     "python": "3.13.18"
@@ -175,6 +179,51 @@
                 "trait_links.tsv"
             ],
             [
+                "",
+                "aging_clocks",
+                "aging_clocks/aging_clocks.tsv",
+                "aging_clocks/aging_clocks_sources.tsv",
+                "bridged_scored_sets.tsv",
+                "bridged_scores.tsv",
+                "bridged_sex_all_scores_results.tsv"
+            ],
+            [
+                [
+                    [
+                        "set",
+                        "origin",
+                        "measured",
+                        "total",
+                        "scored",
+                        "source"
+                    ],
+                    [
+                        "pac",
+                        "published",
+                        "7",
+                        "128",
+                        "no, made for explore3072, but the values come from explore384",
+                        "https://doi.org/10.1111/acel.14195"
+                    ],
+                    [
+                        "small_score",
+                        "published",
+                        "2",
+                        "2",
+                        "yes",
+                        "artificial"
+                    ],
+                    [
+                        "HIGHER_IN_MEN",
+                        "chosen_before",
+                        "3",
+                        "3",
+                        "yes",
+                        ""
+                    ]
+                ]
+            ],
+            [
                 "## Do protein levels differ between women and men?",
                 "",
                 "Analysis `bridged`, model `sex_all`.",
@@ -185,7 +234,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T09:52:02.199724117",
+        "timestamp": "2026-12-26T11:16:17.617520591",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

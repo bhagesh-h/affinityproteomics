@@ -398,6 +398,29 @@
                     "description": "Gene sets that share at least this part of their measured proteins are shown as one group.",
                     "fa_icon": "fas fa-object-group"
                 },
+                "score_models": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_score_models.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with published linear models, for example an age that is estimated from proteins.",
+                    "help_text": "One row for each score and protein, with the columns score, platform, uniprot, coefficient, source and licence. Optional columns: product, mean, sd, intercept, and predicts (age or other). A score is only calculated if the platform fits and at least 90% of its proteins were measured.",
+                    "fa_icon": "fas fa-calculator"
+                },
+                "aging_clocks": {
+                    "type": "string",
+                    "pattern": "^[a-z_]+( *, *[a-z_]+)*$",
+                    "description": "Published aging clocks that are calculated for each sample, separated by commas.",
+                    "help_text": "pac and organage_olink, organage_olink_mortality for Olink Explore 3072, organage_somascan for SomaScan. The weights are downloaded in a fixed version, unless the container has them.",
+                    "fa_icon": "fas fa-hourglass-half"
+                },
+                "accept_noncommercial_clocks": {
+                    "type": "boolean",
+                    "description": "You have read the licence of the aging clocks that forbid commercial use, and it fits your work.",
+                    "fa_icon": "fas fa-check-double"
+                },
                 "score_sets": {
                     "type": "string",
                     "format": "file-path",

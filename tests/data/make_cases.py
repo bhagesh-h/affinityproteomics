@@ -202,6 +202,12 @@ def main():
     write("replication.csv", "model,uniprot,effect,se\n" + "".join(f"{model},{uniprot},{effect:.3f},{se}\n" for model, uniprot, effect, se in lines))
     names = ["P00915", "P00918", "P04040", "P07288", "P32119", "P51460", "Q10000", "Q10001", "Q10002", "Q10003", "Q10005", "Q10006"]
     write("replication_sex.csv", "model,uniprot,effect,se\n" + "".join(f"sex_all,{uniprot},{other.gauss(0, 0.3):.3f},0.2\n" for uniprot in names))
+
+    # Published scores: one that fits, and one table with mistakes
+    head = "score,platform,product,assay,coefficient,mean,sd,intercept,predicts,source,licence\n"
+    write("score_models.csv", head + "small_score,olink,explore384,KLK3,1.5,,,0,other,artificial,MIT\nsmall_score,olink,explore384,INSL3,-0.5,,,0,other,artificial,MIT\n")
+    wrong = ["nameless,olink,,,1,,,,,artificial,MIT", "twice,olink,,KLK3,1,,,,,artificial,MIT", "twice,olink,,KLK3,2,,,,,artificial,MIT", "changing,olink,,KLK3,1,,,,,artificial,MIT", "changing,olink,,FST,1,,,,,other,MIT"]
+    write("score_models_wrong.csv", head + "\n".join(wrong) + "\n")
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")

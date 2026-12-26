@@ -611,7 +611,7 @@ Without enough measured members a set is not tested. Panels with fewer than 200 
 | `over_represented_fdr`     | Second test: are there more significant proteins in the set than expected                                          |
 | `group`, `representative`  | Significant sets that share most of their proteins are one group. The representative has the most measured members |
 
-## Scores of gene sets
+## Scores
 
 <details markdown="1">
 <summary>Output files</summary>
@@ -620,6 +620,8 @@ Without enough measured members a set is not tested. Panels with fewer than 200 
   - `<analysis>_scores.tsv`: one number for each sample and gene set
   - `<analysis>_scored_sets.tsv`: the sets with the number of measured proteins, and the reason if there is no score
   - `<analysis>_<model>_scores_results.tsv`: your models, fitted to the scores of the sets that you chose
+  - `aging_clocks/aging_clocks.tsv`: the weights of the clocks, only with `--aging_clocks`
+  - `aging_clocks/aging_clocks_sources.tsv`: publication and licence of each clock, and if the weights came from the container or were downloaded
 
 </details>
 
@@ -627,6 +629,7 @@ A score is the mean of the measured proteins of a set, after each protein was pu
 
 `origin` says where the set comes from, and this decides whether it is tested:
 
+- `published`: from `--score_models` or `--aging_clocks`, the weighted sum of the proteins as in the publication. These scores are tested with your models. `<analysis>_scored_sets.tsv` says where the scaling comes from, and how much of the weight lies on proteins that are mostly below the LOD.
 - `chosen_before`: from `--score_sets`. These scores are tested with your models.
 - `found_in_this_data`: the representative sets of the [gene set tests](#enrichment), up to 20. They are only shown. A test of them would use the same data twice and would always look good.
 

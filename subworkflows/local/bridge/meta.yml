@@ -31,6 +31,10 @@ output:
       description: |
         Values with one element per analysis: the connected datasets together, and every other dataset on its own
         Structure: [ val(meta), path(parquet) ]
+  - products:
+      type: map
+      description: |
+        Platform and product of each analysis, without a product if the joined datasets have different ones
   - plan:
       type: file
       description: |

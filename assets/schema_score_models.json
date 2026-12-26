@@ -1,0 +1,66 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_score_models.json",
+    "title": "bhagesh-h/affinityproteomics pipeline - params.score_models schema",
+    "description": "Published linear models, one row for each score and protein.",
+    "type": "array",
+    "minItems": 1,
+    "items": {
+        "type": "object",
+        "properties": {
+            "score": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "Column 'score' must be given: the name of the score"
+            },
+            "platform": {
+                "type": "string",
+                "pattern": "^(olink|somascan|nulisa)(, *(olink|somascan|nulisa))*$",
+                "errorMessage": "Column 'platform' must name the platform the score was made for: olink, somascan or nulisa"
+            },
+            "product": {
+                "type": "string"
+            },
+            "uniprot": {
+                "type": "string"
+            },
+            "assay": {
+                "type": "string"
+            },
+            "feature_id": {
+                "type": "string"
+            },
+            "coefficient": {
+                "type": "number",
+                "errorMessage": "Column 'coefficient' must be a number"
+            },
+            "mean": {
+                "type": "number"
+            },
+            "sd": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "errorMessage": "Column 'sd' must be a number above 0"
+            },
+            "intercept": {
+                "type": "number"
+            },
+            "predicts": {
+                "type": "string",
+                "enum": ["age", "other"],
+                "errorMessage": "Column 'predicts' must be age or other"
+            },
+            "source": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "Column 'source' must be given: the publication of the score"
+            },
+            "licence": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "Column 'licence' must be given: the terms under which the coefficients may be used"
+            }
+        },
+        "required": ["score", "platform", "coefficient", "source", "licence"]
+    }
+}

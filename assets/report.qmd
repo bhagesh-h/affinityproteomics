@@ -152,19 +152,23 @@ for (path in groups) {
 }
 ```
 
-## Scores of gene sets
+## Scores
 
 ```{r}
 #| results: asis
 #| fig-height: 6
 found <- files("_scores.tsv")
 if (!length(found)) say("No scores were calculated.")
-if (length(found)) say("A score is the mean of the measured proteins of a set, one number for each sample, in standard deviations. Sets that you chose before are tested with your models. Sets that this study has suggested are only shown, because a test with the same data would always look good.")
+if (length(found)) say("The score of a gene set is the mean of its measured proteins, one number for each sample, in standard deviations. A published score is the weighted sum of its proteins, as in the publication. Sets that you chose before are tested with your models. Sets that this study has suggested are only shown, because a test with the same data would always look good.")
 for (path in found) {
     name <- sub("_scores.tsv$", "", basename(path))
     scores <- read.delim(path, quote = "", colClasses = c(sample_id = "character"))
     sets <- read(sub("_scores.tsv$", "_scored_sets.tsv", path))
     without <- sets[startsWith(as.character(sets$scored), "no"), ]
+    # A published score can fail for other reasons than missing proteins, and all organs of a clock for the same one
+    refused <- without[without$origin == "published", ]
+    for (reason in unique(refused$scored)) say("Published scores that were not calculated in ", name, " (", sub("^no, ", "", reason), "): ", paste(refused$set[refused$scored == reason], collapse = ", "), ".")
+    without <- without[without$origin != "published", ]
     if (nrow(without)) say("Sets without a score in ", name, ": ", paste0(without$set, " (", without$measured, " of ", without$total, " proteins measured)", collapse = ", "), ".")
     if (!nrow(scores)) {
         if (!nrow(sets)) say(name, ": no set was chosen before, and the gene sets above suggest none.")
@@ -172,9 +176,10 @@ for (path in found) {
     }
     about <- read.delim(file.path(params$folder, paste0(name, "_samples.tsv")), quote = "", check.names = FALSE)
     say("### ", name)
+    if (any(endsWith(scores$set, "(age gap)"))) say("An age gap above 0 means that the proteins look older than those of the other people of the same age in this study. In large groups of people this goes with a higher risk of disease. It is no diagnosis for a single person.")
     for (one in answers) {
         if (one$analysis != name || one$status != "done" || one$trait_type == "survival" || !(one$trait %in% names(about))) next
-        shown <- head(unique(scores$set[order(scores$origin != "chosen_before")]), 6)
+        shown <- head(unique(scores$set[order(match(scores$origin, c("published", "chosen_before", "found_in_this_data")))]), 6)
         data <- scores[scores$set %in% shown, ]
         data$trait <- about[[one$trait]][match(data$sample, about$sample)]
         data <- data[!is.na(data$trait) & data$trait != "" & !is.na(data$score), ]
@@ -183,7 +188,7 @@ for (path in found) {
         plot <- if (one$trait_type == "continuous") ggplot(data, aes(trait, score)) + geom_point(alpha = 0.5, colour = "#0072B2") + geom_smooth(method = "lm", formula = y ~ x, colour = "black") else
             ggplot(data, aes(factor(trait), score)) + geom_boxplot(outlier.shape = NA, colour = "grey50") + geom_point(alpha = 0.5, colour = "#0072B2", position = position_jitter(width = 0.15, height = 0, seed = 1))
         say("**", one$question, "**")
-        print(plot + facet_wrap(~set, labeller = label_wrap_gen(30)) + labs(x = one$trait, y = "Score") + theme_minimal(base_size = 12))
+        print(plot + facet_wrap(~set, scales = "free_y", labeller = label_wrap_gen(30)) + labs(x = one$trait, y = "Score") + theme_minimal(base_size = 12))
         cat("\n\n")
         result <- file.path(params$folder, paste0(name, "_", one$model, "_scores_results.tsv"))
         if (file.exists(result)) {

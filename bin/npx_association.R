@@ -51,10 +51,10 @@ data <- do.call(rbind, lapply(args[["npx"]], function(path) as.data.frame(arrow:
 data <- data[data[["use"]] & data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay" & !is.na(data[["value"]]), ]
 # All values are on a log2 scale. The name of the unit is only used in texts
 value_unit <- unique(stats::na.omit(data[["unit"]]))
-value_unit <- if (length(value_unit) == 1) value_unit else "on the log2 scale"
+value_unit <- if (length(value_unit) == 1) value_unit else if (any(value_unit %in% c("SD", "score"))) "score" else "on the log2 scale"
 data[["key"]] <- paste(data[["dataset"]], data[["sample_id"]], sep = "|")
-# Scores of gene sets are in standard deviations and not on a log2 scale: no fold changes, and the smallest relevant effect of the model has another unit
-is_score <- nrow(data) > 0 && all(data[["unit"]] %in% "SD")
+# Scores are not on a log2 scale: no fold changes, and the smallest relevant effect of the model has another unit
+is_score <- nrow(data) > 0 && all(data[["unit"]] %in% c("SD", "score"))
 if (is_score) min_effect <- 0
 
 read_tables <- function(paths) {

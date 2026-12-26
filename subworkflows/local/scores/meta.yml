@@ -6,6 +6,7 @@ keywords:
   - score
 components:
   - npx/association
+  - npx/clocks
   - npx/scores
 input:
   - ch_values:
@@ -13,6 +14,10 @@ input:
       description: |
         Values, assays and samples of each analysis
         Structure: [ val(meta), path(matrix), path(features), path(samples) ]
+  - ch_products:
+      type: map
+      description: |
+        Platform and product of each analysis, without a product if the joined datasets have different ones
   - ch_gene_sets:
       type: file
       description: |
@@ -26,6 +31,14 @@ input:
       type: list
       description: |
         GMT files with the sets that the user chose, or []
+  - score_models:
+      type: file
+      description: |
+        Published linear models, or []
+  - aging_clocks:
+      type: string
+      description: |
+        Names of published aging clocks, separated by commas, or null
   - ch_samples:
       type: file
       description: |

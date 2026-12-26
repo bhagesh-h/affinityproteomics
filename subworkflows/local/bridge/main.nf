@@ -59,8 +59,23 @@ workflow BRIDGE {
         .filter { meta, _npx, members -> !(meta.id in members) }
         .map { meta, npx, _members -> [meta, npx] }
 
+    // Platform and product of each analysis. Joined datasets have a product only if it is the same in all of them
+    def ch_products = ch_npx
+        .map { meta, _npx -> meta.subMap('id', 'platform', 'product') }
+        .toList()
+        .map { datasets -> [datasets] }
+        .combine(ch_members)
+        .map { datasets, members ->
+            def joined = datasets.findAll { dataset -> dataset.id in members }
+            def products = joined.collect { dataset -> dataset.product }.unique()
+            def all = datasets + (joined ? [[id: 'bridged', platform: joined[0].platform, product: products.size() == 1 ? products[0] : '']] : [])
+            all.collectEntries { dataset -> [dataset.id, dataset.subMap('platform', 'product')] }
+        }
+        .first()
+
     emit:
     npx       = ch_single.mix(NPX_BRIDGE.out.npx) // channel: [ val(meta), path(parquet) ], one element per analysis
+    products  = ch_products                       // channel: value, map with platform and product of each analysis
     plan      = NPX_BRIDGEPLAN.out.plan           // channel: [ val(meta), path(tsv) ]
     quality   = NPX_BRIDGE.out.quality            // channel: [ val(meta), path(tsv) ]
     summary   = NPX_BRIDGE.out.summary            // channel: [ val(meta), path(tsv) ]

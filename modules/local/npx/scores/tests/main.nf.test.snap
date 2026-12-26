@@ -35,15 +35,15 @@
     "study - chosen sets": {
         "content": [
             [
-                "set\torigin\tmeasured\ttotal\tscored",
-                "CASE_UP\tchosen_before\t18\t18\tyes",
-                "CASE_UP_TWIN\tchosen_before\t17\t17\tyes",
-                "CASE_DOWN\tchosen_before\t10\t10\tyes",
-                "AGE_SET\tchosen_before\t10\t10\tyes",
-                "TOGETHER\tchosen_before\t30\t30\tyes",
-                "NO_CHANGE\tchosen_before\t20\t20\tyes",
-                "TOO_SMALL\tchosen_before\t3\t3\tyes",
-                "MOSTLY_NOT_MEASURED\tchosen_before\t6\t96\tyes, but it stands for only 6% of the set"
+                "set\torigin\tmeasured\ttotal\tscored\tsource\tscaling\tpercent_weight_below_lod",
+                "CASE_UP\tchosen_before\t18\t18\tyes\t\t\t",
+                "CASE_UP_TWIN\tchosen_before\t17\t17\tyes\t\t\t",
+                "CASE_DOWN\tchosen_before\t10\t10\tyes\t\t\t",
+                "AGE_SET\tchosen_before\t10\t10\tyes\t\t\t",
+                "TOGETHER\tchosen_before\t30\t30\tyes\t\t\t",
+                "NO_CHANGE\tchosen_before\t20\t20\tyes\t\t\t",
+                "TOO_SMALL\tchosen_before\t3\t3\tyes\t\t\t",
+                "MOSTLY_NOT_MEASURED\tchosen_before\t6\t96\tyes, but it stands for only 6% of the set\t\t\t"
             ],
             1041,
             [
@@ -72,7 +72,7 @@
                 "versions.yml:md5,a4f2e423f11459c3f838756d0fa49c00"
             ]
         ],
-        "timestamp": "2026-12-26T10:03:30.303362319",
+        "timestamp": "2026-12-26T11:14:13.27139317",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

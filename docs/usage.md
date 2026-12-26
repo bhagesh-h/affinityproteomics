@@ -219,17 +219,20 @@ Proteins that rise and fall together are found in every analysis with enough peo
 
 If models are given, gene sets are tested with their results. By default Hallmark (MSigDB) and Reactome are downloaded in a fixed version. Without network access, use `--gene_sets` or `--skip_enrichment`.
 
-| Parameter                   | What it does                                                                                                                                                                        |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--gene_set_collections`    | Names from the table below, separated by commas. Default `hallmark,reactome,tissue,blood_cells`                                                                                     |
-| `--gene_sets`               | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then                                                                                                        |
-| `--enrichment_min_set`      | Smallest number of measured members. Default 5                                                                                                                                      |
-| `--enrichment_max_set`      | Largest number of members. Default 500                                                                                                                                              |
-| `--enrichment_min_coverage` | Smallest share of measured members. Default 0.1                                                                                                                                     |
-| `--enrichment_min_proteins` | Smallest number of tested proteins. Default 200                                                                                                                                     |
-| `--set_overlap`             | Sets that share this part of their measured proteins are shown as one group. Default 0.5                                                                                            |
-| `--score_sets`              | GMT file with sets that you chose before you looked at the data, for example from a publication. Every sample gets a score for each set, and the scores are tested with your models |
-| `--skip_enrichment`         | No gene sets                                                                                                                                                                        |
+| Parameter                       | What it does                                                                                                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--gene_set_collections`        | Names from the table below, separated by commas. Default `hallmark,reactome,tissue,blood_cells`                                                                                     |
+| `--gene_sets`                   | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then                                                                                                        |
+| `--enrichment_min_set`          | Smallest number of measured members. Default 5                                                                                                                                      |
+| `--enrichment_max_set`          | Largest number of members. Default 500                                                                                                                                              |
+| `--enrichment_min_coverage`     | Smallest share of measured members. Default 0.1                                                                                                                                     |
+| `--enrichment_min_proteins`     | Smallest number of tested proteins. Default 200                                                                                                                                     |
+| `--set_overlap`                 | Sets that share this part of their measured proteins are shown as one group. Default 0.5                                                                                            |
+| `--score_sets`                  | GMT file with sets that you chose before you looked at the data, for example from a publication. Every sample gets a score for each set, and the scores are tested with your models |
+| `--score_models`                | Table with [published scores](#published-scores) that are calculated for each sample                                                                                                |
+| `--aging_clocks`                | [Published aging clocks](#aging-clocks), separated by commas                                                                                                                        |
+| `--accept_noncommercial_clocks` | You have read the licence of the clocks that forbid commercial use                                                                                                                  |
+| `--skip_enrichment`             | No gene sets                                                                                                                                                                        |
 
 | Collection                                  | Question it answers                                                                    | Licence                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -240,6 +243,43 @@ If models are given, gene sets are tested with their results. By default Hallmar
 | `wikipathways`                              | Pathways of diseases and drugs                                                         | CC0                                                     |
 | `kegg_medicus`                              | Pathways and disease networks of KEGG                                                  | CC BY-SA 4.0: a changed copy must have the same licence |
 | `go_process`, `go_function`, `go_component` | Gene Ontology: thousands of sets that overlap strongly. Use it for a detailed question | CC BY 4.0                                               |
+
+### Published scores
+
+`--score_models` applies linear models from publications, for example an age that is estimated from proteins. The table has one row for each score and protein:
+
+```csv title="score_models.csv"
+score,platform,product,uniprot,coefficient,mean,sd,intercept,predicts,source,licence
+my_age,olink,explore3072,P01375,1.2,3.1,0.7,55,age,doi of the publication,CC BY 4.0
+my_age,olink,explore3072,P05231,-0.4,2.0,0.9,55,age,doi of the publication,CC BY 4.0
+```
+
+- A score is only calculated if the platform (and the product, if given) fits, and if at least 90% of its proteins were measured. Otherwise the table says why not.
+- With `mean` and `sd` of the publication, the scores can be compared with the publication, if the values are on the same scale. Without them, the values of this study are used, and the scores can only be compared within it.
+- With `predicts` = `age` and a column `age` in the sample table, the age gap is calculated as well: what is left of the estimated age after a line through the real ages. The plain difference would depend on the age itself.
+- The scores are tested with your models. Add `age` as a covariate for age scores.
+- A protein can be given by `uniprot`, by its name in `assay`, or by its assay ID in `feature_id`. `@age` and `@female` in `uniprot` stand for the columns `age` and `reported_sex` of the sample table.
+- If the numbers differ between products, give one set of rows for each product.
+- Most scores were made with people of middle and older age, so check that your study is similar.
+
+### Aging clocks
+
+An aging clock estimates an age from proteins. `--aging_clocks` calculates published ones, for example `--aging_clocks pac`:
+
+| Clock                                                                    | What it estimates                                                                                        | Values it needs         | Licence                              |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------ |
+| [`pac`](https://doi.org/10.1111/acel.14195)                              | The age at which an average person has the same risk of death within 10 years. Uses the real age as well | Olink Explore 3072      | CC BY 4.0 (article)                  |
+| [`organage_olink`](https://doi.org/10.1016/j.cmet.2024.10.005)           | Age of 23 organs and groups of proteins                                                                  | Olink Explore 3072      | Only academic and non-commercial use |
+| [`organage_olink_mortality`](https://doi.org/10.1016/j.cmet.2024.10.005) | Risk of death by organ, as the logarithm of the hazard. Not in years                                     | Olink Explore 3072      | Only academic and non-commercial use |
+| [`organage_somascan`](https://doi.org/10.1038/s41586-023-06802-1)        | Age of 13 organs and groups of proteins                                                                  | SomaScan 5K, 7K and 11K | MIT                                  |
+
+- The sample table needs `age`, and `reported_sex` (female or male) for `organage_somascan`.
+- The weights are downloaded in a fixed version and checked. A container that has them needs no network. `aging_clocks_sources.tsv` says which way was used.
+- The two clocks for non-commercial use need `--accept_noncommercial_clocks`. Read [their licence](https://github.com/ludgergoeminne/organAging/blob/5147b0301ec7f4abdb10ef650d04f47454ddc8fd/LICENSE) first. It also asks you to cite the publication.
+- A clock is not used for another platform or product, because the values are on another scale. Targeted panels have too few of the proteins.
+- Look at the age gap, not at the estimated age. NPX values are relative, so another study can lie some years higher or lower as a whole.
+- A larger age gap goes with a higher risk of disease and death in large groups of people. It is no diagnosis for a single person.
+- To run without network, give the file `aging_clocks.tsv` of another run with `--score_models`.
 
 Choose the collections before you see the results. The correction for the number of tests is made within each collection, so every further collection adds more chance findings.
 
