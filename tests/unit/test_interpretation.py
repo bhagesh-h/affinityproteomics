@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -352,12 +353,12 @@ class Context(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.work = Path(folder.name)
-        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specificity", "RNA blood cell specific nTPM", "Secretome location"]
+        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specificity", "RNA blood cell specific nTPM", "Secretome location", "Chromosome", "Position"]
         rows = [
-            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "Not detected in immune cells", "", "Secreted to blood"],
-            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "Immune cell enriched", "T-cells: 5.0", ""],
-            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Tissue enhanced", "liver: 2.0", "Low immune cell specificity", "", ""],
-            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Group enriched", "brain: 4.0;eye: 3.0;lung: 1.0;skin: 2.0", "Low immune cell specificity", "", ""],
+            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "Not detected in immune cells", "", "Secreted to blood", "7", "100-900"],
+            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "Immune cell enriched", "T-cells: 5.0", "", "X", "50-60"],
+            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Tissue enhanced", "liver: 2.0", "Low immune cell specificity", "", "", "Unmapped", ""],
+            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Group enriched", "brain: 4.0;eye: 3.0;lung: 1.0;skin: 2.0", "Low immune cell specificity", "", "", "2", "5-9"],
         ]
         text = io.StringIO()
         writer = csv.writer(text, delimiter="\t", lineterminator="\n")
@@ -417,6 +418,47 @@ class Context(unittest.TestCase):
         self.assertRegex(self.context().stderr, "ERROR: The file of 'string_links' is not the expected one .* --context_annotation")
         self.sources["string_links"]["url"] += "x"
         self.assertRegex(self.context().stderr, "ERROR: 'string_links' could not be downloaded .* --skip_context")
+
+
+class GenePositions(unittest.TestCase):
+    """Where the gene of each protein lies."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        (self.work / "sources.yml").write_text("{}\n")
+        (self.work / "features.tsv").write_text("feature_id\tuniprot\n1\tP1\n2\tP2\n3\tP3_P4\n4\tP1\n5\tP5\n6\tP6\n")
+
+    def positions(self, table):
+        (self.work / "own.csv").write_text(table)
+        return script("npx_positions.py", "--features", "features.tsv", "--sources", "sources.yml", "--positions", "own.csv", cwd=self.work)
+
+    def test_own_table(self):
+        # P2 has two genes, P3 and P4 are one assay with genes in two places, P5 is not in the table, P6 has no place
+        result = self.positions("uniprot,chromosome,start,end\nP1,chr1,100,200\nP1,1,100,200\nP2,2,5,9\nP2,X,5,9\nP3,3,1,2\nP4,4,1,2\nP6,Unmapped,,\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.work / "gene_positions.tsv").read_text(), "uniprot\tchromosome\tstart\tend\nP1\t1\t100\t200\nP2\t\t\t\nP3_P4\t\t\t\nP5\t\t\t\nP6\t\t\t\n")
+
+    def test_missing_column(self):
+        self.assertRegex(self.positions("uniprot,start,end\nP1,1,2\n").stderr, "ERROR: The table own.csv has no column chromosome")
+
+
+class Containers(unittest.TestCase):
+    def test_every_module_has_complete_addresses(self):
+        """A wrong address for Singularity is not noticed by the tests, because they run with Docker."""
+        for path in sorted((REPO / "modules/local").glob("*/*/main.nf")):
+            text = path.read_text()
+            with self.subTest(module=path.parent.relative_to(REPO)):
+                block = text[text.index("    container ") : text.index("    input:")]
+                hashed = r"[\w./-]+(:[\w.-]*|@sha256:|/)[0-9a-f]{12,}"
+                if "?" in block:
+                    singularity, docker = re.findall(r"'([^']+)'", block.split("?", 1)[1])
+                    self.assertRegex(singularity, rf"^(oras|docker|https)://{hashed}(/data)?$")
+                else:
+                    # An image of Docker Hub, which Singularity can also use
+                    docker = re.search(r'container "([^"]+)"', block)[1]
+                self.assertRegex(docker, rf"^{hashed}$")
 
 
 if __name__ == "__main__":

@@ -41,6 +41,12 @@ workflow PIPELINE_INITIALISATION {
     accept_noncommercial_clocks  // boolean: The user has read the licences that forbid commercial use
     genetic_studies              //  string: Path to a table with genetic studies (optional)
     confirm_genetic_assumptions  // boolean: The user knows the assumptions of Mendelian randomisation
+    genotypes                    //  string: Path to the genotypes of the people (optional)
+    genotype_build               //  string: GRCh37 or GRCh38
+    genotype_samples             //  string: Path to a table that links the IDs (optional)
+    genotype_covariates          //  string: Columns of the sample table, separated by commas (optional)
+    gene_positions               //  string: Path to the positions of the genes (optional)
+    variant_consequences         //  string: Path to the consequences of the variants (optional)
     omics                        //  string: Path to a table with other data of the same people (optional)
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
@@ -146,6 +152,11 @@ workflow PIPELINE_INITIALISATION {
     }
     def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list) : []
 
+    if (genotypes && !samples) {
+        error("--genotypes needs --samples, the table with one row per sample. It links the proteins and the genotypes of the same people.")
+    }
+    def genotype_files = genotypes ? validateGenotypes(genotypes, genotype_build, genotype_samples, genotype_covariates, gene_positions, variant_consequences, sample_rows) : [:]
+
     if (omics && !samples) {
         error("--omics needs --samples, the table with one row per sample. It links the data of the same people.")
     }
@@ -158,6 +169,7 @@ workflow PIPELINE_INITIALISATION {
     models      = channel.value(model_list)                       // channel: value, list of the models as maps
     replication = replication ? file(replication, checkIfExists: true) : [] //    path: results of an independent study, or []
     genetics    = channel.fromList(genetic_pairs)                 // channel: [ val(meta), path(protein study), path(outcome study) ]
+    genotypes   = channel.value(genotype_files)                   // channel: value, map with the files of the genotypes and their tables
     omics       = channel.value(omics_list)                       // channel: value, list of [ meta, matrix ] for each kind of other data
     versions    = ch_versions
 }
@@ -459,6 +471,49 @@ def validateOmics(omics, sample_rows) {
     }
     log.info("Other data of the same people: ${rows.collect { row -> row.name }.join(', ')}")
     return rows.collect { row -> [[name: row.name, type: row.type, is_log_scale: row.is_log_scale.toBoolean(), sample_column: row.sample_column ?: 'subject_id'], resolved.call(row.matrix)] }
+}
+
+//
+// Genotypes of the people: all files of the format, the build, and IDs that fit to the sample table
+//
+def validateGenotypes(genotypes, build, genotype_samples, covariates, positions, consequences, sample_rows) {
+    if (!build) {
+        error("--genotypes needs --genotype_build, GRCh37 or GRCh38. Variants and genes can only be compared in the same build.")
+    }
+    if (build == 'GRCh37' && !positions) {
+        error("--genotype_build GRCh37 needs --gene_positions, a table with the columns uniprot, chromosome, start and end. The built-in positions belong to GRCh38.")
+    }
+    def main_file = file(genotypes, checkIfExists: true)
+    def stem = main_file.name.replaceFirst(/\.(pgen|bed|vcf|vcf\.gz|bcf)$/, '')
+    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : []
+    def files = [main_file] + partners.collect { endings ->
+        def found = endings.collect { ending -> main_file.parent.resolve("${stem}.${ending}") }.find { one -> one.exists() }
+        if (!found) {
+            error("The file ${stem}.${endings.join(' or ')} is missing. It must lie next to ${main_file.name}.")
+        }
+        found
+    }
+    def absent = (covariates ? covariates.tokenize(',') : []).findAll { column -> !(column in sample_rows[0].keySet()) }
+    if (absent) {
+        error("The sample table has no column ${shortList(absent)} (--genotype_covariates).")
+    }
+    def links = genotype_samples ? file(genotype_samples, checkIfExists: true) : null
+    if (links) {
+        def rows = links.splitCsv(header: true, sep: links.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+        if (!rows || !rows[0].keySet().containsAll(['genotype_id', 'subject_id'])) {
+            error("The table ${links.name} needs the columns genotype_id and subject_id.")
+        }
+        def repeated = ['genotype_id', 'subject_id'].collectMany { column -> rows.countBy { row -> row[column] }.findAll { _id, n -> n > 1 }.keySet() }
+        if (repeated) {
+            error("In ${links.name}, these IDs are listed more than once: ${shortList(repeated)}")
+        }
+    }
+    return [
+        files: files,
+        samples: links ?: [],
+        positions: positions ? file(positions, checkIfExists: true) : [],
+        consequences: consequences ? file(consequences, checkIfExists: true) : []
+    ]
 }
 
 //

@@ -485,6 +485,45 @@ def genetics():
     write("genetic_studies.csv", "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\nprotein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
 
 
+def genotypes():
+    """Made-up genotypes of the 90 people of the study: 1,500 variants on 3 chromosomes, not of real people.
+
+    The genotypes are made from the protein values, because the values of the study already exist. What is planted:
+      proteins 100 to 124   a variant 20,000 bases from the start of the gene
+      protein 130           a variant on another chromosome
+      G011 and G012         their genotypes are swapped
+    """
+    draw = random.Random(83)
+    data, samples = effect_study()
+    first = samples[samples["timepoint"] == "V1"].set_index("sample_id")["subject_id"]
+    values = data[data["sample_id"].isin(first.index)].assign(person=lambda table: table["sample_id"].map(first)).pivot(index="person", columns="uniprot", values="value")
+    people = list(values.index)
+    place = {f"Q{40000 + number}": (1 + number % 3, 2_000_000 + 80_000 * (number // 3)) for number in range(260)}
+    write("gene_positions.csv", "uniprot,chromosome,start,end\n" + "".join(f"{name},{one},{start},{start + 9000}\n" for name, (one, start) in place.items()))
+    planted = {(one, start - 20_000): name for name, (one, start) in place.items() if 40100 <= int(name[1:]) <= 40124}
+    planted[2, 9_010_000] = "Q40130"
+    lines = ["##fileformat=VCFv4.2", *(f"##contig=<ID={one}>" for one in (1, 2, 3)), '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">']
+    lines.append("\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT", *(f"G{person[1:]}" for person in people)]))
+    for one in (1, 2, 3):
+        for position in sorted({1_990_000 + 20_000 * number for number in range(500)} | {spot for chromosome, spot in planted if chromosome == one}):
+            protein = planted.get((one, position))
+            if protein:
+                own = values[protein]
+                score = {person: 0.85 * (own[person] - own.mean()) / own.std() + draw.gauss(0, 0.5) for person in people}
+                order = sorted(people, key=score.get)
+                copies = {person: 0 if rank < 24 else 1 if rank < 68 else 2 for rank, person in enumerate(order)}
+                copies["S011"], copies["S012"] = copies["S012"], copies["S011"]
+            else:
+                share = draw.uniform(0.15, 0.5)
+                copies = {person: (draw.random() < share) + (draw.random() < share) for person in people}
+            lines.append("\t".join([str(one), str(position), ".", "A", "G", ".", "PASS", ".", "GT", *(("0/0", "0/1", "1/1")[copies[person]] for person in people)]))
+    (FOLDER / "genotypes.vcf.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0))
+    write("study_features.tsv", "feature_id\tuniprot\tassay\n" + "".join(f"OID4{number:04d}\tQ{40000 + number}\tGENE{number}\n" for number in range(260)))
+    write("genotype_samples.csv", "genotype_id,subject_id\n" + "".join(f"G{person[1:]},{person}\n" for person in people))
+    one, start = place["Q40100"]
+    write("variant_consequences.csv", f"chromosome,position,ref,alt,gene,consequence\n{one},{start - 20_000},A,G,GENE100,missense_variant\n{one},{start - 20_000},A,G,OTHER,missense_variant\n")
+
+
 def mass_spectrometry():
     """DIA-NN report and quantms table of one artificial study: 24 people, 80 proteins, 1 to 6 peptides for each.
 
@@ -534,4 +573,5 @@ def mass_spectrometry():
 
 genetics()
 mass_spectrometry()
+genotypes()
 main()

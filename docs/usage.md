@@ -377,6 +377,31 @@ type 2 diabetes,P05231,0.35,0.01
 - Give all measured proteins of a disease, not only the significant ones. Otherwise the pipeline cannot tell "not changed" from "not measured".
 - Use studies with the same product. Values of different products can disagree.
 
+## Genotypes
+
+Did you also genotype the people of your study? `--genotypes` finds the variants that raise or lower a protein. Such variants are called protein quantitative trait loci (pQTL).
+
+```bash
+--genotypes genotypes.vcf.gz --genotype_build GRCh38 --genotype_samples links.csv
+```
+
+| Parameter                | What it is                                                                                                                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--genotypes`            | One file with all chromosomes: `.pgen` or `.bed` of PLINK with its two other files next to it, or `.vcf`, `.vcf.gz` or `.bcf`. Imputed dosages (`DS`) of a VCF file are used                                                                          |
+| `--genotype_build`       | `GRCh37` or `GRCh38`. Ask who made the file. A wrong build puts the variants in the wrong place                                                                                                                                                       |
+| `--genotype_samples`     | Table with the columns `genotype_id` and `subject_id`. Only needed if the IDs in the file are not the `subject_id` of your sample table                                                                                                               |
+| `--genotype_covariates`  | Columns of the sample table whose effects are removed first, for example `age,reported_sex,bmi`. Without it, `age` and `reported_sex` are used if the table has them. Dataset, plate and ancestry are always included                                 |
+| `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network. Otherwise the positions come from the Human Protein Atlas                                                                                 |
+| `--variant_consequences` | Table with the columns `chromosome`, `position`, `ref`, `alt`, `gene` and `consequence`, for example made from the output of [Ensembl VEP](https://doi.org/10.1186/s13059-016-0974-4). It shows where a variant changes the protein and not its level |
+
+- **How many people?** At least 50. With fewer than 500, only strong variants near the gene can be found.
+- **Impute before.** The pipeline does not impute. Remove badly imputed variants yourself (often those with an R² below 0.3 to 0.8), because the pipeline does not read the quality of the imputation.
+- **Only autosomes and variants with two alleles** are tested. Split the other variants before, for example with `bcftools norm -m -any`.
+- **One sample for each person.** With several visits, the visit with the most people is used.
+- **Relatives can stay.** regenie accounts for them.
+
+**Data protection.** Genotypes identify a person, also without a name. The pipeline sends them nowhere, and it writes no genotype of a single person to the results folder. But copies are in the work folder. Run it only where these data may be stored, and delete the work folder afterwards (`nextflow clean -f`). Look at the consent and the rules of your study before you share the summary statistics.
+
 ## Genetic support
 
 Does a protein cause the outcome, or does it only change along with it? Variants that people inherit can help to answer this. `--genetic_studies` compares a genetic study of proteins with a genetic study of an outcome. Only summary statistics are needed, no genotypes.

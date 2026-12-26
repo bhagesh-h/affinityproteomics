@@ -635,6 +635,44 @@ The 2,000 features with the largest differences between people are used for the 
 
 The effects are for one standard deviation of a continuous exposure, or for the group instead of the reference. The model allows that the protein acts differently at different levels of the exposure. The size is calculated for up to 50 proteins.
 
+## Genotypes
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `pqtl/`, only with `--genotypes`
+  - `<analysis>_pqtl_regions.tsv`: one row for each protein and each place in the genome that changes its level
+  - `<analysis>_pqtl_causal_variants.tsv`: the variants of these places that could be the reason
+  - `<analysis>_pqtl_proteins.tsv`: one row for each tested protein
+  - `<analysis>_pqtl_swaps.tsv`: do the proteins of a person fit to the genotypes of the same person?
+  - `<analysis>_pqtl_summary_statistics.tsv.gz`: results of single variants
+  - `<analysis>_pqtl.json`: the numbers of the report
+
+</details>
+
+PLINK 2 checks the genotypes, [regenie](https://doi.org/10.1038/s41588-021-00870-7) tests the variants, and [susieR](https://doi.org/10.1111/rssb.12388) looks for the variants that could be the reason.
+
+Columns of the regions:
+
+| Column                                | Meaning                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`                             | The variant with the strongest link: chromosome, position and both alleles                                                                                                                  |
+| `beta`, `se`                          | Change of the protein for each copy of the `effect_allele`, in standard deviations, and its standard error                                                                                  |
+| `log10p`                              | P value as -log10. 8 means P = 0.00000001                                                                                                                                                   |
+| `percent_explained`                   | Share of the differences between people that the variant explains. In small studies it is too high                                                                                          |
+| `type`                                | `cis`: up to 1 million base pairs from the gene of the protein. `trans`: further away. `gene position not known`: for example complexes of several genes                                    |
+| `evidence`                            | `genome-wide`: P below 5e-8 divided by the number of proteins. `near the gene only`: found among the variants near the gene, after correction for the number of variants and proteins (FDR) |
+| `signals`                             | Number of separate variants in this place, from susieR                                                                                                                                      |
+| `variants_in_set`, `best_probability` | How many variants could be the reason, and the probability of the best one. One variant with a probability near 1 is the clearest result                                                    |
+| `protein_changed`                     | `yes` if a probable variant changes the protein itself. The antibody can then bind better or worse, although the amount is the same. `not checked` without `--variant_consequences`         |
+| `proteins_here`                       | Number of proteins that this place changes. Many proteins mean that it acts on blood cells or the immune system, not on one protein                                                         |
+| `known_region`                        | `HLA` or `ABO`. These regions change many proteins, and their variants are hard to tell apart                                                                                               |
+| `inflation`                           | 1 is right. Clearly above 1, for example 1.1, relatives or ancestry may still disturb the test                                                                                              |
+
+The summary statistics have the column names of the GWAS-SSF standard, so the file can be used as a protein study in `--genetic_studies`. It has all variants near the gene of each protein. Of the other variants, it has only those with P below 0.0001 around a found place, so it is not complete there.
+
+In the table of the swaps, `probably swapped` means that two people fit to the genotypes of each other, and `fits somebody else` that only one does. `swaps_can_be_found` in the JSON file is `false` if the variants explain too little to see every swap. Nothing is corrected.
+
 ## Genetics
 
 <details markdown="1">

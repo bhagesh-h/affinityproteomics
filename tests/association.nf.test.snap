@@ -102,6 +102,14 @@
                     "R": "4.5.3",
                     "jsonlite": "2.1.0"
                 },
+                "NPX_PHENOTYPES": {
+                    "R": "4.5.3",
+                    "arrow": "26.0.1"
+                },
+                "NPX_POSITIONS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_PREDICTION": {
                     "R": "4.5.3",
                     "glmnet": 5.0,
@@ -295,7 +303,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T14:42:28.090393559",
+        "timestamp": "2026-12-26T15:54:56.136701944",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

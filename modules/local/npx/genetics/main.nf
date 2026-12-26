@@ -4,7 +4,7 @@ process NPX_GENETICS {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'SING' :
+        'oras://community.wave.seqera.io/library/procps-ng_r-base_r-coloc_r-data.table_r-jsonlite:2ae4f3cabe2e39d7' :
         'community.wave.seqera.io/library/procps-ng_r-base_r-coloc_r-data.table_r-jsonlite:7d8e394154fdd461' }"
 
     input:

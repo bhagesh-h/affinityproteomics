@@ -47,6 +47,13 @@ The most important decisions are made before the first sample is measured. Ask t
 - **[limma](https://doi.org/10.1093/nar/gkv007)** is reliable in small studies, because each protein borrows information from the others. **[dream](https://doi.org/10.1093/bioinformatics/btaa687)** does the same for repeated samples of one person.
 - **A smallest relevant effect is part of the test** ([TREAT](https://doi.org/10.1093/bioinformatics/btp053)), if you set `min_effect`. A separate filter on the size after the test does not control the error.
 
+## Genotypes
+
+- **Each protein is put on a normal scale by its ranks**, after age, sex, dataset and plate were removed. One extreme value can then not create a result. Large studies such as [UK Biobank](https://doi.org/10.1038/s41586-023-06592-6) do the same.
+- **The limit is 5e-8 divided by the number of proteins.** Every protein is a scan of the whole genome of its own. Near the gene, a weaker limit is right, because far fewer variants are tested there.
+- **Results of all variants are not saved.** For 3000 proteins and 10 million variants they need terabytes. Saved are the variants near the genes, and the area around each found place.
+- **A variant that changes the protein is marked, not removed.** The result can still be true. Another platform or the RNA can show it.
+
 ## Gene sets
 
 - **The measured proteins are the background, not the genome.** A panel is chosen for certain biology. Compared with the whole genome, [this choice itself](https://doi.org/10.1186/s13059-015-0761-7) would look like a result.

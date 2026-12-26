@@ -326,6 +326,59 @@ for (path in found) {
 }
 ```
 
+## Which genetic variants change a protein?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_genotypes.json")
+declined <- Filter(function(path) jsonlite::fromJSON(path)$status != "done", c(files("_phenotypes.json"), found))
+if (!length(files("_phenotypes.json"))) say("No genotypes were given (`--genotypes`).")
+for (path in declined) say("Not tested for ", sub("_(phenotypes|genotypes).json$", "", basename(path)), ": ", jsonlite::fromJSON(path)$sentence)
+if (length(files("_pqtl.json"))) say("Many people carry variants that raise or lower the level of a protein. A variant near the gene of the protein (cis) usually acts on this protein alone. A variant far away (trans) acts through something else. Such variants show which proteins are under genetic control. They say nothing about a disease yet.")
+for (path in files("_pqtl.json")) {
+    name <- sub("_pqtl.json$", "", basename(path))
+    one <- jsonlite::fromJSON(path)
+    if (length(files("_pqtl.json")) > 1) say("### ", name)
+    say("**", one$sentence, "** ", one$people, " people were tested.")
+    table <- read.delim(sub("[.]json$", "_regions.tsv", path), quote = "", colClasses = c(chromosome = "character"))
+    places <- read.delim(sub("[.]json$", "_proteins.tsv", path), quote = "", colClasses = c(chromosome = "character"))
+    if (nrow(table)) {
+        # Position of the variant against the position of the gene. Near variants lie on the diagonal
+        table$gene_chromosome <- places$chromosome[match(table$feature_id, places$feature_id)]
+        table$gene_start <- places$start[match(table$feature_id, places$feature_id)]
+        drawn <- table[!is.na(table$gene_start) & table$gene_chromosome %in% 1:22, ]
+        if (nrow(drawn)) {
+            ends <- vapply(1:22, function(k) max(0, drawn$position[drawn$chromosome == k], drawn$gene_start[drawn$gene_chromosome == k]), 0)
+            offset <- c(0, cumsum(ends + 1e7 * (ends > 0)))
+            used <- which(ends > 0)
+            drawn$x <- offset[as.integer(drawn$chromosome)] + drawn$position
+            drawn$y <- offset[as.integer(drawn$gene_chromosome)] + drawn$gene_start
+            middle <- offset[used] + ends[used] / 2
+            all <- c(0, max(offset))
+            print(ggplot(drawn, aes(x, y, colour = type, shape = type)) + geom_point(size = 2) + scale_colour_manual(values = c(cis = "#0072B2", trans = "#D55E00")) + scale_x_continuous(breaks = middle, labels = used, limits = all) + scale_y_continuous(breaks = middle, labels = used, limits = all) + labs(x = "Chromosome of the variant", y = "Chromosome of the gene of the protein", colour = NULL, shape = NULL))
+            cat("\n\n")
+        }
+        print(knitr::kable(head(table[c("assay", "variant", "type", "beta", "log10p", "percent_explained", "variants_in_set", "protein_changed", "proteins_here")], 20), digits = 2, row.names = FALSE, col.names = c("Protein", "Best variant", "Place", "Effect (SD)", "-log10 P", "Explains (%)", "Probable variants", "Changes the protein itself", "Proteins changed here")))
+        cat("\n\n")
+        changed <- unique(table$assay[table$protein_changed == "yes"])
+        if (length(changed)) say("**Be careful with ", paste(head(changed, 20), collapse = ", "), if (length(changed) > 20) " and others", ".** The variant changes the protein itself. The antibody can bind worse, although the amount is the same. Look for support from another platform or from gene expression.")
+    }
+    swaps <- sub("[.]json$", "_swaps.tsv", path)
+    if (file.exists(swaps)) {
+        swaps <- read.delim(swaps, quote = "", colClasses = "character")
+        swaps <- swaps[swaps$status != "no sign of a swap", ]
+        if (nrow(swaps)) {
+            say("**These samples fit the genotypes of somebody else better:**")
+            print(knitr::kable(swaps[c("sample", "subject_id", "fits_genotypes_of", "status")], row.names = FALSE, col.names = c("Sample", "Person", "Fits the genotypes of", "Result")))
+            cat("\n\n")
+        }
+    }
+    steps <- unlist(lapply(c("_phenotypes.json", "_genotypes.json"), function(end) jsonlite::fromJSON(file.path(params$folder, paste0(name, end)))$notes))
+    cat("**Limits and steps:**\n\n", paste0("- ", c(one$notes, steps), "\n"), "\n", sep = "")
+}
+```
+
 ## Does genetics support a cause?
 
 ```{r}

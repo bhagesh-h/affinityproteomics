@@ -12,6 +12,7 @@ include { EXPLORE                } from '../subworkflows/local/explore'
 include { ASSOCIATION            } from '../subworkflows/local/association'
 include { ENRICHMENT             } from '../subworkflows/local/enrichment'
 include { INTERPRET              } from '../subworkflows/local/interpret'
+include { GENOTYPES              } from '../subworkflows/local/genotypes'
 include { INTEGRATE              } from '../subworkflows/local/integrate'
 include { SCORES                 } from '../subworkflows/local/scores'
 include { NPX_GENETICS           } from '../modules/local/npx/genetics'
@@ -53,6 +54,7 @@ workflow AFFINITYPROTEOMICS {
     aging_clocks         //  string: names of published aging clocks, separated by commas, or null
     replication          //    path: results of an independent study, or []
     ch_genetics          // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
+    genotypes            // channel: value, map with the files of the genotypes and their tables, empty without genotypes
     omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
@@ -109,6 +111,11 @@ workflow AFFINITYPROTEOMICS {
             // SUBWORKFLOW: Data object, principal components and groups of proteins
             //
             EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, skip_differential ? channel.value([]) : models, skip_modules)
+
+            //
+            // SUBWORKFLOW: Genetic variants that change the level of a protein
+            //
+            GENOTYPES(BRIDGE.out.npx, READ_NPX.out.samples, EXPLORE.out.features, genotypes)
 
             //
             // SUBWORKFLOW: Fit the models of the user
@@ -190,7 +197,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins).map { meta, _model, table -> [meta, table] }, NPX_GENETICS.out.genetics, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins).map { meta, _model, table -> [meta, table] }, NPX_GENETICS.out.genetics, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
                     READ_NPX.out.samples,
                     models,
                     replication,

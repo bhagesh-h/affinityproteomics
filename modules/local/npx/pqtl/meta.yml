@@ -1,0 +1,168 @@
+name: npx_pqtl
+description: Finds regions, probable causal variants and swapped samples from the genetic tests of proteins
+keywords:
+  - proteomics
+  - genetics
+  - pqtl
+  - fine-mapping
+  - sample swap
+tools:
+  - susieR:
+      description: Finds the variants of a region that are probably causal
+      homepage: https://stephenslab.github.io/susieR/
+      doi: 10.1111/rssb.12388
+      licence:
+        - MIT
+  - plink2:
+      description: Prepares genotypes and calculates relatives and principal components
+      homepage: https://www.cog-genomics.org/plink/2.0/
+      doi: 10.1186/s13742-015-0047-8
+      licence:
+        - GPL-3.0-or-later
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the analysis
+          e.g. [ id:'study' ]
+    - kept:
+        type: file
+        description: Variants near the gene, and variants with P below 1e-4
+        pattern: "*_kept.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - counts:
+        type: file
+        description: Number of variants in classes of the test statistic
+        pattern: "*_counts.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - pgen:
+        type: file
+        description: Genotypes in the format of PLINK 2
+        pattern: "*.pgen"
+        ontologies: []
+    - pvar:
+        type: file
+        description: Variants
+        pattern: "*.pvar"
+        ontologies: []
+    - psam:
+        type: file
+        description: People
+        pattern: "*.psam"
+        ontologies: []
+    - phenotypes:
+        type: file
+        description: Protein values for the genetic tests, one row for each person
+        pattern: "*_phenotypes.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - covariates:
+        type: file
+        description: Covariates and principal components, one row for each person
+        pattern: "*_covariates.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - people:
+        type: file
+        description: IDs of the people in the genotypes and in the sample table
+        pattern: "*_people.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - proteins:
+        type: file
+        description: Proteins with the position of their gene
+        pattern: "*_pqtl_input.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - consequences:
+      type: file
+      description: Table with the consequences of the variants, or []
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  regions:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl_regions.tsv:
+          type: file
+          description: One row for each protein and region with a clear variant
+          pattern: "*_pqtl_regions.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  causal:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl_causal_variants.tsv:
+          type: file
+          description: Variants that are probably causal
+          pattern: "*_pqtl_causal_variants.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  proteins:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl_proteins.tsv:
+          type: file
+          description: One row for each protein, with the inflation of its test
+          pattern: "*_pqtl_proteins.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  swaps:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl_swaps.tsv:
+          type: file
+          description: Samples whose proteins fit the genotypes of somebody else
+          pattern: "*_pqtl_swaps.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  statistics:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl_summary_statistics.tsv.gz:
+          type: file
+          description: Summary statistics with the column names of the GWAS-SSF standard
+          pattern: "*_pqtl_summary_statistics.tsv.gz"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl.json:
+          type: file
+          description: Summary for the report
+          pattern: "*_pqtl.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: versions.yml
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

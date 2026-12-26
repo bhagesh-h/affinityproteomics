@@ -4,7 +4,7 @@
 %%metro file: models_in | YAML
 %%metro file: check_out | TSV
 %%metro file: norm_out | RDS
-%%metro file: genotypes_in | GWAS
+%%metro file: genotypes_in | VCF
 %%metro file: omics_in | TSV
 %%metro file: stats_out | TSV
 %%metro file: report_out | HTML
@@ -134,7 +134,11 @@ graph LR
         glmnet -->|olink,separate,bridged,other| coloc
     end
 
-    subgraph report [Other data and report]
+    subgraph report [Genotypes, other data and report]
+        genotypes_in[ ]
+        plink[PLINK 2]
+        regenie[regenie]
+        susie[susieR]
         omics_in[ ]
         mofa[MOFA2]
         mixomics[mixOmics]
@@ -146,6 +150,10 @@ graph LR
         multiqc[MultiQC]
         multiqc_out[ ]
 
+        genotypes_in -->|olink,separate,bridged,other| plink
+        plink -->|olink,separate,bridged,other| regenie
+        regenie -->|olink,separate,bridged,other| susie
+        susie -->|olink,separate,bridged,other| mofa
         omics_in -->|olink,separate,bridged,other| mofa
         mofa -->|olink,separate,bridged,other| mixomics
         mixomics -->|olink,separate,bridged,other| ggplot
@@ -157,21 +165,13 @@ graph LR
         multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    subgraph integrate [Planned: own genetic data, more knowledge]
-        plink[PLINK 2]
-        regenie[regenie]
-        susie[susieR]
+    subgraph integrate [Planned: more knowledge]
         decoupler[decoupleR]
         omnipath[OmniPath]
         opentargets[Open Targets]
-        genotypes_in[ ]
 
-        plink -->|olink,separate,bridged,other| regenie
-        regenie -->|olink,separate,bridged,other| susie
-        susie -->|olink,separate,bridged,other| decoupler
         decoupler -->|olink,separate,bridged,other| omnipath
         omnipath -->|olink,separate,bridged,other| opentargets
-        genotypes_in -->|olink,separate,bridged,other| plink
     end
 
     pandas -->|olink,separate,bridged| lod
@@ -182,5 +182,5 @@ graph LR
     survival -->|olink,bridged,other| msigdb
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
-    coloc -->|olink,separate,bridged,other| mofa
-    multiqc -->|olink,separate,bridged,other| plink
+    coloc -->|olink,separate,bridged,other| plink
+    multiqc -->|olink,separate,bridged,other| decoupler

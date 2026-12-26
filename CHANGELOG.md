@@ -14,6 +14,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
 - Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
+- Genetic variants that change the level of a protein (`--genotypes`), with PLINK 2, regenie and susieR: near the gene and far away, the variants that could be the reason, variants that change the protein itself, and swapped samples
 - Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`)
 - Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with calibration, net benefit and datasets that are kept back
 - Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)
@@ -54,6 +55,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 
 ### `Fixed`
 
+- The genetic support had no address of its Singularity image, so it only worked with Docker and Conda
 - Files without plate names stopped the exploration and the models with an error
 - Gene sets were called significant too often, because the proteins of a set go together in blood more than the default of cameraPR expects. The pipeline now uses values that were tested with public Olink data
 - Concentrations (`quant_type` set to `QUANT`) were put on the log2 scale twice: once when they were read, and again in the quality control, the normalisation and the models. NPX values were not affected

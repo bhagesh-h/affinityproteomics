@@ -34,6 +34,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     models      // channel: value, list of the models as maps
     replication //    path: results of an independent study, or []
     genetics    // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
+    genotypes   // channel: value, map with the files of the genotypes, empty without genotypes
     omics       // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
 
     main:
@@ -63,6 +64,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.aging_clocks,
         replication,
         genetics,
+        genotypes,
         omics,
         params.skip_context,
         params.context_annotation ? file(params.context_annotation, checkIfExists: true) : [],
@@ -103,6 +105,12 @@ workflow {
         params.accept_noncommercial_clocks,
         params.genetic_studies,
         params.confirm_genetic_assumptions,
+        params.genotypes,
+        params.genotype_build,
+        params.genotype_samples,
+        params.genotype_covariates,
+        params.gene_positions,
+        params.variant_consequences,
         params.omics,
         params.lod_method,
         params.lod_group,
@@ -123,6 +131,7 @@ workflow {
         PIPELINE_INITIALISATION.out.models,
         PIPELINE_INITIALISATION.out.replication,
         PIPELINE_INITIALISATION.out.genetics,
+        PIPELINE_INITIALISATION.out.genotypes,
         PIPELINE_INITIALISATION.out.omics
     )
     //

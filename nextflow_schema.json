@@ -437,6 +437,58 @@
                     "description": "You have read the assumptions of Mendelian randomisation in the documentation, and they are reasonable for your studies.",
                     "fa_icon": "fas fa-check-double"
                 },
+                "genotypes": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(pgen|bed|vcf|vcf\\.gz|bcf)$",
+                    "description": "Genotypes of the people of the study, to find variants that change the level of a protein.",
+                    "help_text": "PLINK files (`.pgen` or `.bed`, with the two other files next to it) or one VCF or BCF file with all chromosomes. At least 50 people with proteins are needed, and 500 or more are better. Needs --samples and --genotype_build.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "genotype_build": {
+                    "type": "string",
+                    "enum": ["GRCh37", "GRCh38"],
+                    "description": "Genome build of the genotypes.",
+                    "help_text": "With GRCh37, give the positions of the genes with --gene_positions, because the built-in positions belong to GRCh38.",
+                    "fa_icon": "fas fa-map-marker-alt"
+                },
+                "genotype_samples": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with the columns genotype_id and subject_id, if the IDs of the genotypes differ from the sample table.",
+                    "fa_icon": "fas fa-link"
+                },
+                "genotype_covariates": {
+                    "type": "string",
+                    "pattern": "^[^\\s,]+(,[^\\s,]+)*$",
+                    "description": "Columns of the sample table whose effects are removed from the protein values before the genetic tests, separated by commas.",
+                    "help_text": "Without it, age and reported_sex are used if the sample table has them. Dataset, plate and the principal components of the genotypes are always included.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "gene_positions": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with the columns uniprot, chromosome, start and end. Nothing is downloaded then.",
+                    "help_text": "Without it, the positions of the Human Protein Atlas are downloaded (GRCh38).",
+                    "fa_icon": "fas fa-map"
+                },
+                "variant_consequences": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with the columns chromosome, position, ref, alt, gene and consequence, to find variants that change the protein itself.",
+                    "help_text": "The consequences are named as in Ensembl VEP, for example missense_variant. Such a variant can change how well the antibody binds, although the amount of the protein is the same.",
+                    "fa_icon": "fas fa-exclamation-triangle"
+                },
                 "omics": {
                     "type": "string",
                     "format": "file-path",
