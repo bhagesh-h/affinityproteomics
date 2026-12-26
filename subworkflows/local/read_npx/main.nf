@@ -2,6 +2,7 @@
 // Read vendor exports into one table with fixed columns and check them (M01 to M03)
 //
 
+include { NPX_MASSSPEC          } from '../../../modules/local/npx/massspec'
 include { NPX_INSPECT           } from '../../../modules/local/npx/inspect'
 include { OLINKANALYZE_READWIDE } from '../../../modules/local/olinkanalyze/readwide'
 include { NPX_HARMONISE         } from '../../../modules/local/npx/harmonise'
@@ -24,18 +25,23 @@ workflow READ_NPX {
 
     NPX_INSPECT(ch_files)
 
-    // Wide exports are changed to the long layout by the vendor package first
+    // Wide exports are changed to the long layout by the vendor package first, and peptides to proteins
     def ch_inspected = ch_files
         .join(NPX_INSPECT.out.json, failOnMismatch: true, failOnDuplicate: true)
         .branch { _meta, _npx_file, json ->
             wide: new groovy.json.JsonSlurper().parseText(json.text).layout == 'wide'
+            peptides: new groovy.json.JsonSlurper().parseText(json.text).layout == 'peptides'
             long_format: true
         }
     OLINKANALYZE_READWIDE(ch_inspected.wide.map { meta, npx_file, _json -> [meta, npx_file] })
     def ch_wide = OLINKANALYZE_READWIDE.out.npx
         .join(ch_inspected.wide.map { meta, _npx_file, json -> [meta, json] }, failOnMismatch: true, failOnDuplicate: true)
 
-    NPX_HARMONISE(ch_inspected.long_format.mix(ch_wide), platforms, synonyms, panel_annotation)
+    NPX_MASSSPEC(ch_inspected.peptides.map { meta, npx_file, _json -> [meta, npx_file] })
+    def ch_proteins = NPX_MASSSPEC.out.proteins
+        .join(ch_inspected.peptides.map { meta, _npx_file, json -> [meta, json] }, failOnMismatch: true, failOnDuplicate: true)
+
+    NPX_HARMONISE(ch_inspected.long_format.mix(ch_wide, ch_proteins), platforms, synonyms, panel_annotation)
 
     // The vendor package only knows its own platform
     def ch_platform = NPX_HARMONISE.out.npx.branch { meta, _npx ->

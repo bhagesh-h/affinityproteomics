@@ -14,7 +14,7 @@
 %%metro line: olink | Olink, one dataset | #0072B2
 %%metro line: separate | Olink, datasets without shared samples | #009E73
 %%metro line: bridged | Olink, datasets joined by shared samples | #E69F00
-%%metro line: other | SomaScan or NULISA, one dataset | #CC79A7
+%%metro line: other | SomaScan, NULISA or mass spectrometry | #CC79A7
 %%metro legend: bl
 %%metro font_scale: 1.6
 %%metro stroke_scale: 1.3
@@ -37,6 +37,7 @@ graph LR
         openpyxl[openpyxl]
         arrow[PyArrow]
         checknpx[OlinkAnalyze]
+        limpa[limpa]
         pandas[pandas]
         check_out[ ]
         samples_in[ ]
@@ -47,7 +48,8 @@ graph LR
         arrow -->|olink,separate,bridged| checknpx
         checknpx -->|olink,separate,bridged| pandas
         pandas -->|olink,separate,bridged,other| check_out
-        arrow -->|other| pandas
+        arrow -->|other| limpa
+        limpa -->|other| pandas
         samples_in -->|olink,separate,bridged,other| schema
     end
 
@@ -155,8 +157,7 @@ graph LR
         multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    subgraph integrate [Planned: mass spectrometry, own genetic data, more knowledge]
-        limpa[limpa]
+    subgraph integrate [Planned: own genetic data, more knowledge]
         plink[PLINK 2]
         regenie[regenie]
         susie[susieR]
@@ -165,7 +166,6 @@ graph LR
         opentargets[Open Targets]
         genotypes_in[ ]
 
-        limpa -->|olink,separate,bridged,other| plink
         plink -->|olink,separate,bridged,other| regenie
         regenie -->|olink,separate,bridged,other| susie
         susie -->|olink,separate,bridged,other| decoupler
@@ -183,4 +183,4 @@ graph LR
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
     coloc -->|olink,separate,bridged,other| mofa
-    multiqc -->|olink,separate,bridged,other| limpa
+    multiqc -->|olink,separate,bridged,other| plink

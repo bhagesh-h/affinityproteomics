@@ -27,6 +27,13 @@ The most important decisions are made before the first sample is measured. Ask t
 - **Repeated measurements of a sample** are used for the precision. Only the best one is used in the models, because counting a sample twice makes the results look too certain.
 - **Missing values are not filled in.** Each protein is tested with the samples that have a value.
 
+## Mass spectrometry
+
+- **limpa makes the protein values.** It uses the fact that low peptides are missing more often. Filling the gaps with a small number, as is often done, makes differences between groups look too large or too certain. [DEqMS](https://doi.org/10.1074/mcp.TIR119.001646) uses the number of peptides for the precision, but it does not model missing values.
+- **A protein without any peptide in a sample is below the limit of detection.** The checks for such values then work as for the other platforms.
+- **The precision of each protein value is not used in the models.** limpa has its own test, which gives values from few peptides less weight. In simulated studies without any difference, the models of this pipeline gave P below 0.05 for 5 to 6% of the proteins, as they should. The test of limpa gave up to 10% for proteins with missing peptides, and both found about the same number of planted differences. The number of peptides is in the column `count`.
+- **Only peptides with a q value of 0.01 or less are used:** `Q.Value` with `Lib.Q.Value` and `Lib.PG.Q.Value`, as limpa does. If DIA-NN searched only once, the library values are 0, and `Global.Q.Value` and `Global.PG.Q.Value` are used.
+
 ## Several datasets
 
 - **With bridge samples:** the median of the differences between the pairs, for each assay, as in OlinkAnalyze.

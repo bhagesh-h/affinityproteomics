@@ -11,7 +11,7 @@
 
 ## Introduction
 
-**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA.
+**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA, and peptide tables of mass spectrometry.
 
 - **What you need:** the NPX export that the laboratory sends you, in the long format, and optionally a table that describes your samples.
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
@@ -26,7 +26,7 @@ Each station on the map is a tool or a data resource. Sections 1 to 7 work today
 | Olink, one dataset                       | One or more export files of one product and one sample material                                                                                                                                                                               |
 | Olink, datasets without shared samples   | Each dataset is analysed on its own. With `strategy: meta` in a model, metafor combines the results                                                                                                                                           |
 | Olink, datasets joined by shared samples | The same people were measured at the same time point in both datasets. OlinkAnalyze uses these bridge samples to put the values on one scale, and the datasets are analysed as one. Also possible between Explore 3072, Explore HT and Reveal |
-| SomaScan or NULISA, one dataset          | OlinkAnalyze only knows Olink data, so its steps are left out. OrganAge is for SomaScan, not for NULISA. The clock PAC is only for Olink, so this line passes below its station                                                               |
+| SomaScan, NULISA or mass spectrometry    | One dataset. OlinkAnalyze only knows Olink data, so its steps are left out. limpa is only for mass spectrometry, and OrganAge only for SomaScan. The clock PAC is only for Olink, so this line passes below its station                       |
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -34,7 +34,7 @@ Each station on the map is a tool or a data resource. Sections 1 to 7 work today
 
 1. **Start-up checks.** The samplesheet, the sample table and the models are checked against their schemas and against each other before any task starts. All problems of a table are reported together.
 2. **Inspect.** The build of each file is recognised: CSV, TXT, Parquet, Excel, zip or gz, the separator, the decimal sign, and long or wide layout. Files with Ct values are refused.
-3. **Harmonise.** Every export gets the same columns. IDs are read as text, so leading zeros stay. Every change is written to a log.
+3. **Harmonise.** Every export gets the same columns. Peptides of mass spectrometry become one value for each protein with limpa, which takes missing peptides into account. IDs are read as text, so leading zeros stay. Every change is written to a log.
 4. **Check.** Fixed rules look for duplicated samples, damaged IDs, missing panels, mixed normalisations and more. The `check_npx()` function of [OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze) gives a second opinion.
 5. **Limit of detection.** It comes from the negative controls, from a fixed LOD file of the vendor or from the export. Every value is marked as above or below it, and every assay gets the share of samples below it.
 6. **Assay quality.** Every assay gets its precision from repeated controls, the warnings of the laboratory, and the agreement with other assays of the same protein.

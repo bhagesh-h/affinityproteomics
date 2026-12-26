@@ -22,6 +22,7 @@
 
   > Nevola K, Sun J, Guess M, et al. OlinkAnalyze: Facilitate Analysis of Proteomic Data from Olink. R package. https://cran.r-project.org/package=OlinkAnalyze
 
+- [limpa](https://doi.org/10.1101/2025.04.28.651125), protein values from peptides with missing values
 - [limma](https://doi.org/10.1093/nar/gkv007)
 - [variancePartition and dream](https://doi.org/10.1093/bioinformatics/btaa687)
 - [variancePartition, shares of the differences](https://doi.org/10.1186/s12859-016-1323-z)

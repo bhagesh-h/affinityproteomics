@@ -15,6 +15,7 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 | PyYAML               | MIT               | `NPX_*`                             | Library                                                                                          |
 | R                    | GPL-2.0-or-later  | `OLINKANALYZE_*`                    | Language                                                                                         |
 | OlinkAnalyze         | AGPL-3.0-or-later | `OLINKANALYZE_*`                    | Unmodified package from CRAN, in its own process and container. No source code is copied from it |
+| limpa                | GPL-3.0-or-later  | `NPX_MASSSPEC`                      | R package                                                                                        |
 | limma                | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_ENRICHMENT` | R package                                                                                        |
 | variancePartition    | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_EXPLORE`    | R package                                                                                        |
 | SummarizedExperiment | Artistic-2.0      | `NPX_EXPLORE`, `NPX_MODULES`        | R package                                                                                        |

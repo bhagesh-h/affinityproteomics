@@ -10,6 +10,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 ### `Added`
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
+- Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`)
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
 - Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
@@ -53,6 +54,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 
 ### `Fixed`
 
+- Files without plate names stopped the exploration and the models with an error
 - Gene sets were called significant too often, because the proteins of a set go together in blood more than the default of cameraPR expects. The pipeline now uses values that were tested with public Olink data
 - Concentrations (`quant_type` set to `QUANT`) were put on the log2 scale twice: once when they were read, and again in the quality control, the normalisation and the models. NPX values were not affected
 

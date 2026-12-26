@@ -315,6 +315,13 @@ def adat_long(text, file):
     return long.assign(Panel=f"SomaScan {version}".strip(), PanelVersion=version, Normalization=header.get("ProcessSteps", ""))
 
 
+# Tables with one row for each peptide and run, and the columns that tell them apart
+PEPTIDE_TABLES = {
+    "DIA-NN": {"Run", "Precursor.Id", "Protein.Group", "Precursor.Normalised"},
+    "quantms": {"ProteinName", "PeptideSequence", "PrecursorCharge", "Run", "Intensity"},
+}
+
+
 def inspect_export(path):
     """Describe an export without interpreting its values."""
     raw, inner, compression, notes = open_export(path)
@@ -366,8 +373,11 @@ def inspect_export(path):
                 info["n_rows"] = sum(1 for line in text.split("\n")[1:] if line.strip())
     if info["layout"] == "long":
         keys = {column_key(name) for name in info["columns"]}
-        kind = {"npx": "NPX", "npq": "NPQ", "quantifiedvalue": "QUANT", "ct": "Ct"}
+        kind = {"npx": "NPX", "npq": "NPQ", "log2intensity": "log2 intensity", "quantifiedvalue": "QUANT", "ct": "Ct"}
         info["quant_type"] = next((label for key, label in kind.items() if key in keys), "unknown")
+        for software, needed in PEPTIDE_TABLES.items():
+            if needed <= set(info["columns"]):
+                info.update(layout="peptides", quant_type="peptides", software=software)
     return info
 
 

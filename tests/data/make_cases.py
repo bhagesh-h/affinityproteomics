@@ -485,5 +485,53 @@ def genetics():
     write("genetic_studies.csv", "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\nprotein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
 
 
+def mass_spectrometry():
+    """DIA-NN report and quantms table of one artificial study: 24 people, 80 proteins, 1 to 6 peptides for each.
+
+    A peptide is seen with a chance that falls with its intensity, as in real data. What is planted, by the number of the protein:
+      0 to 7     1.5 higher in cases (log2)
+      8          a group of two proteins that cannot be told apart
+      79         a contaminant
+    One peptide of protein 9 is a wrong identification with a high q value.
+    """
+    numbers = random.Random(29)
+    people = [(f"run_{index + 1:02d}", "case" if index % 2 else "control", numbers.randrange(35, 75), "female" if index % 4 < 2 else "male") for index in range(24)]
+    report, msstats = [], []
+    amounts = {(run, protein): numbers.gauss(0, 0.4) + 1.5 * (group == "case") * (protein < 8) for run, group, _, _ in people for protein in range(80)}
+    for protein in range(80):
+        name = "P70008;P70108" if protein == 8 else "Cont_P79" if protein == 79 else f"P7{protein:04d}"[:6]
+        level = numbers.uniform(17, 27)
+        for peptide in range(1 + protein % 6):
+            own = level + numbers.gauss(0, 1)
+            sequence, charge = f"PEPTIDE{chr(65 + protein // 26)}{chr(65 + protein % 26)}{'AGLVK'[:1 + peptide % 5]}{'S' * (peptide // 5)}R", 2 + peptide % 2
+            for run, _, _, _ in people:
+                value = own + amounts[run, protein] + numbers.gauss(0, 0.2)
+                if numbers.random() > 1 / (1 + math.exp(-0.9 * (value - 19))):
+                    continue
+                q = 0.03 if protein == 9 and peptide == 0 else 0.001
+                report.append([run, f"{sequence}{charge}", name, f"MS{protein}", f"{2**value:.2f}", q, q, q, 0.001])
+                msstats.append([";".join(f"sp|{one}|NAME_HUMAN" for one in name.split(";")) if protein != 79 else name, sequence, charge, "NA", 0, "L", "all", run, run, f"{2**value:.2f}"])
+    for name, separator, head, rows in (
+        ("diann_report.tsv", "\t", ["Run", "Precursor.Id", "Protein.Group", "Genes", "Precursor.Normalised", "Q.Value", "Global.Q.Value", "Lib.Q.Value", "PG.Q.Value"], report),
+        ("quantms_msstats.csv", ",", ["ProteinName", "PeptideSequence", "PrecursorCharge", "FragmentIon", "ProductCharge", "IsotopeLabelType", "Condition", "BioReplicate", "Run", "Intensity"], msstats),
+    ):
+        write(name, "".join(separator.join(map(str, row)) + "\n" for row in [head, *rows]))
+    head, *lines = (FOLDER / "diann_report.tsv").read_text().splitlines()
+    write("diann_few_runs.tsv", "\n".join([head, *(line for line in lines if line[:6] in ("run_01", "run_02"))]) + "\n")
+    write("samplesheet_massspec.csv", "dataset,npx_file,product,matrix\nspectra,diann_report.tsv,massspec,plasma_edta\n")
+    write("massspec_samples.csv", "dataset,sample_id,subject_id,group,age,reported_sex\n" + "".join(f"spectra,{run},S{run[4:]},{group},{age},{sex}\n" for run, group, age, sex in people))
+    write("models_massspec.yml", """- name: group
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+""")
+
+
 genetics()
+mass_spectrometry()
 main()

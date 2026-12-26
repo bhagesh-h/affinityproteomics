@@ -96,6 +96,21 @@ nulisa:
   sample_control_patterns: {}
   assay_control_patterns: {}
 
+# Protein values that the pipeline makes from a table of peptides
+massspec:
+  unit: log2 intensity
+  value_column: log2_intensity
+  scale: log2
+  max_log2: 64
+  feature_id_pattern: "^.+$"
+  min_negative_controls: 3
+  products:
+    massspec:
+      panels: [{ pattern: "^mass spectrometry$", min: 1 }]
+      metadata: []
+  sample_control_patterns: {}
+  assay_control_patterns: {}
+
 # Sample material written into the file, and the values of the 'matrix' column it agrees with
 matrices:
   plasma: [plasma_edta, plasma_citrate, plasma_heparin]

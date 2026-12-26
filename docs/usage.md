@@ -4,7 +4,7 @@
 
 ## Introduction
 
-The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
+The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA, and peptide tables of mass spectrometry also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
 
 **Run the checks first:** `--check_only` lists every finding and does not stop at errors.
 
@@ -37,14 +37,14 @@ cohort_b,cohort_b_inflammation.csv,explore3072,serum
 cohort_b,cohort_b_oncology.csv,explore3072,serum
 ```
 
-| Column       | Required | Description                                                                                                                                                                           |
-| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataset`    | yes      | Name of the project. Files with the same name are joined. Letters, digits and `_`                                                                                                     |
-| `npx_file`   | yes      | Path to the export, without spaces. A relative path starts at the folder of the samplesheet                                                                                           |
-| `product`    | yes      | `target48`, `target96`, `flex`, `focus`, `explore384`, `explore1536`, `explore3072`, `explore_ht` or `reveal`. Other platforms: `somascan5k`, `somascan7k`, `somascan11k` or `nulisa` |
-| `matrix`     | yes      | Sample material: `plasma_edta`, `plasma_citrate`, `plasma_heparin`, `serum`, `csf` or `other`                                                                                         |
-| `quant_type` | no       | `NPX` (default) or `QUANT` for absolute concentrations                                                                                                                                |
-| `lod_file`   | no       | Fixed LOD file of the vendor for this dataset (`.csv`), see [Limit of detection](#limit-of-detection)                                                                                 |
+| Column       | Required | Description                                                                                                                                                                                       |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataset`    | yes      | Name of the project. Files with the same name are joined. Letters, digits and `_`                                                                                                                 |
+| `npx_file`   | yes      | Path to the export, without spaces. A relative path starts at the folder of the samplesheet                                                                                                       |
+| `product`    | yes      | `target48`, `target96`, `flex`, `focus`, `explore384`, `explore1536`, `explore3072`, `explore_ht` or `reveal`. Other platforms: `somascan5k`, `somascan7k`, `somascan11k`, `nulisa` or `massspec` |
+| `matrix`     | yes      | Sample material: `plasma_edta`, `plasma_citrate`, `plasma_heparin`, `serum`, `csf` or `other`                                                                                                     |
+| `quant_type` | no       | `NPX` (default) or `QUANT` for absolute concentrations                                                                                                                                            |
+| `lod_file`   | no       | Fixed LOD file of the vendor for this dataset (`.csv`), see [Limit of detection](#limit-of-detection)                                                                                             |
 
 All files of one dataset need the same product, material and kind of values. Serum and plasma values must not be mixed, so give them different dataset names.
 
@@ -52,10 +52,11 @@ An [example samplesheet](../assets/samplesheet.csv) has been provided with the p
 
 ### Other platforms
 
-| Platform | File                                       | `product`                                   |
-| -------- | ------------------------------------------ | ------------------------------------------- |
-| SomaScan | ADAT file (`.adat`)                        | `somascan5k`, `somascan7k` or `somascan11k` |
-| NULISA   | Long export with the column `NPQ` (`.csv`) | `nulisa`                                    |
+| Platform          | File                                                                                               | `product`                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| SomaScan          | ADAT file (`.adat`)                                                                                | `somascan5k`, `somascan7k` or `somascan11k` |
+| NULISA            | Long export with the column `NPQ` (`.csv`)                                                         | `nulisa`                                    |
+| Mass spectrometry | Main report of DIA-NN (`report.parquet` or `report.tsv`), or the MSstats table of quantms (`.csv`) | `massspec`                                  |
 
 All steps work as for Olink data, with these differences:
 
@@ -64,6 +65,9 @@ All steps work as for Olink data, with these differences:
 - **Only reagents for human proteins are tested.** Reagents for proteins of other species and control reagents stay in the table of all values.
 - **Limit of detection of SomaScan:** the median of the buffer wells plus 3.3 times their scaled median absolute deviation, as in the vendor package SomaDataIO. The vendor advises to use it with care for plasma and serum.
 - **NULISA files have no UniProt IDs.** Give a table with the columns `AlamarTargetID` and `UniProt` with `--panel_annotation`. Without it, the names of the assays are used, and proteins cannot be matched by UniProt ID.
+- **Mass spectrometry starts from peptides, not from proteins.** The search of the raw files is done before with [DIA-NN](https://github.com/vdemichev/DiaNN) or [quantms](https://quantms.org). The package [limpa](https://bioconductor.org/packages/limpa) makes one value for each protein from its peptides. The sample IDs are the names of the runs in that file. At least 4 runs are needed.
+- **Missing peptides are not random.** Low peptides are missing more often than high ones. limpa estimates from your data how the chance of detection depends on the intensity, and uses it for the protein values. A protein without any detected peptide in a sample counts as below the limit of detection.
+- **Protein groups:** if peptides cannot tell several proteins apart, `feature_id` has the whole group, and the first protein gives the name and the UniProt ID.
 - Steps that need the package OlinkAnalyze are left out: its checks, intensity normalisation and bridging. Datasets of different platforms are never merged. Use the same model in each dataset and compare the results. `strategy: meta` joins the results of different people only. If the same people were measured on both platforms, it would count them twice.
 
 ## Sample table
