@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
-from npx_common import InputError, examples, log2_values, run, write_parquet, write_tsv
+from npx_common import InputError, examples, run, write_parquet, write_tsv
 
 PERMUTATIONS = 9999
 P_LIMIT = 0.01
@@ -155,7 +155,7 @@ def main():
                 balance.append(row | {"what_to_do": advice if row["result"] == "differs" else ""})
 
     # --- values ---
-    before = log2_values(used, args.quant_type)
+    before = used["value"]
     controls = data[(data["sample_type"] == "SAMPLE_CONTROL") & (data["assay_type"] == "assay") & data["plate_id"].notna()]
     first = used.drop_duplicates("feature_id").set_index("feature_id")
     assays = first[["dataset", "uniprot", "assay", "panel"]].copy()
@@ -166,7 +166,7 @@ def main():
     assays["smallest_plate"] = sizes.reindex_like(placed).fillna(0).where(placed.notna()).min(axis=1).astype("int64")
     assays["difference"] = spread(plate_medians(used, before))
     assays["plate_percent"] = explained(used, before)
-    assays["control_difference"] = spread(plate_medians(controls, log2_values(controls, args.quant_type)))
+    assays["control_difference"] = spread(plate_medians(controls, controls["value"]))
 
     several = assays["plates"] > 1
     if args.shifts:

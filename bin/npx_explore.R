@@ -33,11 +33,9 @@ read_tables <- function(paths) {
     }))
 }
 
-columns <- c("dataset", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "panel", "block", "plate_id", "value", "unit", "below_lod", "use")
+columns <- c("dataset", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "panel", "block", "plate_id", "value", "below_lod", "use")
 data <- as.data.frame(arrow::read_parquet(args[["npx"]], col_select = dplyr::all_of(columns)))
 data <- data[data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay", ]
-change <- !(data[["unit"]] %in% c("NPX", NA))
-data[["value"]][change] <- suppressWarnings(log2(data[["value"]][change]))
 data[["value"]][!is.finite(data[["value"]])] <- NA
 data[["key"]] <- paste(data[["dataset"]], data[["sample_id"]], sep = "|")
 features <- data[!duplicated(data[["feature_id"]]), c("feature_id", "uniprot", "assay", "panel", "block")]

@@ -15,7 +15,7 @@ import sys
 import numpy as np
 import pandas as pd
 import yaml
-from npx_common import flag_table, log2_values, run, write_tsv
+from npx_common import flag_table, run, write_tsv
 
 MIN_PER_SEX = 5
 MIN_SEPARATION = 3  # distance between women and men in SD
@@ -38,7 +38,7 @@ def sample_matrix(samples):
     samples = samples.assign(measured=samples["sample_id"].where(~twice, samples["sample_uid"]), plate=samples["plate_id"].where(twice))
     names = samples.drop_duplicates("measured").set_index("measured")[["sample_id", "plate"]].rename(columns={"plate": "plate_id"})
     good = samples[samples["sample_qc"] != "FAIL"]
-    matrix = good.pivot_table(index="measured", columns="feature_id", values="log2").reindex(names.index)
+    matrix = good.pivot_table(index="measured", columns="feature_id", values="value").reindex(names.index)
     return matrix, names
 
 
@@ -169,7 +169,6 @@ def main():
     parser.add_argument("--npx", required=True, help="values with the column below_lod")
     parser.add_argument("--samples", help="matched sample table of npx_check.py")
     parser.add_argument("--markers", required=True, help="proteins used by the checks (.yml)")
-    parser.add_argument("--quant_type", choices=["NPX", "QUANT"], default="NPX")
     parser.add_argument("--outlier_sd", type=float, default=3, help="limit of the red cell score in robust standard deviations")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--prefix", required=True)
@@ -179,7 +178,6 @@ def main():
         markers = yaml.safe_load(handle)
     data = pd.read_parquet(args.npx)
     samples = data[(data["assay_type"] == "assay") & (data["sample_type"] == "SAMPLE")].copy()
-    samples["log2"] = log2_values(samples, args.quant_type)
     matrix, table = sample_matrix(samples)
 
     reported = person = None

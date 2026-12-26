@@ -12,7 +12,6 @@ import traceback
 import zipfile
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -73,13 +72,6 @@ def examples(values, limit=5):
     """Short, sorted list for messages."""
     values = sorted({str(value) for value in values})
     return ", ".join(values[:limit]) + (f" and {len(values) - limit} more" if len(values) > limit else "")
-
-
-def log2_values(data, quant_type):
-    """Values on a log2 scale. NPX has it already, concentrations are changed."""
-    if quant_type == "NPX":
-        return data["value"]
-    return np.log2(data["value"].where(data["value"] > 0))
 
 
 def flag_table(rows):
