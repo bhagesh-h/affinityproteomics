@@ -18,6 +18,8 @@ params:
 
 ```{r}
 library(ggplot2)
+# The same results give the same file
+htmlwidgets::setWidgetIdSeed(1)
 files <- function(end) sort(list.files(params$folder, pattern = paste0(end, "$"), full.names = TRUE), method = "radix")
 read <- function(path) read.delim(path, quote = "", check.names = FALSE, colClasses = c(contrast = "character"))
 answers <- lapply(files("_summary.json"), jsonlite::fromJSON, simplifyVector = FALSE)

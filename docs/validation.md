@@ -72,6 +72,14 @@ Also made once, with made-up data and without a script in the repository:
 - **Genotypes:** no false region in 23 studies without effects. Swapped pairs found in 5 of 5 studies with strong variants.
 - **Gene sets of a small panel and RNA together:** no false set in 150 studies with 92 proteins and 5,000 genes.
 
+## Same results again
+
+Checked with the test data and nearly all options (61 tasks):
+
+- **Without a network** in the containers, all tasks finish, if the files of the knowledge resources are given.
+- **With `-resume`**, only MultiQC runs again, because its page contains the name of the run.
+- **Two runs from the start** give identical files. Exceptions are MultiQC and `pipeline_info/`, which contain times.
+
 ## Not checked
 
 - Models on public data with real traits. No public Olink dataset that we found has a sample table with traits.
