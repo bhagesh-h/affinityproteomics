@@ -1,0 +1,96 @@
+{
+    "clocks - stub": {
+        "content": [
+            {
+                "table": [
+                    "aging_clocks_sources.tsv:md5,03f898cdeb1e74a793f06ba8e8b8d189"
+                ],
+                "versions": [
+                    "versions.yml:md5,e2641a572630d832b48dcd71ae57bde9"
+                ],
+                "weights": [
+                    "aging_clocks.tsv:md5,a313445e787b0f1050b53b4570847720"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T11:14:00.665594809",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "clocks - weights of the container": {
+        "content": [
+            [
+                "clock\ttitle\tscores\tproduct\tlicence\tsource\tweights_from",
+                "pac\tAge that fits the risk of death\t1\texplore3072\tCC BY 4.0 (article)\thttps://doi.org/10.1111/acel.14195\tcontainer",
+                "organage_somascan\tAge of single organs\t13\tsomascan5k, somascan7k, somascan11k\tMIT\thttps://doi.org/10.1038/s41586-023-06802-1\tcontainer"
+            ],
+            [
+                "score",
+                "platform",
+                "product",
+                "uniprot",
+                "assay",
+                "feature_id",
+                "coefficient",
+                "mean",
+                "sd",
+                "intercept",
+                "predicts",
+                "source",
+                "licence"
+            ],
+            {
+                "organage_somascan Adipose somascan11k": 6,
+                "organage_somascan Adipose somascan5k": 6,
+                "organage_somascan Adipose somascan7k": 6,
+                "organage_somascan Artery somascan11k": 15,
+                "organage_somascan Artery somascan5k": 15,
+                "organage_somascan Artery somascan7k": 15,
+                "organage_somascan Brain somascan11k": 203,
+                "organage_somascan Brain somascan5k": 203,
+                "organage_somascan Brain somascan7k": 203,
+                "organage_somascan Conventional somascan11k": 3123,
+                "organage_somascan Conventional somascan5k": 3123,
+                "organage_somascan Conventional somascan7k": 3123,
+                "organage_somascan Heart somascan11k": 9,
+                "organage_somascan Heart somascan5k": 9,
+                "organage_somascan Heart somascan7k": 9,
+                "organage_somascan Immune somascan11k": 173,
+                "organage_somascan Immune somascan5k": 173,
+                "organage_somascan Immune somascan7k": 173,
+                "organage_somascan Intestine somascan11k": 34,
+                "organage_somascan Intestine somascan5k": 34,
+                "organage_somascan Intestine somascan7k": 34,
+                "organage_somascan Kidney somascan11k": 13,
+                "organage_somascan Kidney somascan5k": 13,
+                "organage_somascan Kidney somascan7k": 13,
+                "organage_somascan Liver somascan11k": 112,
+                "organage_somascan Liver somascan5k": 112,
+                "organage_somascan Liver somascan7k": 112,
+                "organage_somascan Lung somascan11k": 10,
+                "organage_somascan Lung somascan5k": 10,
+                "organage_somascan Lung somascan7k": 10,
+                "organage_somascan Muscle somascan11k": 19,
+                "organage_somascan Muscle somascan5k": 19,
+                "organage_somascan Muscle somascan7k": 19,
+                "organage_somascan Organismal somascan11k": 2653,
+                "organage_somascan Organismal somascan5k": 2653,
+                "organage_somascan Organismal somascan7k": 2653,
+                "organage_somascan Pancreas somascan11k": 35,
+                "organage_somascan Pancreas somascan5k": 35,
+                "organage_somascan Pancreas somascan7k": 35,
+                "pac explore3072": 129
+            },
+            [
+                "versions.yml:md5,4ea218c502cbd30c730e96a10bd21712"
+            ]
+        ],
+        "timestamp": "2026-12-26T11:13:56.815822098",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

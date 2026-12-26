@@ -146,4 +146,41 @@ nextflow_pipeline {
             assert (workflow.stdout + workflow.stderr).toString().contains("these models are not in --models: group_v1")
         }
     }
+
+    test("aging clocks - name and licence") {
+        when {
+            params {
+                input        = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples      = null
+                aging_clocks = "pac,organage_olink"
+                outdir       = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("The licence of these aging clocks forbids commercial use: organage_olink.")
+        }
+    }
+
+    test("published scores - rows that do not fit together") {
+        when {
+            params {
+                input        = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples      = null
+                score_models = "$projectDir/tests/data/cases/score_models_wrong.csv"
+                outdir       = "$outputDir"
+            }
+        }
+        then {
+            def text = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert text.contains("these scores have rows without a protein") },
+                { assert text.contains("more than one row in the same score: KLK3 in twice") },
+                { assert text.contains("the score 'changing' has different values in these columns") }
+            )
+        }
+    }
 }

@@ -11,6 +11,7 @@ process NPX_SCORES {
     tuple val(meta), path(matrix), path(features), path(samples), path(gene_sets, stageAs: 'results/*')
     path chosen     , stageAs: 'chosen/*'
     path collections, stageAs: 'collections/*'
+    path models     , stageAs: 'models/?/*'
 
     output:
     tuple val(meta), path("${prefix}_scored_sets.tsv")               , emit: sets
@@ -29,6 +30,7 @@ process NPX_SCORES {
         ${chosen ? "--chosen ${chosen}" : ''} \\
         ${collections ? "--collections ${collections}" : ''} \\
         ${gene_sets ? "--gene_sets ${gene_sets}" : ''} \\
+        ${models ? "--models ${models} --platform ${meta.platform ?: 'olink'} --product '${meta.product ?: ''}'" : ''} \\
         --prefix ${prefix} \\
         ${args}
 

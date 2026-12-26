@@ -3,15 +3,20 @@
 
 import csv
 import gzip
+import hashlib
 import io
 import itertools
 import json
+import math
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -161,9 +166,166 @@ class Scores(unittest.TestCase):
         self.assertEqual(sets["origin"].to_dict(), {"FOUND": "chosen_before"})
         self.assertEqual(len(scores), 4)
 
+    def published(self, rows, *extra):
+        pd.DataFrame(rows).to_csv(self.work / "models.csv", index=False)
+        return self.scores("--models", "models.csv", "--platform", "olink", "--product", "explore3072", *extra)
+
+    def test_published_score(self):
+        row = {"score": "AGE", "platform": "olink", "product": "explore3072", "coefficient": 2, "mean": 1, "sd": 0.5, "intercept": 50, "source": "x", "licence": "y"}
+        sets, scores = self.published([{**row, "uniprot": "A"}, {**row, "uniprot": "X", "coefficient": -0.1}])
+        # 50 + 2 * (A - 1) / 0.5 - 0.1 * (10 * A - 1) / 0.5
+        self.assertEqual(scores["score"].round(4).tolist(), [round(50 + 4 * (a - 1) - 0.2 * (10 * a - 1), 4) for a in range(4)])
+        self.assertEqual(sets.loc["AGE", ["origin", "measured", "total", "scored", "scaling"]].tolist(), ["published", 2, 2, "yes", "scaled with the publication"])
+        self.assertEqual(pd.read_parquet(self.work / "out_scores.parquet")["feature_id"].unique().tolist(), ["AGE"])
+
+    def test_published_score_that_does_not_fit(self):
+        row = {"coefficient": 1, "source": "x", "licence": "y"}
+        rows = [{**row, "score": "SOMA", "platform": "somascan", "uniprot": "A"}, {**row, "score": "HT", "platform": "olink", "product": "explore_ht", "uniprot": "A"}]
+        rows += [{**row, "score": "FEW", "platform": "olink", "uniprot": name} for name in ("A", "NOT_MEASURED")]
+        rows += [{**row, "score": "FITS", "platform": "olink, somascan", "uniprot": name} for name in ("A", "C")]
+        sets, scores = self.published(rows)
+        self.assertEqual(scores["set"].unique().tolist(), ["FITS"])
+        self.assertIn("comparable within it", sets.loc["FITS", "scaling"])
+        self.assertIn("made for somascan", sets.loc["SOMA", "scored"])
+        self.assertIn("made for explore_ht", sets.loc["HT", "scored"])
+        self.assertIn("50% of the proteins", sets.loc["FEW", "scored"])
+
+    def test_age_gap(self):
+        """The gap has no relation to the real age, although the estimate does."""
+        rng = np.random.default_rng(1)
+        age = rng.uniform(30, 70, 40)
+        samples = [f"s|{n}" for n in range(40)]
+        pd.DataFrame([age / 20 + rng.normal(0, 0.2, 40)], index=["O1"], columns=samples).rename_axis("feature_id").to_csv(self.work / "matrix.tsv", sep="\t")
+        pd.DataFrame({"sample": samples, "dataset": "s", "sample_id": range(40), "plate": "P", "age": age}).to_csv(self.work / "samples.tsv", sep="\t", index=False)
+        _, scores = self.published([{"score": "AGE", "platform": "olink", "predicts": "age", "uniprot": "A", "coefficient": 5, "source": "x", "licence": "y"}])
+        self.assertEqual(scores["set"].unique().tolist(), ["AGE", "AGE (age gap)"])
+        estimate, gap = (scores.loc[scores["set"] == name, "score"].to_numpy() for name in ("AGE", "AGE (age gap)"))
+        self.assertGreater(np.corrcoef(estimate, age)[0, 1], 0.8)
+        self.assertAlmostEqual(np.corrcoef(gap, age)[0, 1], 0, places=4)
+
+    def test_proteins_by_name_or_assay_id(self):
+        row = {"platform": "olink", "coefficient": 1, "mean": 0, "sd": 1, "source": "x", "licence": "y"}
+        sets, scores = self.published([{**row, "score": "NAME", "assay": "ga"}, {**row, "score": "ID", "feature_id": "O2"}])
+        self.assertEqual(sets["measured"].to_dict(), {"NAME": 1, "ID": 1})
+        self.assertEqual(scores.loc[scores["set"] == "ID", "score"].tolist(), [0, 10, 20, 30])
+
+    def test_numbers_of_the_product(self):
+        """The numbers of the own product are taken, and a table without the column 'product' can be given as well."""
+        row = {"platform": "olink", "uniprot": "A", "mean": 0, "sd": 1, "source": "x", "licence": "y"}
+        pd.DataFrame([{**row, "score": "ANY", "coefficient": 7}]).to_csv(self.work / "other.csv", index=False)
+        pd.DataFrame([{**row, "score": "BOTH", "product": product, "coefficient": n} for product, n in (("explore_ht", 1), ("explore3072", 2))]).to_csv(self.work / "models.csv", index=False)
+        _, scores = self.scores("--models", "models.csv", "other.csv", "--platform", "olink", "--product", "explore3072")
+        self.assertEqual(scores.groupby("set")["score"].max().to_dict(), {"ANY": 21, "BOTH": 6})
+        result = script("npx_scores.py", "--matrix", "matrix.tsv", "--features", "features.tsv", "--samples", "samples.tsv", "--prefix", "out", "--models", "models.csv", "models.csv", cwd=self.work)
+        self.assertIn("more than one table: BOTH", result.stderr)
+
+    def test_age_and_sex_as_part_of_a_score(self):
+        row = {"score": "S", "platform": "olink", "mean": 0, "sd": 1, "source": "x", "licence": "y"}
+        rows = [{**row, "uniprot": "A", "coefficient": 1}, {**row, "uniprot": "@age", "coefficient": 2}, {**row, "uniprot": "@female", "coefficient": 100}]
+        sets, _ = self.published(rows)
+        self.assertIn("needs the column age and reported_sex", sets.loc["S", "scored"])
+        table = pd.read_csv(self.work / "samples.tsv", sep="\t").assign(age=[10, 20, 30, 40], reported_sex=["female", "male", "F", "M"])
+        table.to_csv(self.work / "samples.tsv", sep="\t", index=False)
+        sets, scores = self.published(rows)
+        self.assertEqual(scores["score"].tolist(), [120, 41, 162, 83])
+        self.assertEqual(sets.loc["S", ["measured", "total"]].tolist(), [1, 1])
+
+    def test_sample_without_most_of_the_weight(self):
+        table = pd.read_csv(self.work / "matrix.tsv", sep="\t", index_col=0)
+        table.iloc[0, 0] = np.nan
+        table.iloc[1, 1] = np.nan
+        table.to_csv(self.work / "matrix.tsv", sep="\t")
+        row = {"score": "S", "platform": "olink", "mean": 0, "sd": 1, "source": "x", "licence": "y"}
+        _, scores = self.published([{**row, "uniprot": "A", "coefficient": 100}, {**row, "uniprot": "X", "coefficient": 1}])
+        # The first sample lacks the heavy protein. The second one gets the mean of the light one: (0 + 20 + 30) / 3
+        self.assertTrue(np.isnan(scores["score"].iloc[0]))
+        self.assertAlmostEqual(scores["score"].iloc[1], 100 + 50 / 3, places=3)
+
     def test_only_found_sets(self):
         self.scores("--collections", "all.gmt", "--gene_sets", "tested.tsv")
         self.assertFalse((self.work / "out_scores.parquet").exists())
+
+
+class Clocks(unittest.TestCase):
+    """Small made-up files in the layouts of the authors."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        self.sources = {}
+
+    def add(self, name, layout, product, files, commercial=True):
+        parts = {}
+        for part, text in files.items():
+            path = self.work / f"{name}_{part}"
+            path.write_text(text)
+            parts[part] = [path.name, hashlib.sha256(text.encode()).hexdigest()]
+        platform = "somascan" if "somascan" in product else "olink"
+        self.sources[name] = {"title": name, "platform": platform, "product": product, "licence": "L", "commercial": commercial, "source": "doi", "format": layout, "base": self.work.as_uri() + "/", "files": parts}
+
+    def clocks(self, *extra, stored="nothing"):
+        (self.work / "sources.yml").write_text(yaml.safe_dump(self.sources))
+        command = [sys.executable, str(REPO / "bin" / "npx_clocks.py"), "--sources", "sources.yml", *extra]
+        return subprocess.run(command, cwd=self.work, capture_output=True, text=True, check=False, env={**os.environ, "AGING_CLOCKS": str(self.work / stored)})
+
+    def table(self, *extra, **options):
+        result = self.clocks(*extra, **options)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return pd.read_csv(self.work / "aging_clocks.tsv", sep="\t", keep_default_na=False)
+
+    def test_age_with_the_same_risk(self):
+        numbers = {"shape": 0.1, "rate": 1e-6, "shape0": 0.09, "rate0": 2e-5, "beta_age": 0.1}
+        text = 'f=function(d){\n predictors=c("age","il6",\n"crp")\n betas=c(0.05,0.3,\n-0.2)\n' + "".join(f" {name}={value}\n" for name, value in numbers.items()) + "}\n"
+        self.add("pac", "pac", "explore3072", {"weights": text})
+        table = self.table("--clocks", "pac")
+        self.assertEqual((table["uniprot"] + table["assay"]).tolist(), ["@age", "IL6", "CRP"])
+        values = [50, 1.5, 2.5]
+        estimate = table["intercept"].iloc[0] + (table["coefficient"] * values).sum()
+
+        def risk(shape, rate, total):
+            return rate * math.exp(total) * math.expm1(10 * shape) / shape
+
+        own = risk(numbers["shape"], numbers["rate"], 0.05 * 50 + 0.3 * 1.5 - 0.2 * 2.5)
+        self.assertAlmostEqual(own / risk(numbers["shape0"], numbers["rate0"], numbers["beta_age"] * estimate), 1, places=9)
+
+    def test_first_fold(self):
+        self.add("organs", "organage_olink", "explore3072", {"Liver": "Intercept,ALB,IL6,CRP\n40,1.5,0,-2\n99,9,9,9\n", "Heart": "NPPB,TNNI3\n1,2\n9,9\n"})
+        table = self.table("--clocks", "organs").set_index(["score", "assay"])
+        self.assertEqual(table["coefficient"].to_dict(), {("organs Liver", "ALB"): 1.5, ("organs Liver", "CRP"): -2, ("organs Heart", "NPPB"): 1, ("organs Heart", "TNNI3"): 2})
+        self.assertEqual(table["intercept"].groupby("score").first().to_dict(), {"organs Heart": 0, "organs Liver": 40})
+
+    def test_mean_of_many_models(self):
+        """The weights for log2 values give the same as the steps of the authors, one after the other."""
+        models = "organ,bootstrap_seed,y_intercept,Sex_F,X100.1,X200.22\nLiver,1,[50],2,1,0\nLiver,2,[60],4,3,-1\n"
+        scaling = "organ,protein_seqid,kadrc_mean,kadrc_std\nLiver,100-1,3,0.5\nLiver,200-22,2,0.25\nHeart,100-1,9,9\n"
+        self.add("soma", "organage_somascan", "somascan5k, somascan7k", {"Liver": models, "scaling": scaling, "somascan5k": '{"100-1": 1.5, "200-22": 0.8}', "somascan11k": "{}"})
+        table = self.table("--clocks", "soma")
+        signal, female = {"100-1": 2000.0, "200-22": 150.0}, 1
+        for product, factors in (("somascan5k", {"100-1": 1.5, "200-22": 0.8}), ("somascan7k", {"100-1": 1, "200-22": 1})):
+            scaled = [(math.log10(signal[one] * factors[one]) - mean) / sd for one, mean, sd in (("100-1", 3, 0.5), ("200-22", 2, 0.25))]
+            expected = np.mean([50 + 2 * female + scaled[0], 60 + 4 * female + 3 * scaled[0] - scaled[1]])
+            own = table[table["product"] == product]
+            values = [female if row.uniprot == "@female" else math.log2(signal[row.feature_id]) for row in own.itertuples()]
+            self.assertAlmostEqual(own["intercept"].iloc[0] + ((values - own["mean"]) / own["sd"] * own["coefficient"]).sum(), expected, places=9)
+
+    def test_weights_in_the_container(self):
+        self.add("organs", "organage_olink", "explore3072", {"Liver": "Intercept,ALB\n40,1.5\n"})
+        first = self.table("--clocks", "all", "--store", "stored")
+        (self.work / "organs_Liver").unlink()
+        self.assertTrue(first.equals(self.table("--clocks", "organs", stored="stored")))
+        self.assertEqual(pd.read_csv(self.work / "aging_clocks_sources.tsv", sep="\t")["weights_from"].tolist(), ["container"])
+        # Weights that were stored for another version are not used
+        self.sources["organs"]["licence"] = "changed"
+        self.assertIn("could not be downloaded", self.clocks("--clocks", "organs", stored="stored").stderr)
+
+    def test_refused(self):
+        self.add("organs", "organage_olink", "explore3072", {"Liver": "Intercept,ALB\n40,1.5\n"}, commercial=False)
+        self.assertIn("unknown names: other", self.clocks("--clocks", "other").stderr)
+        self.assertIn("must not be used for commercial purposes: organs", self.clocks("--clocks", "organs").stderr)
+        self.table("--clocks", "organs", "--accept_noncommercial")
+        (self.work / "organs_Liver").write_text("Intercept,ALB\n40,1.6\n")
+        self.assertIn("not the expected one", self.clocks("--clocks", "organs", "--accept_noncommercial").stderr)
 
 
 class Context(unittest.TestCase):

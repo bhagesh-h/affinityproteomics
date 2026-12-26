@@ -1,0 +1,78 @@
+nextflow_process {
+
+    name "Test Process NPX_CLOCKS"
+    script "../main.nf"
+    process "NPX_CLOCKS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/clocks"
+
+    test("clocks - unknown name") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/aging_clocks.yml", checkIfExists: true)
+                input[1] = 'other'
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert (process.stdout + process.stderr).toString().contains("unknown names: other")
+        }
+    }
+
+    test("clocks - licence that forbids commercial use") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/aging_clocks.yml", checkIfExists: true)
+                input[1] = 'organage_olink'
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert (process.stdout + process.stderr).toString().contains("must not be used for commercial purposes: organage_olink")
+        }
+    }
+
+    test("clocks - weights of the container") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/aging_clocks.yml", checkIfExists: true)
+                input[1] = 'pac, organage_somascan'
+                """
+            }
+        }
+        then {
+            assert process.success
+            def weights = path(process.out.weights[0]).readLines().collect { line -> line.split("\t", -1) }
+            assert snapshot(
+                path(process.out.table[0]).readLines(),
+                weights[0],
+                weights.drop(1).countBy { row -> "${row[0]} ${row[2]}".toString() }.sort(),
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("clocks - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/aging_clocks.yml", checkIfExists: true)
+                input[1] = 'pac'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

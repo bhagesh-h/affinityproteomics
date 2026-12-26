@@ -45,6 +45,8 @@ workflow AFFINITYPROTEOMICS {
     gene_sets            //    list: GMT files of the user, or []
     gene_set_collections //  string: gene sets to download, separated by commas
     score_sets           //    list: GMT files with sets that were chosen before, or []
+    score_models         //    path: published linear models, or []
+    aging_clocks         //  string: names of published aging clocks, separated by commas, or null
     replication          //    path: results of an independent study, or []
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
@@ -124,9 +126,12 @@ workflow AFFINITYPROTEOMICS {
                 //
                 SCORES(
                     EXPLORE.out.matrix.join(EXPLORE.out.features).join(EXPLORE.out.samples),
+                    BRIDGE.out.products,
                     ch_gene_sets,
                     ch_collections,
                     score_sets,
+                    score_models,
+                    aging_clocks,
                     READ_NPX.out.samples,
                     QUALITY_CONTROL.out.samples,
                     models

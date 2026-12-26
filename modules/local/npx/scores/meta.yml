@@ -51,6 +51,12 @@ input:
       description: GMT files of the gene set tests, or []
       pattern: "*.gmt"
       ontologies: []
+  - models:
+      type: file
+      description: Published linear models, one row for each score and protein, or []
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
 output:
   sets:
     - - meta:

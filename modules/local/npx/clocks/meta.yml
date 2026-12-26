@@ -1,0 +1,56 @@
+name: npx_clocks
+description: Weights of published aging clocks from the container or from the source, as one table of linear models
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - aging clocks
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - sources:
+      type: file
+      description: Address, version, licence and checksums of each clock
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+  - clocks:
+      type: string
+      description: Names of the clocks, separated by commas
+output:
+  weights:
+    - "aging_clocks.tsv":
+        type: file
+        description: One row for each score and protein, in the format of --score_models
+        pattern: "aging_clocks.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  table:
+    - "aging_clocks_sources.tsv":
+        type: file
+        description: Publication, licence and origin of the weights of each clock
+        pattern: "aging_clocks_sources.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

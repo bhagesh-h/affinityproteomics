@@ -11,6 +11,8 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
+- Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)
+- Published aging clocks for Olink Explore 3072 and SomaScan, for the whole body and for single organs (`--aging_clocks`)
 - Comparison of different products that measured the same people, protein by protein
 - One common format for all exports, saved as Parquet, with a log of every change
 - Checks of the values, the sample IDs and the sample table, with severity, meaning and advice for each finding
