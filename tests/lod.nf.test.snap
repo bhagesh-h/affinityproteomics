@@ -79,8 +79,10 @@
                 "checks",
                 "checks/controls_check.tsv",
                 "checks/controls_completeness.tsv",
+                "checks/controls_sample_table_template.csv",
                 "checks/exported_check.tsv",
                 "checks/exported_completeness.tsv",
+                "checks/exported_sample_table_template.csv",
                 "checks/files",
                 "checks/files/controls_1_inspect.json",
                 "checks/files/controls_1_npx_harmonise_log.tsv",
@@ -96,6 +98,7 @@
                 "checks/files/fixed_1_olinkanalyze.tsv",
                 "checks/fixed_check.tsv",
                 "checks/fixed_completeness.tsv",
+                "checks/fixed_sample_table_template.csv",
                 "explore",
                 "explore/controls_experiment.rds",
                 "explore/controls_features.tsv",
@@ -253,8 +256,10 @@
             [
                 "controls_check.tsv:md5,ebca2cb71a0d8dc5dd0eb48360a6362f",
                 "controls_completeness.tsv:md5,8b6c68541261b66eaed69eb4592cbf54",
+                "controls_sample_table_template.csv:md5,378b09678cc88b6e1d41cdfedf2b16cb",
                 "exported_check.tsv:md5,0866f0338ec7232e739aad4e0093c40c",
                 "exported_completeness.tsv:md5,7d3cee5fca17e1454316d4c71c8a4c96",
+                "exported_sample_table_template.csv:md5,86d27f64a9d2c7f735666e68f3d7b820",
                 "controls_1_inspect.json:md5,aa853ddf0c0551f9e51996285a384b08",
                 "controls_1_npx_harmonise_log.tsv:md5,5a2c2921b1bf1e66f7160bcf15783a27",
                 "controls_1_olinkanalyze.tsv:md5,555d49c60568da21b2061203bb61cc6c",
@@ -269,6 +274,7 @@
                 "fixed_1_olinkanalyze.tsv:md5,555d49c60568da21b2061203bb61cc6c",
                 "fixed_check.tsv:md5,1f257ff1a9f72aeadfef15c229231ec3",
                 "fixed_completeness.tsv:md5,8b6c68541261b66eaed69eb4592cbf54",
+                "fixed_sample_table_template.csv:md5,cd657adf5856d94a68f982ec739ef0fd",
                 "controls_features.tsv:md5,7bb00fd951f95aa5e8dd5d5efdeaf90d",
                 "controls_matrix.tsv:md5,0e406112397383ad2bd18fed55c3f185",
                 "controls_samples.tsv:md5,a6d05161ec8a122df3d3cb7e86d3f221",
@@ -355,7 +361,7 @@
                 "fixed_vendor_default.tsv:md5,1b12db000fc96927cc5ab93ae9a19436"
             ]
         ],
-        "timestamp": "2026-12-25T23:11:48.977365201",
+        "timestamp": "2026-12-26T10:52:03.387654745",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -30,6 +30,7 @@
                 "effect_label": null,
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 90,
                 "people": 90,
                 "datasets": [
@@ -47,7 +48,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:29:44.642386637",
+        "timestamp": "2026-12-26T10:52:28.364727959",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -114,6 +115,7 @@
                 },
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 90,
                 "people": 90,
                 "datasets": [
@@ -133,7 +135,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:29:27.562441394",
+        "timestamp": "2026-12-26T10:52:11.110929338",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -203,6 +205,7 @@
                 },
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 130,
                 "people": 90,
                 "datasets": [
@@ -221,7 +224,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:29:39.084737319",
+        "timestamp": "2026-12-26T10:52:22.824675567",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -288,6 +291,7 @@
                 },
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 90,
                 "people": 90,
                 "datasets": [
@@ -305,7 +309,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:30:01.226279745",
+        "timestamp": "2026-12-26T10:52:45.059963902",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -348,6 +352,7 @@
                 },
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 90,
                 "people": 90,
                 "datasets": [
@@ -365,7 +370,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:29:55.701319922",
+        "timestamp": "2026-12-26T10:52:39.518215573",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -399,6 +404,7 @@
                 },
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 90,
                 "people": 90,
                 "datasets": [
@@ -416,7 +422,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:30:06.591585508",
+        "timestamp": "2026-12-26T10:52:50.547256391",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -533,6 +539,7 @@
                 "effect_label": null,
                 "unit": null,
                 "unit_size": 1,
+                "value_unit": "NPX",
                 "samples": 90,
                 "people": 90,
                 "datasets": [
@@ -550,7 +557,7 @@
                 "versions.yml:md5,35dcfa8f8095e595fac04eead4906991"
             ]
         ],
-        "timestamp": "2026-12-25T22:29:50.052078361",
+        "timestamp": "2026-12-26T10:52:33.926153284",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -144,7 +144,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }),
+                    EXPLORE.out.pca.mix(SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
                     READ_NPX.out.samples,
                     models,
                     replication,

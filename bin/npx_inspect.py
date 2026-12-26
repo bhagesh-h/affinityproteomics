@@ -21,7 +21,7 @@ def main():
     if info["quant_type"] == "unknown":
         found = ", ".join(info["columns"][:8]) or "none"
         raise InputError(
-            f"{info['file']} has no column 'NPX' or 'Quantified_value' (first columns: {found}). "
+            f"{info['file']} has no column 'NPX', 'Quantified_value' or 'NPQ' (first columns: {found}). "
             "Export the project from the vendor software in the long format."
         )
     if info["layout"] == "long" and info["n_rows"] == 0:

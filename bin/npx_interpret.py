@@ -106,9 +106,9 @@ def sentence(row, model):
     if model["trait_type"] == "survival":
         text = f"{name}: twice the protein level went with {number(row['hazard_ratio'])} times the risk (95% interval {number(2.718281828 ** row['ci_low'])} to {number(2.718281828 ** row['ci_high'])})."
     elif row["kind"] == "difference":
-        text = f"{name}: the effect is not the same in the compared subgroups ({row['contrast']}, difference {row['effect']:.2f} NPX)."
+        text = f"{name}: the effect is not the same in the compared subgroups ({row['contrast']}, difference {row['effect']:.2f} {model.get('value_unit', 'NPX')})."
     elif pd.isna(row.get("ci_low")):
-        text = f"{name} changed with {model['trait']}. Between the lowest and the highest third the difference was {row['effect']:.2f} NPX."
+        text = f"{name} changed with {model['trait']}. Between the lowest and the highest third the difference was {row['effect']:.2f} {model.get('value_unit', 'NPX')}."
     else:
         size = f"{number(2 ** abs(row['effect']))} times"
         low, high = sorted(2 ** (value if row["effect"] > 0 else -value) for value in (row["ci_low"], row["ci_high"]))

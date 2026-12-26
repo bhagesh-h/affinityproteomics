@@ -67,7 +67,7 @@ def main():
         samples["used"] &= marked.to_numpy()
 
     numbers = used.groupby("dataset").size()
-    rank = meta["product"].map(ORDER.index)
+    rank = meta["product"].map(lambda product: ORDER.index(product) if product in ORDER else len(ORDER))
     reference = args.reference or sorted(meta.index, key=lambda name: (rank[name], -numbers.get(name, 0), name))[0]
     if reference not in meta.index:
         raise InputError(f"--bridge_reference {reference} is not a dataset of the samplesheet. Datasets: {examples(meta.index)}.")

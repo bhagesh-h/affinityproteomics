@@ -29,7 +29,12 @@ workflow QUALITY_CONTROL {
     )
 
     // For comparison only: what the vendor package would keep
-    OLINKANALYZE_CLEANNPX(ch_npx)
+    def ch_platform = ch_npx.branch { meta, _npx ->
+        olink: meta.platform == 'olink'
+        other: true
+    }
+    OLINKANALYZE_CLEANNPX(ch_platform.olink)
+    def ch_kept = OLINKANALYZE_CLEANNPX.out.kept.mix(ch_platform.other.map { meta, _npx -> [meta, []] })
 
     def ch_flags = NPX_ASSAYQC.out.flags
         .join(NPX_SAMPLEQC.out.flags, failOnMismatch: true, failOnDuplicate: true)
@@ -41,7 +46,7 @@ workflow QUALITY_CONTROL {
             .join(NPX_SAMPLEQC.out.metrics, failOnMismatch: true, failOnDuplicate: true)
             .join(NPX_IDENTITY.out.identity, failOnMismatch: true, failOnDuplicate: true)
             .join(ch_flags, failOnMismatch: true, failOnDuplicate: true)
-            .join(OLINKANALYZE_CLEANNPX.out.kept, failOnMismatch: true, failOnDuplicate: true)
+            .join(ch_kept, failOnMismatch: true, failOnDuplicate: true)
             .join(ch_samples, remainder: true)
             .map { entry -> entry[0..6] + [entry[7] ?: []] },
         file("${projectDir}/assets/qc_rules.yml", checkIfExists: true)

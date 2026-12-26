@@ -89,6 +89,47 @@ def wide(kind, qc=True):
     return handle.getvalue()
 
 
+def adat(table):
+    """The quality study as a SomaScan file: linear values, reagents in columns, with a mouse protein, a hybridisation control and buffer wells."""
+    numbers = random.Random(23)
+    assays = list({row["OlinkID"]: (row["UniProt"], row["Assay"]) for row in table}.items())
+    reagents = [(f"{10000 + index}-{1 + index % 9}", *entry, "Human", "Protein") for index, (_, entry) in enumerate(assays)]
+    reagents += [("4000-1", "P00000", "MOUSE1", "Mouse", "Protein"), ("2171-12", "", "", "Human", "Hybridization Control Elution")]
+    kinds = {"SAMPLE": "Sample", "SAMPLE_CONTROL": "QC", "PLATE_CONTROL": "Calibrator"}
+    found = {(row["SampleID"], row["OlinkID"]): float(row["NPX"]) for row in table}
+    wells = {row["SampleID"]: (row["PlateID"], kinds[row["SampleType"]]) for row in table}
+    wells |= {f"Buffer {number}": (f"Plate{1 + number // 4}", "Buffer") for number in range(1, 7)}
+    names = ["PlateId", "PlatePosition", "SampleId", "SampleType", "SampleMatrix", "RowCheck"]
+    lines = [["!Checksum", "0" * 40], ["^HEADER"], ["!AssayVersion", "v4.1"], ["StudyMatrix", "EDTA Plasma"]]
+    lines += [["!ProcessSteps", "Raw RFU, Hyb Normalization, medNormInt (SampleId), plateScale, Calibration, anmlQC, qcCheck, anmlSMP"]]
+    lines += [["^COL_DATA"], ["!Name", "SeqId", "UniProt", "EntrezGeneSymbol", "Organism", "Type", "ColCheck"], ["^ROW_DATA"], ["!Name", *names], ["^TABLE_BEGIN"]]
+    for index, name in enumerate(["SeqId", "UniProt", "EntrezGeneSymbol", "Organism", "Type"]):
+        lines.append([""] * len(names) + [name] + [reagent[index] for reagent in reagents])
+    lines.append([""] * len(names) + ["ColCheck"] + ["FLAG" if reagent[2] == "FST" else "PASS" for reagent in reagents])
+    lines.append(names + [""] * (1 + len(reagents)))
+    for position, (sample, (plate, kind)) in enumerate(wells.items()):
+        well = f"{'ABCDEFGH'[position % 8]}{1 + position // 8 % 12}"
+        row = [plate, well, {"QC": "200170", "Calibrator": "200169", "Buffer": ""}.get(kind, sample) or f"NB{position}", kind, "Serum" if kind == "Sample" else "", "FLAG" if sample == "0611" else "PASS", ""]
+        for oid, _ in assays:
+            row.append(f"{2 ** (8 + found[sample, oid]) if kind != 'Buffer' else 60 + numbers.gauss(0, 5):.1f}")
+        lines.append([*row, f"{numbers.uniform(50, 90):.1f}", f"{numbers.uniform(900, 990):.1f}"])
+    return "\n".join("\t".join(line) for line in lines) + "\n"
+
+
+def nulisa(table):
+    """The quality study as a NULISA export: long, with other names of columns and controls, and without UniProt IDs."""
+    kinds = {"SAMPLE": "Sample", "SAMPLE_CONTROL": "SC", "PLATE_CONTROL": "IPC"}
+    order = list(dict.fromkeys(row["OlinkID"] for row in table))
+    return [
+        {
+            "Panel": "Inflammation Panel 250 (V2)", "PanelLotNumber": "L1", "PlateID": row["PlateID"], "SampleName": row["SampleID"], "SampleType": kinds[row["SampleType"]],
+            "Target": row["Assay"], "AlamarTargetID": f"t{10001 + order.index(row['OlinkID'])}", "LOD": f"{float(row['LOD']) + 9:.4f}", "UnnormalizedCount": str(round(2 ** (float(row["NPX"]) + 6))),
+            "NPQ": f"{float(row['NPX']) + 9:.4f}", "Sample_QC_Status": "WARN" if row["SampleID"] == "0611" else "PASS",
+        }
+        for row in table
+    ]  # fmt: skip
+
+
 def main():
     FOLDER.mkdir(parents=True, exist_ok=True)
     # --- read without loss ---
@@ -139,6 +180,16 @@ def main():
     with open(FOLDER / "concentrations.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(text(amounts).encode())
     write("samplesheet_concentrations.csv", "dataset,npx_file,product,matrix,quant_type\nquality,concentrations.csv.gz,explore384,serum,QUANT\n")
+    # The same study on other platforms, without the sample that has no values on one block
+    complete = [row for row in table if row["AssayType"] == "assay" and row["SampleID"] != "0607"]
+    for name, table_text in (("somascan.adat.gz", adat(complete)), ("nulisa.csv.gz", text(nulisa(complete)))):
+        with open(FOLDER / name, "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
+            handle.write(table_text.encode())
+    proteins = {row["OlinkID"]: row["UniProt"] for row in complete}
+    write("nulisa_proteins.csv", "AlamarTargetID,UniProt\n" + "".join(f"t{10001 + index},{uniprot}\n" for index, uniprot in enumerate(proteins.values())))
+    both = [people[0]] + [[name, *row[1:]] for name in ("quality", "other") for row in people[1:]]
+    write("platform_samples.csv", "\n".join(",".join(row) for row in both) + "\n")
+    write("samplesheet_platforms.csv", "dataset,npx_file,product,matrix\nquality,somascan.adat.gz,somascan7k,serum\nother,nulisa.csv.gz,nulisa,serum\n")
     write("samplesheet_quality.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\n")
     # --- bridging ---
     second, both = second_batch(table, people)

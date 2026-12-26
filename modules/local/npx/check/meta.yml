@@ -113,6 +113,18 @@ output:
           pattern: "*_samples.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475
+  template:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_sample_table_template.csv:
+          type: file
+          description: Start of a sample table with the IDs of the samples, only without a sample table
+          pattern: "*_sample_table_template.csv"
+          ontologies:
+            - edam: http://edamontology.org/format_3752
   status:
     - - meta:
           type: map

@@ -5,6 +5,7 @@ Runs the scripts as the pipeline does. Needs only the image of the NPX modules:
     dev/nfdev unit
 """
 
+import gzip
 import json
 import re
 import signal
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -49,14 +51,14 @@ class Reader(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.work = Path(folder.name)
 
-    def read(self, *files, product="explore3072", dataset="cases", samples=None, id_match="exact", harmonise=()):
+    def read(self, *files, product="explore3072", dataset="cases", samples=None, id_match="exact", harmonise=(), platform="olink"):
         """Inspect, harmonise and check. Returns data, findings by rule, and the inspection of the last file."""
         parts = []
         for number, file in enumerate(files):
             result = script("npx_inspect.py", "--input", file, "--output", f"{number}.json", cwd=self.work)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = script(
-                "npx_harmonise.py", "--input", file, "--inspect", f"{number}.json", "--dataset", dataset, "--prefix", f"part{number}",
+                "npx_harmonise.py", "--input", file, "--inspect", f"{number}.json", "--dataset", dataset, "--prefix", f"part{number}", "--platform", platform,
                 "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv", *harmonise, cwd=self.work,
             )  # fmt: skip
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -64,7 +66,7 @@ class Reader(unittest.TestCase):
         extra = ["--samples", samples, "--id_match", id_match] if samples else []
         result = script(
             "npx_check.py", "--npx", *[f"part{n}.parquet" for n in parts], "--logs", *[f"part{n}_harmonise_log.tsv" for n in parts],
-            "--inspect", *[f"{n}.json" for n in parts], "--dataset", dataset, "--product", product, "--matrix", "serum",
+            "--inspect", *[f"{n}.json" for n in parts], "--dataset", dataset, "--product", product, "--matrix", "serum", "--platform", platform,
             "--platforms", REPO / "assets/platforms.yml", "--rules", REPO / "assets/check_rules.yml", "--prefix", "out", *extra, cwd=self.work,
         )  # fmt: skip
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -120,7 +122,14 @@ class SameContent(Reader):
             table[column] = table[column].astype("float64")
         table.to_parquet(self.work / "export.parquet")
         table.to_excel(self.work / "export.xlsx", index=False)
-        for file, form in (("export.parquet", "parquet"), ("export.xlsx", "excel")):
+        # Some programs write "A1" as the size of the table, whatever its size
+        with zipfile.ZipFile(self.work / "export.xlsx") as source, zipfile.ZipFile(self.work / "wrong_size.xlsx", "w") as target:
+            for name in source.namelist():
+                content = source.read(name).decode()
+                changed = re.sub(r'<dimension ref="[^"]+"', '<dimension ref="A1"', content)
+                self.assertEqual(changed != content, name == "xl/worksheets/sheet1.xml")
+                target.writestr(name, changed)
+        for file, form in (("export.parquet", "parquet"), ("export.xlsx", "excel"), ("wrong_size.xlsx", "excel")):
             with self.subTest(file):
                 data, _, info = self.read(self.work / file)
                 self.assertEqual(info["format"], form)
@@ -226,6 +235,14 @@ class SampleTable(Reader):
         _, findings, _ = self.read(CASES / "plain.csv", samples=CASES / "samples.csv", dataset="other")
         self.assertEqual(findings.loc["dataset_not_in_table", "severity"], "warning")
 
+    def test_template_of_the_sample_table(self):
+        data, _, _ = self.read(CASES / "plain.csv")
+        template = pd.read_csv(self.work / "out_sample_table_template.csv", dtype="str", keep_default_na=False)
+        self.assertEqual(template["sample_id"].tolist(), sorted(data.loc[data["sample_type"] == "SAMPLE", "sample_id"].unique()))
+        self.assertTrue(template["sample_id"].str.startswith("0").all())
+        self.assertEqual(set(template["dataset"]), {"cases"})
+        self.assertTrue((template.drop(columns=["dataset", "sample_id"]) == "").all(axis=None))
+
     def test_phenotypes_are_not_printed(self):
         samples = self.table(lambda text: text.replace(",case,", ",SECRETVALUE,"))
         self.read(CASES / "plain.csv", samples=samples)
@@ -256,6 +273,69 @@ class Errors(Reader):
 
     def test_wrong_quant_type(self):
         self.assertIn("quant_type", self.refused("plain.csv", "npx_harmonise.py", quant_type="QUANT"))
+
+
+class Platforms(Reader):
+    """SomaScan and NULISA files of the quality study, compared with its Olink file."""
+
+    def study(self, *files, **options):
+        data, findings, info = self.read(*files, dataset="quality", **options)
+        return data[(data["sample_type"] == "SAMPLE") & (data["assay_type"] == "assay")], data, findings, info
+
+    def expected(self):
+        olink = self.study(CASES / "quality.csv.gz", product="explore384")[0]
+        return olink[olink["sample_id"] != "0607"]
+
+    def assert_same_values(self, found, shift, tolerance):
+        """The same values for every sample and protein. A protein can have several assays."""
+        tables = [table[["sample_id", "assay", "value"]].sort_values(["sample_id", "assay", "value"], ignore_index=True) for table in (found, self.expected())]
+        pd.testing.assert_frame_equal(tables[0], tables[1].assign(value=tables[1]["value"] + shift), check_exact=False, rtol=0, atol=tolerance)
+
+    def test_somascan(self):
+        found, data, findings, info = self.study(CASES / "somascan.adat.gz", product="somascan7k", platform="somascan")
+        self.assertEqual([info["format"], info["quant_type"]], ["adat", "RFU"])
+        self.assertEqual(data["sample_type"].value_counts().to_dict(), {"SAMPLE": 39 * 42, "SAMPLE_CONTROL": 6 * 42, "PLATE_CONTROL": 4 * 42, "NEGATIVE_CONTROL": 6 * 42})
+        self.assertEqual(data.drop_duplicates("feature_id")["assay_type"].value_counts().to_dict(), {"assay": 40, "other": 1, "hyb_ctrl": 1})
+        self.assertEqual(set(data["unit"]), {"log2 RFU"})
+        # One decimal place of a linear value of 256 and more
+        self.assert_same_values(found, 8, 2e-2)
+        self.assertEqual(set(found.loc[found["sample_qc"] == "WARN", "sample_id"]), {"0611"})
+        self.assertEqual(set(found.loc[found["assay_qc"] == "WARN", "assay"]), {"FST"})
+        self.assertEqual(findings.loc["scaled_to_reference", "severity"], "warning")
+        self.assertFalse(set(findings.index[findings["severity"] == "error"]), findings.to_string())
+
+    def test_somascan_limit(self):
+        """Median and 3.3 times the scaled median absolute deviation of the buffer wells, on the linear scale."""
+        data = self.study(CASES / "somascan.adat.gz", product="somascan7k", platform="somascan")[1]
+        one = data[data["feature_id"] == "10000-1"]
+        buffer = 2 ** one.loc[one["sample_type"] == "NEGATIVE_CONTROL", "value"]
+        limit = buffer.median() + 3.3 * 1.4826 * (buffer - buffer.median()).abs().median()
+        self.assertAlmostEqual(2 ** one["lod_imported"].iloc[0], limit, places=6)
+
+    def test_nulisa(self):
+        found, data, findings, info = self.study(CASES / "nulisa.csv.gz", product="nulisa", platform="nulisa")
+        self.assertEqual([info["quant_type"], *set(data["unit"])], ["NPQ", "NPQ"])
+        self.assertEqual(set(data["sample_type"]), {"SAMPLE", "SAMPLE_CONTROL", "PLATE_CONTROL"})
+        self.assert_same_values(found, 9, 1e-6)
+        self.assertIn("no_protein_ids", findings.index)
+        self.assertTrue((found["uniprot"] == found["assay"]).all())
+        self.assertGreater(data["count"].min(), 0)
+
+    def test_nulisa_with_protein_table(self):
+        found, _, findings, _ = self.study(CASES / "nulisa.csv.gz", product="nulisa", platform="nulisa", harmonise=("--panel_annotation", CASES / "nulisa_proteins.csv"))
+        self.assertNotIn("no_protein_ids", findings.index)
+        self.assertEqual(set(found["uniprot"]), set(self.expected()["uniprot"]))
+
+    def test_incomplete_adat(self):
+        text = gzip.decompress((CASES / "somascan.adat.gz").read_bytes()).decode()
+        for name, content in (("header_only.adat", text.split("^TABLE_BEGIN")[0]), ("cut.adat", text[:-200])):
+            (self.work / name).write_text(content)
+            with self.subTest(name):
+                self.assertIn("not complete", self.refused(self.work / name))
+
+    def test_wrong_product(self):
+        findings = self.study(CASES / "somascan.adat.gz", product="somascan11k", platform="somascan")[2]
+        self.assertEqual(findings.loc["product_differs", "severity"], "error")
 
 
 class Lod(Reader):

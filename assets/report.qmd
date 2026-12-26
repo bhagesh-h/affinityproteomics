@@ -45,10 +45,10 @@ for (one in answers) {
 ## How to read a result
 
 1. **Is it significant?** The FDR says how many of the significant proteins are expected to be wrong.
-2. **How large is it?** An effect of 1 NPX is a doubling.
+2. **How large is it?** The values are on a log2 scale, so an effect of 1 is a doubling.
 3. **How far can it be trusted?** The evidence grade follows fixed rules. **A** passed all checks and was found again in an independent study. **B** passed all checks. **C** has one weakness. **D** must not be interpreted alone. The reason is always given.
 
-NPX values are relative. They can be compared between samples, but not between proteins.
+The values are relative. They can be compared between samples, but not between proteins.
 
 ## What changed?
 
@@ -62,7 +62,7 @@ volcano <- function(data) {
         geom_vline(xintercept = 0, colour = "grey85") + geom_point(alpha = 0.8) +
         ggrepel::geom_text_repel(data = top, aes(label = assay), size = 3, show.legend = FALSE, max.overlaps = 30, seed = 1) +
         scale_colour_manual(values = colours) + scale_shape_manual(values = shapes) +
-        labs(x = "Effect (NPX, or logarithm of the risk for survival)", y = "-log10 P value", colour = "Evidence", shape = "Evidence") + theme_minimal(base_size = 12)
+        labs(x = "Effect (log2 scale, or logarithm of the risk for survival)", y = "-log10 P value", colour = "Evidence", shape = "Evidence") + theme_minimal(base_size = 12)
 }
 forest <- function(data) {
     data <- head(data[data$significant == "yes" & is.finite(data$ci_low), ], 20)
@@ -164,9 +164,12 @@ for (path in found) {
     name <- sub("_scores.tsv$", "", basename(path))
     scores <- read.delim(path, quote = "", colClasses = c(sample_id = "character"))
     sets <- read(sub("_scores.tsv$", "_scored_sets.tsv", path))
-    without <- sets[startsWith(sets$scored, "no"), ]
+    without <- sets[startsWith(as.character(sets$scored), "no"), ]
     if (nrow(without)) say("Sets without a score in ", name, ": ", paste0(without$set, " (", without$measured, " of ", without$total, " proteins measured)", collapse = ", "), ".")
-    if (!nrow(scores)) next
+    if (!nrow(scores)) {
+        if (!nrow(sets)) say(name, ": no set was chosen before, and the gene sets above suggest none.")
+        next
+    }
     about <- read.delim(file.path(params$folder, paste0(name, "_samples.tsv")), quote = "", check.names = FALSE)
     say("### ", name)
     for (one in answers) {
@@ -233,6 +236,21 @@ if (nrow(pairs)) {
     pairs <- pairs[order(-pairs$significant_in_both), ]
     name <- function(k) paste0(pairs[[paste0("model_", k)]], ": ", pairs[[paste0("contrast_", k)]], " (", pairs[[paste0("analysis_", k)]], ")")
     print(knitr::kable(head(data.frame(`First comparison` = name(1), `Second comparison` = name(2), `Significant in both` = pairs$significant_in_both, `Same direction (%)` = pairs$same_direction_percent, `Correlation of effects` = pairs$correlation_of_effects, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
+}
+```
+
+```{r}
+#| results: asis
+platforms <- files("platform_agreement.tsv")
+platforms <- if (length(platforms)) read.delim(platforms, quote = "") else data.frame()
+if (nrow(platforms)) {
+    cat("## Do the platforms agree?\n\n")
+    say("Different products measured the same people. The table shows how well the values of the same protein go together, as rank correlation. A low agreement can have good reasons: the assays can bind different forms of a protein, or the values are close to the limit of detection. Treat a result with care if it depends on one platform only.")
+    parts <- split(platforms, paste(platforms$dataset_1, platforms$dataset_2, sep = " and "))
+    print(knitr::kable(do.call(rbind, lapply(names(parts), function(pair) {
+        x <- parts[[pair]]
+        data.frame(Datasets = pair, `Shared proteins` = length(unique(x$uniprot)), People = max(x$people), `Median correlation` = median(x$correlation, na.rm = TRUE), `Assay pairs: high` = sum(x$agreement == "high"), medium = sum(x$agreement == "medium"), low = sum(x$agreement == "low"), check.names = FALSE)
+    })), format = "pipe", digits = 2, row.names = FALSE))
 }
 ```
 

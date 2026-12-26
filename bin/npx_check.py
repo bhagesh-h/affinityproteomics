@@ -238,6 +238,11 @@ def main():
         raise InputError(f"Dataset '{args.dataset}' has no samples, only controls.")
     if args.samples:
         write_tsv(match_samples(data, args.samples, args.dataset, args.id_match == "relaxed", report), f"{args.prefix}_samples.tsv")
+    else:
+        # A start for the user: the IDs are filled in, the rest is empty
+        names = sorted(data.loc[data["sample_type"] == "SAMPLE", "sample_id"].unique())
+        empty = dict.fromkeys(["subject_id", "timepoint", "reported_sex", "group", "age"], "")
+        pd.DataFrame({"dataset": args.dataset, "sample_id": names}).assign(**empty).to_csv(f"{args.prefix}_sample_table_template.csv", index=False, lineterminator="\n")
 
     problems = report.table()
     write_tsv(problems, f"{args.prefix}_check.tsv")

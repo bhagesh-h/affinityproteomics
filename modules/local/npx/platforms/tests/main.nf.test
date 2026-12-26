@@ -1,0 +1,43 @@
+nextflow_process {
+
+    name "Test Process NPX_PLATFORMS"
+    script "../main.nf"
+    process "NPX_PLATFORMS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/platforms"
+
+    test("study - one dataset has no partner") {
+        when {
+            process {
+                """
+                input[0] = [file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = [file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert process.out.agreement == []
+            assert snapshot(process.out.versions).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = [file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

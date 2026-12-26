@@ -23,7 +23,7 @@ invalid_feature_id:
   severity: error
   unit: assays
   meaning: The assay ID does not have the form expected for this platform.
-  what_to_do: Export the file again from the vendor software. Do not rename or shorten the OlinkID column.
+  what_to_do: Export the file again from the vendor software. Do not rename or shorten the column with the assay IDs.
 product_differs:
   severity: error
   unit: panels
@@ -79,6 +79,16 @@ mixed_normalisation:
   unit: normalisations
   meaning: The file mixes values with different normalisation. They are not on the same scale.
   what_to_do: Ask for one export with a single normalisation, preferably plate control.
+scaled_to_reference:
+  severity: warning
+  unit: files
+  meaning: The vendor scaled every sample to an external reference population (step anmlSMP). This can remove real differences in the total amount of protein, for example in kidney disease.
+  what_to_do: Ask for the file without this step as well, run the main model on both, and compare the results.
+no_protein_ids:
+  severity: warning
+  unit: assays
+  meaning: The file has no UniProt IDs. The names of the assays are used in their place, so these proteins cannot be matched with other platforms or databases by UniProt ID.
+  what_to_do: Give a table with the assay IDs and a column UniProt with --panel_annotation.
 several_panel_versions:
   severity: warning
   unit: versions

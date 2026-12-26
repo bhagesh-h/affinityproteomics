@@ -18,8 +18,9 @@ from npx_common import (
 )  # fmt: skip
 
 SAMPLE_TYPES = {"SAMPLE", "SAMPLE_CONTROL", "PLATE_CONTROL", "NEGATIVE_CONTROL"}
-QC_VALUES = {"pass": "PASS", "passed": "PASS", "warn": "WARN", "warning": "WARN", "fail": "FAIL", "failed": "FAIL"}
-ASSAY_TYPES = {"assay", "ext_ctrl", "inc_ctrl", "amp_ctrl", "det_ctrl"}
+VALUE_COLUMNS = {"npx": "NPX", "quantified": "QUANT", "npq": "NPQ", "rfu": "RFU"}
+QC_VALUES = {"pass": "PASS", "passed": "PASS", "warn": "WARN", "warning": "WARN", "flag": "WARN", "fail": "FAIL", "failed": "FAIL"}
+ASSAY_TYPES = {"assay", "ext_ctrl", "inc_ctrl", "amp_ctrl", "det_ctrl", "hyb_ctrl", "other"}
 
 
 class Log:
@@ -84,7 +85,7 @@ def map_columns(frame, synonyms, file, log):
             log.add("columns", target, differ.sum(), f"'{first}' and '{name}' hold the same information; '{first}' is used, {int(differ.sum())} values differ", rule)
             merged = merged.where(~here, other)
         mapped[target] = merged
-    required = {"sample_id": "SampleID", "feature_id": "OlinkID"}
+    required = {"sample_id": "SampleID", "feature_id": "assay ID (OlinkID, SeqId or AlamarTargetID)"}
     absent = [label for target, label in required.items() if target not in mapped]
     if absent:
         raise InputError(f"{file} has no column {' and no column '.join(absent)}. Export the project again in the long format.")
@@ -104,16 +105,16 @@ def qc_status(mapped, target, size, log):
     return status.fillna("NOT_AVAILABLE").astype("object")
 
 
-def sample_types(mapped, ids, patterns, log):
+def sample_types(mapped, ids, platform, log):
     """From the file if possible, otherwise from the names of the controls."""
     given = text(mapped["sample_type"]) if "sample_type" in mapped else pd.Series(None, index=ids.index, dtype="object")
-    types = given.str.upper().str.replace(r"[ .-]+", "_", regex=True)
+    types = given.str.upper().str.replace(r"[ .-]+", "_", regex=True).replace(platform.get("sample_types", {}))
     known = types.isin(SAMPLE_TYPES)
     if known.all():
         return types
     open_ids = ids[~known]
     guessed = pd.Series("SAMPLE", index=open_ids.index, dtype="object")
-    for label, pattern in patterns.items():
+    for label, pattern in platform["sample_control_patterns"].items():
         guessed = guessed.mask(open_ids.str.contains(pattern, case=False, regex=True), label)
     other = given[~known].dropna().unique()
     if len(other):
@@ -146,25 +147,27 @@ def protein_ids(series, log):
 
 def values(mapped, declared, platform, file, log):
     """Values on the log2 scale, with checks for the wrong kind of numbers."""
-    source = {"NPX": "npx", "QUANT": "quantified"}[declared]
+    source = "quantified" if declared == "QUANT" else platform["value_column"]
     if source not in mapped:
-        present = [label for label, column in (("NPX", "npx"), ("QUANT", "quantified")) if column in mapped]
-        raise InputError(f"{file} has no {declared} values (found: {', '.join(present) or 'none'}). Correct 'quant_type' in the samplesheet.")
+        present = [label for column, label in VALUE_COLUMNS.items() if column in mapped]
+        raise InputError(f"{file} has no {VALUE_COLUMNS[source]} values (found: {', '.join(present) or 'none'}). Correct 'product' or 'quant_type' in the samplesheet.")
     value = number(mapped[source], source, file, log)
     if not value.notna().any():
-        raise InputError(f"{file} has no values at all in its {declared} column.")
+        raise InputError(f"{file} has no values at all in its {VALUE_COLUMNS[source]} column.")
     limit = platform["max_log2"]
-    if declared == "NPX":
+    if declared != "QUANT" and platform["scale"] == "log2":
         if value.max() > limit:
             raise InputError(
-                f"{file}: the largest NPX is {value.max():.6g}. NPX is a log2 scale and stays below {limit}, "
-                "so these look like values on a linear scale. Use the NPX column as exported by the vendor software."
+                f"{file}: the largest {platform['unit']} is {value.max():.6g}. {platform['unit']} is a log2 scale and stays below {limit}, "
+                f"so these look like values on a linear scale. Use the {platform['unit']} column as exported by the vendor software."
             )
         return value, platform["unit"]
     positive = value > 0
     if (value.notna() & ~positive).any():
-        log.add("scale", "value", (value.notna() & ~positive).sum(), "concentrations of zero or below have no logarithm and are set to missing", "missing_values")
-    log.add("scale", "value", positive.sum(), "concentrations changed to log2")
+        log.add("scale", "value", (value.notna() & ~positive).sum(), "values of zero or below have no logarithm and are set to missing", "missing_values")
+    log.add("scale", "value", positive.sum(), "values changed to log2")
+    if declared != "QUANT":
+        return np.log2(value.where(positive)), f"log2 {platform['unit']}"
     unit = text(mapped["unit"]).dropna().unique() if "unit" in mapped else []
     return np.log2(value.where(positive)), f"log2 {unit[0]}" if len(unit) == 1 else "log2 concentration"
 
@@ -173,9 +176,10 @@ def annotate(table, path, log):
     """Correct protein and assay names from a user table."""
     extra = read_table(path)
     names = {column_key(name): name for name in extra.columns}
-    if "olinkid" not in names:
-        raise InputError("The table of --panel_annotation needs a column 'OlinkID'.")
-    ids = extra[names["olinkid"]].str.strip()
+    key = next((key for key in ("olinkid", "seqid", "alamartargetid") if key in names), None)
+    if not key:
+        raise InputError("The table of --panel_annotation needs a column with the assay IDs: 'OlinkID', 'SeqId' or 'AlamarTargetID'.")
+    ids = extra[names[key]].str.strip()
     if ids.duplicated().any():
         raise InputError(f"--panel_annotation lists these assays more than once: {examples(ids[ids.duplicated()])}.")
     for key, target in (("uniprot", "uniprot"), ("assay", "assay")):
@@ -232,15 +236,21 @@ def main():
     table["value"], table["unit"] = values(mapped, args.quant_type, platform, file, log)
     for column in ("pc_npx", "ext_npx", "lod_imported"):
         table[column] = number(mapped[column], column, file, log) if column in mapped else np.nan
-    if args.quant_type == "QUANT":
+    if args.quant_type == "QUANT" or platform["scale"] == "linear":
         table["lod_imported"] = np.log2(table["lod_imported"].where(table["lod_imported"] > 0))
     table["count"] = number(mapped["count"], "count", file, log).round().astype("Int64") if "count" in mapped else pd.array([None] * size, dtype="Int64")
-    table["sample_type"] = sample_types(mapped, table["sample_id"], platform["sample_control_patterns"], log)
+    table["sample_type"] = sample_types(mapped, table["sample_id"], platform, log)
     table["assay_type"] = assay_types(mapped, table["assay"], platform["assay_control_patterns"])
     table["sample_qc"] = qc_status(mapped, "sample_qc", size, log)
     table["assay_qc"] = qc_status(mapped, "assay_qc", size, log)
     if args.panel_annotation:
         annotate(table, args.panel_annotation, log)
+    if table["uniprot"].isna().all():
+        table["uniprot"] = table["assay"]
+        log.add("protein IDs", "uniprot", table["feature_id"].nunique(), "no UniProt IDs in the file, the names of the assays are used", "no_protein_ids")
+    steps = info["metadata"].get("ProcessSteps", "")
+    if "anmlsmp" in steps.lower():
+        log.add("file", "processing", 1, steps, "scaled_to_reference")
 
     table["dataset"], table["platform"] = args.dataset, args.platform
     table["source_file"], table["source_row"] = file, np.arange(1, size + 1)

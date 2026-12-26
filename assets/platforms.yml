@@ -5,10 +5,13 @@
 #                    the panel names. 'min' and 'max' limit how many panels must match
 # metadata:          product names written into the file itself
 # sample_control_patterns, assay_control_patterns: used only when the file has no type column
+# value_column, scale: the column with the values, and whether they are on a linear scale
+# sample_types:      names of the control types in the file
 # max_log2:          larger values cannot be on a log2 scale
 
 olink:
   unit: NPX
+  value_column: npx
   scale: log2
   max_log2: 64
   feature_id_pattern: "^OID[0-9]{5}$"
@@ -56,6 +59,42 @@ olink:
     inc_ctrl: "^inc(?:ubation)?[ _.-]*(?:ctrl|control)"
     amp_ctrl: "^amp(?:lification)?[ _.-]*(?:ctrl|control)"
     det_ctrl: "^det(?:ection)?[ _.-]*(?:ctrl|control)"
+
+somascan:
+  unit: RFU
+  value_column: rfu
+  scale: linear
+  max_log2: 64
+  feature_id_pattern: "^[0-9]+-[0-9]+(_[0-9]+)?$"
+  min_negative_controls: 3
+  products:
+    somascan5k:
+      panels: [{ pattern: "^somascan v4(\\.0(\\.[0-9]+)?)?$", min: 1 }]
+      metadata: []
+    somascan7k:
+      panels: [{ pattern: "^somascan v4\\.1(\\.[0-9]+)?$", min: 1 }]
+      metadata: []
+    somascan11k:
+      panels: [{ pattern: "^somascan v5(\\.[0-9]+)*$", min: 1 }]
+      metadata: []
+  sample_types: { CALIBRATOR: PLATE_CONTROL, QC: SAMPLE_CONTROL, BUFFER: NEGATIVE_CONTROL }
+  sample_control_patterns: {}
+  assay_control_patterns: {}
+
+nulisa:
+  unit: NPQ
+  value_column: npq
+  scale: log2
+  max_log2: 64
+  feature_id_pattern: "^t[0-9]+$"
+  min_negative_controls: 3
+  products:
+    nulisa:
+      panels: [{ pattern: "panel", min: 1 }]
+      metadata: []
+  sample_types: { IPC: PLATE_CONTROL, SC: SAMPLE_CONTROL, NC: NEGATIVE_CONTROL }
+  sample_control_patterns: {}
+  assay_control_patterns: {}
 
 # Sample material written into the file, and the values of the 'matrix' column it agrees with
 matrices:

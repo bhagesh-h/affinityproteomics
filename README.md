@@ -11,7 +11,7 @@
 
 ## Introduction
 
-**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal).
+**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA.
 
 - **What you need:** the NPX export that the laboratory sends you, in the long format, and optionally a table that describes your samples.
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.

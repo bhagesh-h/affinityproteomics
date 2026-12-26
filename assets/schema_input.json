@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_input.json",
     "title": "bhagesh-h/affinityproteomics pipeline - params.input schema",
-    "description": "One row per NPX export file",
+    "description": "One row per export file",
     "type": "array",
     "items": {
         "type": "object",
@@ -15,8 +15,8 @@
             },
             "npx_file": {
                 "type": "string",
-                "pattern": "^\\S+\\.(csv|txt|tsv|parquet|xlsx|zip|gz)$",
-                "errorMessage": "Column 'npx_file' must be a file path without spaces, ending in .csv, .txt, .tsv, .parquet, .xlsx, .zip or .gz"
+                "pattern": "^\\S+\\.(csv|txt|tsv|parquet|xlsx|adat|zip|gz)$",
+                "errorMessage": "Column 'npx_file' must be a file path without spaces, ending in .csv, .txt, .tsv, .parquet, .xlsx, .adat, .zip or .gz"
             },
             "product": {
                 "type": "string",
@@ -29,9 +29,13 @@
                     "explore1536",
                     "explore3072",
                     "explore_ht",
-                    "reveal"
+                    "reveal",
+                    "somascan5k",
+                    "somascan7k",
+                    "somascan11k",
+                    "nulisa"
                 ],
-                "errorMessage": "Column 'product' must be one of target48, target96, flex, focus, explore384, explore1536, explore3072, explore_ht, reveal",
+                "errorMessage": "Column 'product' must be one of target48, target96, flex, focus, explore384, explore1536, explore3072, explore_ht, reveal, somascan5k, somascan7k, somascan11k, nulisa",
                 "meta": ["product"]
             },
             "matrix": {

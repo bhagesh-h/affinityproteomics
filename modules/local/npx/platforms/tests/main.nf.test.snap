@@ -1,0 +1,31 @@
+{
+    "study - one dataset has no partner": {
+        "content": [
+            [
+                "versions.yml:md5,3b97ea7555f292af231ccc96e6cfa3c9"
+            ]
+        ],
+        "timestamp": "2026-12-26T10:29:52.948887599",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "agreement": [
+                    "platform_agreement.tsv:md5,3f1aa08faeac56a92adc702716383e0a"
+                ],
+                "versions": [
+                    "versions.yml:md5,28dd8bcef066db3fef2d7204dea7608d"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T10:29:56.777308576",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}
