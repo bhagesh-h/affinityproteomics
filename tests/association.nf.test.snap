@@ -95,6 +95,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_SCORES": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "OLINKANALYZE_BRIDGE": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
@@ -113,6 +117,15 @@
                 "QUARTO_REPORT": {
                     "ggplot2": "4.0.5",
                     "quarto": "1.11.10"
+                },
+                "SCORE_ASSOCIATION": {
+                    "R": "4.5.3",
+                    "ashr": "2.2.63",
+                    "limma": "3.66.0",
+                    "lmerTest": "3.2.1",
+                    "metafor": "5.0.1",
+                    "survival": "3.8.12",
+                    "variancePartition": "1.40.2"
                 },
                 "Workflow": {
                     "bhagesh-h/affinityproteomics": "v0.1.0dev"
@@ -172,7 +185,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T09:29:13.679163745",
+        "timestamp": "2026-12-26T09:52:02.199724117",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

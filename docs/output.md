@@ -606,6 +606,25 @@ Without enough measured members a set is not tested. Panels with fewer than 200 
 | `over_represented_fdr`     | Second test: are there more significant proteins in the set than expected                                          |
 | `group`, `representative`  | Significant sets that share most of their proteins are one group. The representative has the most measured members |
 
+## Scores of gene sets
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `gene_set_scores/`
+  - `<analysis>_scores.tsv`: one number for each sample and gene set
+  - `<analysis>_scored_sets.tsv`: the sets with the number of measured proteins, and the reason if there is no score
+  - `<analysis>_<model>_scores_results.tsv`: your models, fitted to the scores of the sets that you chose
+
+</details>
+
+A score is the mean of the measured proteins of a set, after each protein was put on the same scale. It is given in standard deviations: 0 is the average sample of the analysis, and 1 is one standard deviation higher. A set needs three measured proteins. If less than 10% of a set was measured, the table says so, because the score then stands for only a small part of it. A protein with several assays counts once, with the assay that has the fewest values below the LOD. Scores of different analyses cannot be compared.
+
+`origin` says where the set comes from, and this decides whether it is tested:
+
+- `chosen_before`: from `--score_sets`. These scores are tested with your models.
+- `found_in_this_data`: the representative sets of the [gene set tests](#enrichment), up to 20. They are only shown. A test of them would use the same data twice and would always look good.
+
 ## Interpretation and report
 
 <details markdown="1">

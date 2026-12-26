@@ -1,0 +1,108 @@
+name: npx_scores
+description: Gives each sample one number for each gene set, the mean of the standardised values of its measured proteins
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - gene sets
+  - score
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - matrix:
+        type: file
+        description: Values, one row for each assay and one column for each sample
+        pattern: "*_matrix.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - features:
+        type: file
+        description: Assays of the matrix
+        pattern: "*_features.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Samples of the matrix
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - gene_sets:
+        type: file
+        description: Results of the gene set tests, or []
+        pattern: "*_gene_sets.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - chosen:
+      type: file
+      description: GMT files with the sets that the user chose, or []
+      pattern: "*.gmt"
+      ontologies: []
+  - collections:
+      type: file
+      description: GMT files of the gene set tests, or []
+      pattern: "*.gmt"
+      ontologies: []
+output:
+  sets:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_scored_sets.tsv:
+          type: file
+          description: Sets with the number of measured proteins, and the reason if there is no score
+          pattern: "*_scored_sets.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  scores:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_scores.tsv:
+          type: file
+          description: Score of each sample and set
+          pattern: "*_scores.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_scores.parquet:
+          type: file
+          description: Scores of the chosen sets in the format of the protein values, for the models
+          pattern: "*_scores.parquet"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

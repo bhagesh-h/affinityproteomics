@@ -12,6 +12,8 @@ nextflow_pipeline {
                 input           = "$projectDir/tests/data/cases/samplesheet_concentrations.csv"
                 samples         = "$projectDir/tests/data/cases/quality_samples.csv"
                 models          = "$projectDir/tests/data/cases/models_sex.yml"
+                // One set only, so that the models get a single row
+                score_sets      = "$projectDir/tests/data/cases/one_set.gmt"
                 // Tests do not download anything
                 skip_enrichment = true
                 skip_context    = true
@@ -30,6 +32,13 @@ nextflow_pipeline {
             [KLK3: 4, INSL3: 3, PZP: -3, LEP: -2].each { name, planted ->
                 assert interval(name)[0] < planted && planted < interval(name)[1]
             }
+            // The score of a set that was chosen before is tested, also if it is the only one
+            def scored = path("$outputDir/gene_set_scores/quality_sex_all_scores_results.tsv").readLines().collect { line -> line.split('\t', -1).toList() }
+            assert scored.size() == 2
+            // A score has no fold change, because it is not on the log2 scale
+            assert !scored[0].contains('fold_change')
+            assert scored[1][scored[0].indexOf('assay')] == 'HIGHER_IN_MEN'
+            assert (scored[1][scored[0].indexOf('ci_low')] as Double) > 0
             assertAll(
                 { assert snapshot(
                     removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),

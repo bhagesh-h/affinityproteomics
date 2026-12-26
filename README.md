@@ -39,7 +39,7 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 12. **Explore.** The main directions in which samples differ are compared with the plates, the datasets and your traits. All values are saved as one R object and as plain tables.
 13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
 14. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
-15. **Gene sets.** Hallmark and Reactome sets are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal.
+15. **Gene sets.** Hallmark and Reactome sets are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set.
 16. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found.
 17. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 

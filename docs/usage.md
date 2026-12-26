@@ -201,16 +201,17 @@ Proteins that rise and fall together are found in every analysis with enough peo
 
 If models are given, gene sets are tested with their results. By default Hallmark (MSigDB) and Reactome are downloaded in a fixed version. Without network access, use `--gene_sets` or `--skip_enrichment`.
 
-| Parameter                   | What it does                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------------- |
-| `--gene_set_collections`    | `hallmark,reactome` (default), or one of them                                            |
-| `--gene_sets`               | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then             |
-| `--enrichment_min_set`      | Smallest number of measured members. Default 5                                           |
-| `--enrichment_max_set`      | Largest number of members. Default 500                                                   |
-| `--enrichment_min_coverage` | Smallest share of measured members. Default 0.1                                          |
-| `--enrichment_min_proteins` | Smallest number of tested proteins. Default 200                                          |
-| `--set_overlap`             | Sets that share this part of their measured proteins are shown as one group. Default 0.5 |
-| `--skip_enrichment`         | No gene sets                                                                             |
+| Parameter                   | What it does                                                                                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--gene_set_collections`    | `hallmark,reactome` (default), or one of them                                                                                                                                       |
+| `--gene_sets`               | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then                                                                                                        |
+| `--enrichment_min_set`      | Smallest number of measured members. Default 5                                                                                                                                      |
+| `--enrichment_max_set`      | Largest number of members. Default 500                                                                                                                                              |
+| `--enrichment_min_coverage` | Smallest share of measured members. Default 0.1                                                                                                                                     |
+| `--enrichment_min_proteins` | Smallest number of tested proteins. Default 200                                                                                                                                     |
+| `--set_overlap`             | Sets that share this part of their measured proteins are shown as one group. Default 0.5                                                                                            |
+| `--score_sets`              | GMT file with sets that you chose before you looked at the data, for example from a publication. Every sample gets a score for each set, and the scores are tested with your models |
+| `--skip_enrichment`         | No gene sets                                                                                                                                                                        |
 
 ## Independent study
 

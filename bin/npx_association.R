@@ -46,10 +46,13 @@ check <- function(name, status, detail) checks[[length(checks) + 1]] <<- data.fr
 
 # --- data ----------------------------------------------------------------------------------------
 
-columns <- c("dataset", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "panel", "plate_id", "value", "below_lod", "lod", "use")
+columns <- c("dataset", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "panel", "plate_id", "value", "unit", "below_lod", "lod", "use")
 data <- do.call(rbind, lapply(args[["npx"]], function(path) as.data.frame(arrow::read_parquet(path, col_select = dplyr::all_of(columns)))))
 data <- data[data[["use"]] & data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay" & !is.na(data[["value"]]), ]
 data[["key"]] <- paste(data[["dataset"]], data[["sample_id"]], sep = "|")
+# Scores of gene sets are in standard deviations and not on a log2 scale: no fold changes, and the smallest relevant effect of the model has another unit
+is_score <- nrow(data) > 0 && all(data[["unit"]] %in% "SD")
+if (is_score) min_effect <- 0
 
 read_tables <- function(paths) {
     parts <- lapply(paths, function(path) {
@@ -430,7 +433,8 @@ analyse <- function(info, loud = TRUE) {
     # Proteins with too few values
     n <- rowSums(!is.na(values))
     fewest <- if (kind %in% c("binary", "categorical")) {
-        apply(vapply(unique(info[[model[["trait"]]]]), function(level) rowSums(!is.na(values[, info[[model[["trait"]]]] == level, drop = FALSE])), numeric(nrow(values))), 1, min)
+        # pmin() and not apply(), which fails for a single row
+        do.call(pmin, lapply(unique(info[[model[["trait"]]]]), function(level) rowSums(!is.na(values[, info[[model[["trait"]]]] == level, drop = FALSE]))))
     } else n
     flat <- apply(values, 1, function(x) sd(x, na.rm = TRUE)) %in% c(0, NA)
     reason <- ifelse(n < min_n, paste("only", n, "values"), ifelse(fewest < 3, "fewer than 3 values in a group", ifelse(flat, "all values are equal", "")))
@@ -631,7 +635,7 @@ survival_rows <- function(set) {
     out <- do.call(rbind, out)
     p <- 2 * pnorm(-abs(out[, 1] / out[, 2]))
     data.frame(
-        analysis = option("analysis"), model = model[["name"]], contrast = paste(model[["event"]], "per NPX"), kind = "main", rows_of_features(rownames(set[["values"]])),
+        analysis = option("analysis"), model = model[["name"]], contrast = paste(model[["event"]], if (is_score) "per SD" else "per NPX"), kind = "main", rows_of_features(rownames(set[["values"]])),
         effect = out[, 1], ci_low = out[, 1] - 1.96 * out[, 2], ci_high = out[, 1] + 1.96 * out[, 2], hazard_ratio = exp(out[, 1]), hazard_ratio_per_sd = exp(out[, 1] * out[, 3]),
         se = out[, 2], statistic = out[, 1] / out[, 2], df = Inf, p = p, fdr = p.adjust(p, "BH"), events = out[, 5], proportional_hazards_p = out[, 4], method = "Cox model", stringsAsFactors = FALSE
     )
@@ -784,6 +788,7 @@ what <- switch(sub(" .*", "", engine), limma = "a linear model", dream = "a mixe
 used <- accounted(set[["design"]])
 sentence <- paste0("Each protein ", verb, " ", what, if (length(used)) paste0(" that accounts for ", listing(used)), if (!is.null(modifier)) paste0(", separately by ", modifier), ".")
 order <- order(match(results[["contrast"]], unique(results[["contrast"]])), results[["p"]], results[["feature_id"]], method = "radix")
+if (is_score) results <- results[setdiff(names(results), c("fold_change", "percent_change"))]
 first <- c("analysis", "model", "contrast", "kind", "feature_id", "uniprot", "assay", "panel", "direction", "effect", "ci_low", "ci_high", "fold_change", "percent_change", "hazard_ratio", "hazard_ratio_per_sd", "p", "fdr", "significant", "overall_p", "overall_fdr", "percent_below_lod", "lod_check")
 results <- results[order, c(intersect(first, names(results)), setdiff(names(results), first))]
 finish("done", "", results, robust, untested, context, list(

@@ -34,6 +34,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Comparison with an independent study, for proteins that are found again (`--replication`)
 - Comparison of the models with each other and of their traits, to see which results are the same finding
 - Function, usual place, tissues, blood cells, drug targets and binding partners of the significant proteins, from the Human Protein Atlas and STRING (`--skip_context`, `--context_annotation`)
+- One score per sample for each gene set, tested with the models if you chose the sets before (`--score_sets`)
 - Evidence grades with reasons, results as sentences, and a study report in one HTML file
 - `--qc_only` to stop after the quality control
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)

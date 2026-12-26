@@ -1,0 +1,81 @@
+{
+    "study - stub": {
+        "content": [
+            {
+                "npx": [
+                    
+                ],
+                "scores": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_scores.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
+                "sets": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_scored_sets.tsv:md5,fd328e7dac414ef8cac94502a95ccb4e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,cfad858eab76318a2f4ace9c9c11da44"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T09:44:41.371923678",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - chosen sets": {
+        "content": [
+            [
+                "set\torigin\tmeasured\ttotal\tscored",
+                "CASE_UP\tchosen_before\t18\t18\tyes",
+                "CASE_UP_TWIN\tchosen_before\t17\t17\tyes",
+                "CASE_DOWN\tchosen_before\t10\t10\tyes",
+                "AGE_SET\tchosen_before\t10\t10\tyes",
+                "TOGETHER\tchosen_before\t30\t30\tyes",
+                "NO_CHANGE\tchosen_before\t20\t20\tyes",
+                "TOO_SMALL\tchosen_before\t3\t3\tyes",
+                "MOSTLY_NOT_MEASURED\tchosen_before\t6\t96\tyes, but it stands for only 6% of the set"
+            ],
+            1041,
+            [
+                [
+                    "sample",
+                    "set",
+                    "score"
+                ],
+                [
+                    "study|001",
+                    "CASE_UP",
+                    -1.044
+                ],
+                [
+                    "study|002",
+                    "CASE_UP",
+                    0.713
+                ],
+                [
+                    "study|003",
+                    "CASE_UP",
+                    -1.304
+                ]
+            ],
+            [
+                "versions.yml:md5,a4f2e423f11459c3f838756d0fa49c00"
+            ]
+        ],
+        "timestamp": "2026-12-26T10:03:30.303362319",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}
