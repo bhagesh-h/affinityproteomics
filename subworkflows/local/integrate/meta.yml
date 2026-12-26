@@ -8,8 +8,11 @@ components:
   - npx/activity
   - npx/association
   - npx/classify
+  - npx/enrichment
   - npx/factors
+  - npx/joint
   - npx/omics
+  - npx/rna
   - npx/signatures
 input:
   - ch_values:
@@ -45,6 +48,25 @@ input:
       description: |
         Published responses of an earlier run, or an empty list to download them
         Structure: path(tsv.gz)
+  - skip_rna_models:
+      type: boolean
+      description: |
+        Do not test the RNA with the models
+  - ch_results:
+      type: file
+      description: |
+        Results of the models for the proteins
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_gene_sets:
+      type: file
+      description: |
+        Gene sets of the proteins
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_collections:
+      type: file
+      description: |
+        Gene sets in the GMT format, can be an empty list
+        Structure: path(gmt)
 output:
   - activity:
       type: file

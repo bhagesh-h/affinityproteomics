@@ -11,8 +11,11 @@ nextflow_workflow {
     tag "npx/activity"
     tag "npx/association"
     tag "npx/explore"
+    tag "npx/enrichment"
     tag "npx/factors"
+    tag "npx/joint"
     tag "npx/omics"
+    tag "npx/rna"
     tag "npx/signatures"
 
     setup {
@@ -24,6 +27,26 @@ nextflow_workflow {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = ['group', 'age']
+                """
+            }
+        }
+        run("NPX_ASSOCIATION") {
+            script "../../../../modules/local/npx/association/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_ENRICHMENT") {
+            script "../../../../modules/local/npx/enrichment/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
                 """
             }
         }
@@ -41,6 +64,10 @@ nextflow_workflow {
                 input[4] = channel.empty()
                 input[5] = false
                 input[6] = file("${projectDir}/tests/data/cases/activity_signatures.tsv.gz", checkIfExists: true)
+                input[7] = true
+                input[8] = channel.empty()
+                input[9] = channel.empty()
+                input[10] = channel.value([])
                 """
             }
         }
@@ -61,6 +88,37 @@ nextflow_workflow {
         }
     }
 
+    test("study - proteins and RNA of the same people, for genes and gene sets") {
+        when {
+            workflow {
+                """
+                def models = new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text)
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples)
+                input[1] = channel.value([[[name: 'cells', type: 'rna', is_log_scale: true, sample_column: 'sample_id'], file("${projectDir}/tests/data/cases/joint_rna.tsv.gz", checkIfExists: true)]])
+                input[2] = channel.value(models.findAll { model -> model.name == 'group_v1' })
+                input[3] = channel.of([[id: 'study'], file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)])
+                input[4] = channel.empty()
+                input[5] = true
+                input[6] = []
+                input[7] = false
+                input[8] = NPX_ASSOCIATION.out.results
+                input[9] = NPX_ENRICHMENT.out.gene_sets
+                input[10] = channel.value([file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def table = { end -> def lines = path(workflow.out.tables.find { _meta, result -> file(result).name == "study_cells_group_v1_joint${end}".toString() }[1]).readLines().collect { line -> line.split('\t', -1).toList() }; lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() } }
+            // Sets that only one kind of data has measured are not compared
+            assert table.call('_sets.tsv').collectEntries { row -> [row.set, row.supported_by] } == [BOTH_UP: 'proteins and RNA', OPPOSITE: 'opposite directions', PROTEINS_ONLY: 'proteins only', NO_CHANGE: 'not shown', RNA_ONLY: 'RNA only']
+            def genes = table.call('_genes.tsv').groupBy { row -> row.agreement }.collectEntries { name, rows -> [name, rows.collect { row -> row.gene.replace('GENE', '').toInteger() }.sort()] }
+            assert genes['same direction'].findAll { number -> number < 15 }.size() >= 13
+            assert genes['opposite direction'].every { number -> number in 20..28 } && genes['opposite direction'].size() >= 7
+            assert snapshot(genes.findAll { name, _numbers -> name != 'neither' }, path(workflow.out.tables.find { _meta, result -> file(result).name.endsWith('_joint.json') }[1]).json).match()
+        }
+    }
+
     test("study - without RNA there is no activity") {
         when {
             workflow {
@@ -72,12 +130,16 @@ nextflow_workflow {
                 input[4] = channel.empty()
                 input[5] = false
                 input[6] = []
+                input[7] = false
+                input[8] = channel.empty()
+                input[9] = channel.empty()
+                input[10] = channel.value([])
                 """
             }
         }
         then {
             assert workflow.success
-            assert workflow.trace.tasks().findAll { task -> task.name.contains('NPX_SIGNATURES') || task.name.contains('NPX_ACTIVITY') }.isEmpty()
+            assert workflow.trace.tasks().findAll { task -> task.name.contains('NPX_SIGNATURES') || task.name.contains('NPX_ACTIVITY') || task.name.contains('NPX_RNA') }.isEmpty()
             assert workflow.out.activity.isEmpty()
         }
     }

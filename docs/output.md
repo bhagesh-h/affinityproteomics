@@ -615,6 +615,27 @@ The interval describes the people who were drawn, not the choice of the study. A
 
 The 2,000 features with the largest differences between people are used for the patterns and groups, so that a kind of data does not win only because it has more features.
 
+### Proteins and RNA side by side
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `multiomics/`, only with data of the type `rna` in `--omics`
+  - `<analysis>_<data>_<model>_joint_genes.tsv`: effect of each protein and of the RNA of the same gene
+  - `<analysis>_<data>_<model>_joint_sets.tsv`: gene sets with the results of the proteins, of the RNA, and of both together
+  - `<analysis>_<data>_<model>_joint.json`: the result in words, with its limits
+  - `rna/<analysis>_<data>_<model>_rna_results.tsv`, `_rna_gene_sets.tsv`: your model and the gene sets for the RNA alone
+
+</details>
+
+The RNA is tested with the same models and gene sets as the proteins. A plasma panel measures a small and special part of all genes, so each kind of data is compared with its own background: the genes that it measured. Only then the results of each gene set are joined.
+
+- **Joint P value.** Both results become normal scores with a sign for the direction, and their sum is tested (Stouffer). Two results with the same direction support each other, and opposite ones cancel. The data come from the same people and are not independent, so the dependence is estimated from the gene sets that are clear in neither, plus one standard error (`dependence`). With fewer than 30 such gene sets, a careful value of 0.5 is used.
+- **`supported_by`.** `proteins and RNA`: significant in both, with the same direction. `only both together`: too weak in each one alone. `opposite directions`, `proteins only` and `RNA only` are also results, not mistakes.
+- **Names.** RNA has gene symbols only. Gene sets with UniProt IDs, for example the collection `complexes`, cannot be tested in the RNA. Panels with fewer proteins than `--enrichment_min_proteins` have no gene set tests, so only the genes are compared.
+- The plates in your model are the plates of the proteins, not the batches of the RNA. Correct the RNA for its own batches first.
+- The RNA needs the log scale and a correction for the number of reads. For a study of the RNA itself, use a pipeline that was made for it.
+
 ### Activity from RNA
 
 <details markdown="1">

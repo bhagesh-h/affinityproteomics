@@ -347,6 +347,77 @@ class Clocks(unittest.TestCase):
         self.assertIn("not the expected one", self.clocks("--clocks", "organs", "--accept_noncommercial").stderr)
 
 
+class Joint(unittest.TestCase):
+    """Results of the proteins and of the RNA side by side."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+
+    def results(self, name, genes, below=0):
+        columns = ["feature_id", "uniprot", "assay", "effect", "p", "fdr"]
+        pd.DataFrame(genes, columns=columns).assign(contrast="x", percent_below_lod=below).to_csv(self.work / name, sep="\t", index=False)
+
+    def sets(self, name, rows):
+        pd.DataFrame(rows, columns=["set", "direction", "p", "fdr"]).assign(contrast="x", collection="own", measured=9, carried_by="A, B").to_csv(self.work / name, sep="\t", index=False)
+
+    def joint(self, *extra):
+        result = script("npx_joint.py", "--protein_results", "p.tsv", "--rna_results", "r.tsv", "--analysis", "study", "--model", "m", "--data", "blood", "--prefix", "out", *extra, cwd=self.work)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        read = lambda name: pd.read_csv(self.work / f"out_joint_{name}.tsv", sep="\t")
+        return read("genes"), read("sets"), json.loads((self.work / "out_joint.json").read_text())
+
+    def test_genes_and_sets(self):
+        # B is measured twice, and C is a protein with two genes
+        self.results("p.tsv", [["1", "P1", "A", 1, 0.001, 0.01], ["2", "P2", "B", -1, 0.001, 0.01], ["3", "P2", "B", 5, 0.0001, 0.001], ["4", "P3_P4", "C_D", 1, 0.001, 0.01], ["5", "P5", "E", 1, 0.5, 0.6]], [0, 0, 60, 0, 0])
+        self.results("r.tsv", [[gene, gene, gene, effect, p, 2 * p] for gene, effect, p in (("A", 2, 0.001), ("B", 2, 0.001), ("D", 1, 0.4), ("E", 1, 0.001), ("ZZZ", 1, 0.001))])
+        self.sets("ps.tsv", [["agree", "higher", 0.001, 0.01], ["disagree", "higher", 0.001, 0.01], ["weak", "lower", 0.01, 0.06], ["no", "higher", 0.9, 0.9], ["only here", "higher", 0.001, 0.01]])
+        self.sets("rs.tsv", [["agree", "higher", 0.001, 0.01], ["disagree", "lower", 0.001, 0.01], ["weak", "lower", 0.01, 0.06], ["no", "lower", 0.9, 0.9]])
+        genes, sets, answer = self.joint("--protein_sets", "ps.tsv", "--rna_sets", "rs.tsv")
+        self.assertEqual(dict(zip(genes["gene"], genes["agreement"], strict=True)), {"A": "same direction", "B": "opposite direction", "D": "protein only", "E": "RNA only"})
+        self.assertEqual(genes.set_index("gene").loc["B", "protein_effect"], -1)
+        found = sets.set_index("set")
+        self.assertEqual(found["supported_by"].to_dict(), {"agree": "proteins and RNA", "weak": "only both together", "disagree": "opposite directions", "no": "not shown"})
+        # Opposite results cancel each other. With few gene sets the careful dependence is used: z = 2 * 3.29 / sqrt(3)
+        self.assertAlmostEqual(found.loc["disagree", "p_joint"], 1, places=4)
+        self.assertAlmostEqual(found.loc["agree", "p_joint"], 0.0001449, places=6)
+        self.assertEqual(found.loc["weak", "direction"], "lower")
+        self.assertIn("With opposite directions: 1", answer["results"][0]["sentence"])
+        self.assertIn("For 1 of them the RNA differs in the same direction, and for 1 in the opposite one", answer["results"][0]["sentence"])
+
+    def test_dependence(self):
+        # The same 200 people-like scores with a known relation. Clear opposite results must not hide it, and tiny P values stay above 0
+        numbers = np.random.default_rng(4)
+        z = numbers.multivariate_normal([0, 0], [[1, 0.5], [0.5, 1]], 400)
+        z[:40] += [6, -6]
+        z[40] = [15, 15]
+        rows = [[[f"S{index}", "higher" if one > 0 else "lower", math.erfc(abs(one) / math.sqrt(2)), 1] for index, one in enumerate(column)] for column in z.T]
+        self.results("p.tsv", [["1", "P1", "A", 1, 0.001, 0.01]])
+        self.results("r.tsv", [["A", "A", "A", 1, 0.001, 0.01]])
+        self.sets("ps.tsv", rows[0])
+        self.sets("rs.tsv", rows[1])
+        _, sets, _ = self.joint("--protein_sets", "ps.tsv", "--rna_sets", "rs.tsv")
+        self.assertGreater(sets["dependence"].iloc[0], 0.4)
+        self.assertLess(sets["dependence"].iloc[0], 0.7)
+        self.assertEqual(sets["set"].iloc[0], "S40")
+        self.assertGreater(sets["p_joint"].min(), 0)
+
+    def test_without_results(self):
+        self.results("p.tsv", [["1", "P1", "A", 1, 0.001, 0.01]])
+        (self.work / "r.tsv").write_text("feature_id\tuniprot\tassay\tcontrast\n")
+        genes, sets, answer = self.joint()
+        self.assertEqual((len(genes), len(sets), answer["results"]), (0, 0, []))
+
+    def test_format_of_the_rna(self):
+        (self.work / "rna.tsv").write_text("feature\tgene\tstudy|1\tstudy|2\nE1\tNA\t1\t2\nE2\tB\t5\t\nE3\tB\t1\t1\nE4\t\t1\t1\n")
+        (self.work / "samples.tsv").write_text("sample\tdataset\tsample_id\tplate\nstudy|2\tstudy\t2\tP2\nstudy|1\tstudy\t1\tP1\n")
+        self.assertEqual(script("npx_rna.py", "--rna", "rna.tsv", "--samples", "samples.tsv", "--output", "rna.parquet", cwd=self.work).returncode, 0)
+        table = pd.read_parquet(self.work / "rna.parquet")
+        self.assertEqual(table[["feature_id", "sample_id", "plate_id", "use"]].to_numpy().tolist(), [["B", "1", "P1", True], ["B", "2", "P2", False], ["NA", "1", "P1", True], ["NA", "2", "P2", True]])
+        self.assertEqual(table["value"].iloc[[0, 2, 3]].tolist(), [5, 1, 2])
+
+
 class Context(unittest.TestCase):
     """Small copies of the public files, with the same columns."""
 

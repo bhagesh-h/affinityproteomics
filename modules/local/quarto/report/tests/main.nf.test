@@ -10,6 +10,8 @@ nextflow_process {
     tag "quarto"
     tag "quarto/report"
     tag "npx/activity"
+    tag "npx/joint"
+    tag "npx/rna"
     tag "npx/association"
     tag "npx/enrichment"
     tag "npx/interpret"
@@ -88,6 +90,64 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = []
+                """
+            }
+        }
+        run("NPX_OMICS", alias: "JOINT_OMICS") {
+            script "../../../npx/omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [
+                    [file("${projectDir}/tests/data/cases/joint_rna.tsv.gz", checkIfExists: true)],
+                    [[name: 'blood', type: 'rna', is_log_scale: true, sample_column: 'sample_id', file: 'joint_rna.tsv.gz']]
+                ] }
+                """
+            }
+        }
+        run("NPX_RNA") {
+            script "../../../npx/rna/main.nf"
+            process {
+                """
+                input[0] = JOINT_OMICS.out.rna.map { meta, table -> [meta + [data: 'blood'], table] }.combine(NPX_EXPLORE.out.samples.map { _meta, table -> table })
+                """
+            }
+        }
+        run("NPX_ASSOCIATION", alias: "RNA_ASSOCIATION") {
+            script "../../../npx/association/main.nf"
+            process {
+                """
+                input[0] = NPX_RNA.out.npx.combine(channel.fromList(new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).findAll { model -> model.name == 'group_v1' }))
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_ENRICHMENT", alias: "RNA_ENRICHMENT") {
+            script "../../../npx/enrichment/main.nf"
+            process {
+                """
+                input[0] = RNA_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_ENRICHMENT", alias: "GENE_ENRICHMENT") {
+            script "../../../npx/enrichment/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_JOINT") {
+            script "../../../npx/joint/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results.join(GENE_ENRICHMENT.out.gene_sets, by: [0, 1]).map { _meta, model, results, sets -> [model.name, results, sets] }
+                    .combine(RNA_ASSOCIATION.out.results.join(RNA_ENRICHMENT.out.gene_sets, by: [0, 1]).map { meta, model, results, sets -> [model.name, meta, model, results, sets] }, by: 0)
+                    .map { _name, results, sets, meta, model, rna_results, rna_sets -> [meta, model, results, sets, rna_results, rna_sets] }
                 """
             }
         }
@@ -210,7 +270,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, GENOTYPES.out.tables.map { _meta, table -> table }, NPX_ACTIVITY.out.json.mix(NPX_ACTIVITY.out.cytokines).map { _meta, table -> table }, ACTIVITY_ASSOCIATION.out.results.map { _meta, _model, table -> table }).toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, GENOTYPES.out.tables.map { _meta, table -> table }, NPX_ACTIVITY.out.json.mix(NPX_ACTIVITY.out.cytokines).map { _meta, table -> table }, ACTIVITY_ASSOCIATION.out.results.mix(NPX_JOINT.out.sets, NPX_JOINT.out.genes, NPX_JOINT.out.json).map { _meta, _model, table -> table }).toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -237,6 +297,9 @@ nextflow_process {
             assert html.contains("6 of 12 measured cytokines agree with the response of the cells to them")
             assert html =~ /1 of 5 differ\. F1 \(/
             // Variants near and far from the gene, a variant that changes the protein, and the swapped people
+            // Proteins and RNA side by side
+            assert html.contains("For 15 of them the RNA differs in the same direction, and for 8 in the opposite one")
+            assert html =~ /<td[^>]*>OPPOSITE<\/td>\s*<td[^>]*>opposite directions<\/td>/
             assert html.contains("their level: 25 of 260.")
             assert html =~ /Be careful with GENE100\./
             assert html.contains("These samples fit the genotypes of somebody else better")

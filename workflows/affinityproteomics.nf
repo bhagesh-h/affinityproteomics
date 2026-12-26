@@ -58,6 +58,7 @@ workflow AFFINITYPROTEOMICS {
     omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
     skip_activity        // boolean: do not estimate activities from RNA
     activity_signatures  //    path: published responses of cells in their RNA, or [] to download them
+    skip_rna_models      // boolean: do not test the RNA with the models
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
     disease_profiles     //    path: published effects of diseases, or []
@@ -192,7 +193,11 @@ workflow AFFINITYPROTEOMICS {
                     READ_NPX.out.samples,
                     QUALITY_CONTROL.out.samples,
                     skip_activity,
-                    activity_signatures
+                    activity_signatures,
+                    skip_rna_models,
+                    ASSOCIATION.out.results,
+                    ch_gene_sets,
+                    ch_collections
                 )
 
                 //

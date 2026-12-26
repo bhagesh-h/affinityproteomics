@@ -217,12 +217,13 @@ def main():
             fdr = 0.001 if assay == 0 or (number == 1 and assay < 30) or (number == 2 and 2 <= assay < 30) else 0.6
             lines.append(f"disease {number},Q{40000 + assay},{planted + disease.gauss(0, 0.1):.3f},{fdr}\n")
     write("disease_profiles.csv", "profile,uniprot,effect,fdr\n" + "".join(lines))
-    write("binding.tsv", "protein_1\tprotein_2\tscore\tsignal\treceptor\tblocks_receptor\nGENE0\tGENE1\t900\tGENE1\tGENE0\tno\nGENE0\tGENE20\t800\tGENE0\tGENE20\tyes\nGENE0\tGENE100\t750\t\t\t\nGENE100\tGENE101\t950\t\t\t\n")
+    write("binding.tsv", "protein_1\tprotein_2\tsignal\treceptor\tblocks_receptor\tscore\nGENE0\tGENE1\tGENE1\tGENE0\tno\t900\nGENE0\tGENE20\tGENE0\tGENE20\tyes\t800\nGENE0\tGENE100\t\t\t\t750\nGENE100\tGENE101\t\t\t\t950\n")
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")
     omics(data, people)
     activity(data, people)
+    joint_rna(people)
     # Mediation: higher age raises protein 30, and protein 30 raises the outcome. Age itself does nothing to the outcome
     later = random.Random(83)
     protein = data[data["assay"] == "GENE30"].set_index("sample_id")["value"]
@@ -475,6 +476,23 @@ def activity(data, people):
         rna.append([gene, *(f"{7 + sum(0.35 * level[name][at] * weight[name].get(gene, 0) for name in level) + numbers.gauss(0, 0.7):.2f}" for at in range(len(names)))])
     for name, table in (("activity_rna.tsv.gz", rna), ("activity_signatures.tsv.gz", signatures)):
         (FOLDER / name).write_bytes(gzip.compress("".join("\t".join(map(str, row)) + "\n" for row in table).encode(), mtime=0))
+
+
+def joint_rna(people):
+    """RNA of the first visits for the genes of the study and 200 others, to compare the results of proteins and RNA.
+
+    Planted: genes 0 to 14 are higher in the cases like their proteins, genes 20 to 28 are higher although the proteins are
+    lower, and genes 1000 to 1019 are higher and have no protein.
+    """
+    numbers = random.Random(103)
+    first = people[people["timepoint"] == "V1"]
+    rows = [["gene", *first["sample_id"]]]
+    for index in [*range(260), *range(1000, 1200)]:
+        effect = 0.6 if index < 15 or 20 <= index < 29 or 1000 <= index < 1020 else 0
+        rows.append([f"GENE{index}", *(f"{7 + effect * (group == 'case') + numbers.gauss(0, 0.6):.2f}" for group in first["group"])])
+    (FOLDER / "joint_rna.tsv.gz").write_bytes(gzip.compress("".join("\t".join(row) + "\n" for row in rows).encode(), mtime=0))
+    sets = {"BOTH_UP": range(15), "OPPOSITE": range(20, 29), "RNA_ONLY": [*range(100, 108), *range(1000, 1020)], "PROTEINS_ONLY": range(15, 20), "NO_CHANGE": range(120, 140), "NO_PROTEIN": range(1100, 1120)}
+    write("gene_sets_genes.gmt", "".join("\t".join([name, "artificial", *(f"GENE{index}" for index in members)]) + "\n" for name, members in sets.items()))
 
 
 def genetics():

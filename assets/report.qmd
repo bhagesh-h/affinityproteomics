@@ -306,6 +306,40 @@ for (path in found) {
 }
 ```
 
+## Do the RNA and the proteins show the same?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_joint.json")
+if (!length(found)) say("No RNA of the same people was given, or `--skip_rna_models` was used.")
+if (length(found)) say("The RNA was tested with the same models and gene sets as the proteins, each against the genes that it measured. Then both results were compared.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
+    say("### ", one$model, ", ", one$data, if (length(unique(vapply(found, function(p) jsonlite::fromJSON(p)$analysis, ""))) > 1) paste0(" (", one$analysis, ")"))
+    if (!length(one$results)) say("There is no result to compare.")
+    table <- function(end) read.delim(sub("_joint.json$", end, path), quote = "")
+    genes <- table("_joint_genes.tsv")
+    sets <- table("_joint_sets.tsv")
+    for (result in one$results) {
+        say("**", result$contrast, ".** ", result$sentence)
+        own <- genes[genes$contrast == result$contrast & genes$agreement %in% c("same direction", "opposite direction"), ]
+        for (kind in unique(own$agreement)) cat("- Both differ, ", kind, ": ", paste(head(own$protein[own$agreement == kind], 20), collapse = ", "), if (sum(own$agreement == kind) > 20) " and others", "\n", sep = "")
+        cat("\n")
+        shown <- head(sets[sets$contrast == result$contrast & sets$supported_by != "not shown", ], 15)
+        if (nrow(shown)) {
+            signed <- function(p, direction) -log10(pmax(p, 1e-300)) * ifelse(direction == "higher", 1, -1)
+            both <- data.frame(set = factor(shown$set, rev(shown$set)), value = c(signed(shown$protein_p, shown$protein_direction), signed(shown$rna_p, shown$rna_direction)), data = rep(c("Proteins", "RNA"), each = nrow(shown)))
+            print(ggplot(both, aes(value, set, colour = data, shape = data)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_line(aes(group = set), colour = "grey70") + geom_point(size = 3) + scale_colour_manual(values = c(Proteins = "#0072B2", RNA = "#E69F00")) + labs(x = "Lower in the comparison   <   -log10(P)   >   Higher", y = NULL, colour = NULL, shape = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom"))
+            cat("\n\n")
+            print(knitr::kable(data.frame(`Gene set` = shown$set, `Supported by` = shown$supported_by, `Joint FDR` = signif(shown$fdr_joint, 2), `Proteins measured` = shown$protein_measured, `Genes in the RNA` = shown$rna_measured, check.names = FALSE), format = "pipe", row.names = FALSE))
+            cat("\n\n")
+        }
+    }
+    cat("**Limits:**\n\n", paste0("- ", unlist(one$notes), "\n"), "\n", sep = "")
+}
+```
+
 ## What does the RNA say about cytokines and pathways?
 
 ```{r}

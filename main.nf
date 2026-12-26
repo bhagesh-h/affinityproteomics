@@ -68,6 +68,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         omics,
         params.skip_activity,
         params.activity_signatures ? file(params.activity_signatures, checkIfExists: true) : [],
+        params.skip_rna_models,
         params.skip_context,
         params.context_annotation ? file(params.context_annotation, checkIfExists: true) : [],
         params.disease_profiles ? file(params.disease_profiles, checkIfExists: true) : [],

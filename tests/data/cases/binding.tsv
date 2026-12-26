@@ -1,5 +1,5 @@
-protein_1	protein_2	score	signal	receptor	blocks_receptor
-GENE0	GENE1	900	GENE1	GENE0	no
-GENE0	GENE20	800	GENE0	GENE20	yes
-GENE0	GENE100	750
-GENE100	GENE101	950
+protein_1	protein_2	signal	receptor	blocks_receptor	score
+GENE0	GENE1	GENE1	GENE0	no	900
+GENE0	GENE20	GENE0	GENE20	yes	800
+GENE0	GENE100				750
+GENE100	GENE101				950

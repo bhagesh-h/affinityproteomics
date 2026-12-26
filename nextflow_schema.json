@@ -515,6 +515,12 @@
                     "help_text": "The file `activity_signatures.tsv.gz` of an earlier run, or a table with the columns `type` (cytokines, pathways or transcription_factors), `signature`, `protein`, `gene` and `weight`.",
                     "fa_icon": "fas fa-wave-square"
                 },
+                "skip_rna_models": {
+                    "type": "boolean",
+                    "description": "Do not test the RNA with the models of the proteins.",
+                    "help_text": "Only used if --omics has data of the type rna. Without this option, the RNA is tested with the same models and gene sets as the proteins, and both results are compared.",
+                    "fa_icon": "fas fa-forward"
+                },
                 "disease_profiles": {
                     "type": "string",
                     "format": "file-path",
