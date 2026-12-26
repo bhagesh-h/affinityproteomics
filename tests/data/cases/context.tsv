@@ -1,0 +1,3 @@
+uniprot	assay	name	function	location	tissues	tissue_specificity	blood_cells	drug_target	linked_to
+Q40006	GENE6	Artificial protein 6	Made for a test.	released into the blood	liver, kidney	Tissue enriched		yes	GENE13
+Q40013	GENE13	Artificial protein 13		inside cells		Low tissue specificity	neutrophil	no	GENE6

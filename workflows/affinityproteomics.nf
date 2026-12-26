@@ -44,6 +44,8 @@ workflow AFFINITYPROTEOMICS {
     gene_sets            //    list: GMT files of the user, or []
     gene_set_collections //  string: gene sets to download, separated by commas
     replication          //    path: results of an independent study, or []
+    skip_context         // boolean: no information about the proteins
+    context_annotation   //    path: information about the proteins, or [] to download it
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -128,7 +130,10 @@ workflow AFFINITYPROTEOMICS {
                     EXPLORE.out.pca.mix(EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }),
                     READ_NPX.out.samples,
                     models,
-                    replication
+                    replication,
+                    EXPLORE.out.features,
+                    skip_context,
+                    context_annotation
                 )
             }
         }

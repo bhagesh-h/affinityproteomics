@@ -25,18 +25,10 @@
                     "pandas": "3.0.3",
                     "python": "3.13.18"
                 },
-                "NPX_ENRICHMENT": {
-                    "R": "4.5.3",
-                    "limma": "3.66.0"
-                },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
                     "SummarizedExperiment": "1.40.0",
                     "variancePartition": "1.40.2"
-                },
-                "NPX_GENESETS": {
-                    "pandas": "3.0.3",
-                    "python": "3.13.18"
                 },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
@@ -105,7 +97,7 @@
             ],
             41
         ],
-        "timestamp": "2026-12-26T09:16:45.611727532",
+        "timestamp": "2026-12-26T09:30:58.503728574",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

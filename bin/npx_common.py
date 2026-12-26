@@ -8,7 +8,10 @@ import json
 import os
 import re
 import sys
+import time
 import traceback
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -78,6 +81,23 @@ def flag_table(rows):
     """Findings of the quality control in one layout, so that they can be joined."""
     columns = ["dataset", "level", "sample_id", "feature_id", "panel", "block", "plate_id", "rule", "value", "limit"]
     return pd.DataFrame(rows, columns=columns).sort_values(["rule", "sample_id", "feature_id", "panel", "block", "plate_id"], kind="stable", na_position="last")
+
+
+def download(name, source, advice):
+    """Content and checksum of a public file with a fixed version. A server that is busy gets two more chances."""
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(source["url"], timeout=60) as answer:
+                raw = answer.read()
+            break
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            if attempt == 2:
+                raise InputError(f"'{name}' could not be downloaded from {source['url']} ({error}). {advice}") from error
+            time.sleep(source.get("pause", 10))
+    checksum = hashlib.sha256(raw).hexdigest()
+    if source.get("sha256", checksum) != checksum:
+        raise InputError(f"The file of '{name}' is not the expected one (checksum {checksum}). The source has changed it. {advice}")
+    return raw, checksum
 
 
 def write_tsv(frame, path):

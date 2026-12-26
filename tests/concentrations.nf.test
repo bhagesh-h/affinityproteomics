@@ -9,10 +9,13 @@ nextflow_pipeline {
 
         when {
             params {
-                input         = "$projectDir/tests/data/cases/samplesheet_concentrations.csv"
-                samples       = "$projectDir/tests/data/cases/quality_samples.csv"
-                models        = "$projectDir/tests/data/cases/models_sex.yml"
-                outdir        = "$outputDir"
+                input           = "$projectDir/tests/data/cases/samplesheet_concentrations.csv"
+                samples         = "$projectDir/tests/data/cases/quality_samples.csv"
+                models          = "$projectDir/tests/data/cases/models_sex.yml"
+                // Tests do not download anything
+                skip_enrichment = true
+                skip_context    = true
+                outdir          = "$outputDir"
             }
         }
 

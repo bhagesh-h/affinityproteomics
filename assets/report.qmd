@@ -152,6 +152,31 @@ for (path in groups) {
 }
 ```
 
+## What is known about these proteins?
+
+```{r}
+#| results: asis
+known <- files("protein_context.tsv")
+known <- if (length(known)) read.delim(known, quote = "", colClasses = "character") else data.frame()
+strong <- do.call(rbind, lapply(graded, function(x) if ("evidence" %in% names(x)) x[x$significant == "yes" & x$evidence != "D", c("uniprot", "assay", "fdr", "direction", "contrast", "evidence")]))
+strong <- if (is.null(strong)) data.frame() else strong[order(strong$fdr), ]
+if (nrow(strong)) strong <- strong[!duplicated(strong$uniprot), ]
+if (!nrow(known)) say("This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
+    say("The ", min(20, nrow(strong)), " most significant proteins without a grade D. The information describes the protein in healthy people. It does not say where a difference in this study comes from.")
+    for (i in seq_len(min(20, nrow(strong)))) {
+        one <- known[known$uniprot == strong$uniprot[i], ]
+        if (!nrow(one)) next
+        partners <- intersect(strsplit(one$linked_to, ", ")[[1]], strong$assay)
+        parts <- c(one[["function"]], if (nzchar(one$location)) paste0("Usual place: ", one$location, "."), if (nzchar(one$tissues)) paste0("Highest gene activity: ", one$tissues, "."), if (nzchar(one$blood_cells)) paste0("Blood cells: ", one$blood_cells, "."),
+            if (one$drug_target == "yes") "Target of an approved drug.", if (length(partners)) paste0("Binds to, or forms a complex with, other significant proteins: ", paste(partners, collapse = ", "), "."))
+        cat("- **", strong$assay[i], "**", if (nzchar(one$name)) paste0(" (", one$name, ")"), ", ", strong$direction[i], ". ", paste(parts[nzchar(parts)], collapse = " "), "\n", sep = "")
+    }
+    cat("\n")
+    origin <- read.delim(files("protein_context_sources.tsv"), quote = "")
+    say("Sources: ", paste0(origin$version, " (", origin$licence, ")", collapse = ", "), ".")
+}
+```
+
 ## Are the results separate findings?
 
 ```{r}

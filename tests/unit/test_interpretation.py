@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Unit tests of the grades and of the comparison of models, with small made-up result tables."""
 
+import csv
+import gzip
+import io
 import itertools
 import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_npx_reader import REPO, main, script  # noqa: E402
@@ -115,6 +120,62 @@ class Compare(unittest.TestCase):
         self.assertEqual(found.loc[("group", "other"), "related"], "no")
         self.assertEqual(found.loc[("age", "score"), "measure"], "rank correlation")
         self.assertTrue(found["people"].eq(40).all())
+
+
+class Context(unittest.TestCase):
+    """Small copies of the public files, with the same columns."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specific nTPM", "Secretome location"]
+        rows = [
+            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "", "Secreted to blood"],
+            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "T-cells: 5.0", ""],
+            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Low tissue specificity", "", "", ""],
+            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Low tissue specificity", "", "", ""],
+        ]
+        text = io.StringIO()
+        writer = csv.writer(text, delimiter="\t", lineterminator="\n")
+        writer.writerows([names, *rows])
+        with zipfile.ZipFile(self.work / "atlas.zip", "w") as archive:
+            archive.writestr("atlas.tsv", text.getvalue())
+        with gzip.open(self.work / "info.gz", "wt") as handle:
+            handle.write("#id\tname\tsize\tannotation\n1\tAAA\t9\tProtein a; Carries things (By similarity). " + "Very long text. " * 30 + "\n2\tBBB\t9\tProtein b\n3\tCCC\t9\tProtein c; Short.\n4\tDDD\t9\tProtein d\n")
+        with gzip.open(self.work / "links.gz", "wt") as handle:
+            handle.write("protein1 protein2 combined_score\n1 2 900\n2 1 900\n1 4 950\n4 1 950\n1 3 699\n3 1 699\n")
+        files = {"human_protein_atlas": "atlas.zip", "string_proteins": "info.gz", "string_links": "links.gz"}
+        self.sources = {name: {"version": "1", "licence": "CC BY 4.0", "url": (self.work / file).as_uri(), "pause": 0} for name, file in files.items()}
+        pd.DataFrame({"uniprot": ["P2", "P8_P1_P4", "P7"], "assay": ["BBB", "COMPLEX", "ZZZ"]}).to_csv(self.work / "features.tsv", sep="\t", index=False)
+
+    def context(self, *extra):
+        (self.work / "sources.yml").write_text(yaml.safe_dump(self.sources))
+        return script("npx_context.py", "--features", "features.tsv", "--sources", "sources.yml", *extra, cwd=self.work)
+
+    def test_download(self):
+        result = self.context()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        table = pd.read_csv(self.work / "protein_context.tsv", sep="\t", keep_default_na=False).set_index("uniprot")
+        self.assertEqual(table.index.tolist(), ["P2", "P7", "P8_P1_P4"])
+        one = table.loc["P8_P1_P4"]
+        self.assertEqual(one[["name", "location", "tissues", "drug_target", "linked_to"]].tolist(), ["Protein a", "released into the blood", "liver, kidney", "no", "BBB"])
+        self.assertTrue(one["function"].startswith("Carries things. Very long text."))
+        self.assertLessEqual(len(one["function"]), 220)
+        self.assertEqual(table.loc["P2", ["name", "function", "location", "blood_cells", "drug_target", "linked_to"]].tolist(), ['Protein "b"', "", "in the membrane of cells", "T-cells", "yes", "COMPLEX"])
+        self.assertEqual("".join(table.loc["P7"].tolist()), "ZZZ")
+        self.assertEqual((self.work / "protein_links.tsv").read_text(), "protein_1\tprotein_2\tscore\nBBB\tCOMPLEX\t900\n")
+        # The table can be used again without a download
+        (self.work / "protein_context.tsv").rename(self.work / "own.tsv")
+        self.sources = {}
+        self.assertEqual(self.context("--annotation", "own.tsv").returncode, 0)
+        self.assertEqual((self.work / "protein_context.tsv").read_text(), (self.work / "own.tsv").read_text())
+
+    def test_changed_or_missing_files(self):
+        self.sources["string_links"]["sha256"] = "0"
+        self.assertRegex(self.context().stderr, "ERROR: The file of 'string_links' is not the expected one .* --context_annotation")
+        self.sources["string_links"]["url"] += "x"
+        self.assertRegex(self.context().stderr, "ERROR: 'string_links' could not be downloaded .* --skip_context")
 
 
 if __name__ == "__main__":

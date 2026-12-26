@@ -35,6 +35,10 @@
                     "pandas": "3.0.3",
                     "python": "3.13.18"
                 },
+                "NPX_CONTEXT": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_ENRICHMENT": {
                     "R": "4.5.3",
                     "limma": "3.66.0"
@@ -152,6 +156,9 @@
                 "meta_sex_each_dataset_summary.json",
                 "meta_sex_each_dataset_summary.md",
                 "model_comparison.tsv",
+                "protein_context.tsv",
+                "protein_context_sources.tsv",
+                "protein_links.tsv",
                 "trait_links.tsv"
             ],
             [
@@ -165,7 +172,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-25T23:27:17.874142492",
+        "timestamp": "2026-12-26T09:29:13.679163745",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

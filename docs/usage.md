@@ -199,7 +199,7 @@ Proteins that rise and fall together are found in every analysis with enough peo
 
 ## Gene sets
 
-If models are given, gene sets are tested with their results. By default Hallmark (MSigDB) and Reactome are downloaded in a fixed version. This is the only step that needs the network.
+If models are given, gene sets are tested with their results. By default Hallmark (MSigDB) and Reactome are downloaded in a fixed version. Without network access, use `--gene_sets` or `--skip_enrichment`.
 
 | Parameter                   | What it does                                                                             |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
@@ -231,6 +231,15 @@ group,P02741,1.10,0.30
 | `contrast` | Name of the comparison, as in the result table, for example `case-control`. Needed if the model has several comparisons       |
 
 The people of the other study must not be part of your study.
+
+## Information about the proteins
+
+If models are given, the report also says what the most significant proteins do. For this the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB. No information about your data is sent.
+
+| Parameter              | What it does                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `--context_annotation` | Uses the file `interpretation/protein_context.tsv` of an earlier run with the same panel. Nothing is downloaded then |
+| `--skip_context`       | No information about the proteins                                                                                    |
 
 ## Several datasets
 

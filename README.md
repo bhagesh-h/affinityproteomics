@@ -19,7 +19,7 @@
 
 > **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, and explains the results in a report. Networks, protein context and multi-omics are planned.
 
-The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and "Association" work today. So do OlinkAnalyze, SummarizedExperiment and variancePartition in "Normalise and explore", WGCNA, MSigDB, Reactome and cameraPR in "Enrichment and networks", and MultiQC and Quarto in "Context and report".
+The map shows the complete plan. Each station is a tool or a data resource. The sections "Read and check" and "Quality control" and "Association" work today. So do OlinkAnalyze, SummarizedExperiment and variancePartition in "Normalise and explore", WGCNA, STRING, MSigDB, Reactome and cameraPR in "Enrichment and networks", and the Human Protein Atlas, MultiQC and Quarto in "Context and report".
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -40,7 +40,7 @@ The map shows the complete plan. Each station is a tool or a data resource. The 
 13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
 14. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
 15. **Gene sets.** Hallmark and Reactome sets are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal.
-16. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study.
+16. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found.
 17. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
 No value is deleted, and by default no value is changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
