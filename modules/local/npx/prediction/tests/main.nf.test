@@ -1,0 +1,91 @@
+nextflow_process {
+
+    name "Test Process NPX_PREDICTION"
+    script "../main.nf"
+    process "NPX_PREDICTION"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/prediction"
+
+    test("study - cases and controls") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }.findAll { key, _value -> key != 'random' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def json = path(process.out.json[0][2]).json
+            def lines = path(process.out.performance[0][2]).readLines().collect { line -> line.split('\t', -1).toList() }
+            def value = { uses -> lines.find { line -> line[3] == uses }[5].toDouble() }
+            // The planted proteins separate the groups almost completely, age and sex do not
+            assert value('Proteins') > 0.9
+            assert value('Clinical variables') < 0.7
+            assert value('Gain from the proteins') > 0.2
+            // The 15 proteins that are chosen most often are planted ones: 0 to 29 and 76, see effect_study in make_cases.py
+            def proteins = path(process.out.proteins[0][2]).readLines().drop(1).take(15).collect { line -> line.split('\t')[3].replace('GENE', '').toInteger() }
+            assert proteins.every { number -> number < 30 || number == 76 }
+            // The model of the proteins alone can be used in another study
+            assert path(process.out.score_model[0][2]).readLines()[0] == 'score\tplatform\tuniprot\tcoefficient\tmean\tsd\tintercept\tpredicts\tsource\tlicence'
+            assert snapshot(json.status, json.measure, json.people, json.events, json.proteins_offered, lines.collect { line -> line[2..4] }, process.out.versions).match()
+        }
+    }
+
+    test("study - a trait without any relation gives a result of chance") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }.findAll { key, _value -> key != 'random' } + [trait: 'reported_sex', reference: 'female', covariates: []]]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def lines = path(process.out.performance[0][2]).readLines().collect { line -> line.split('\t', -1).toList() }
+            // Nothing is planted for the sex. A leak between the folds would show a good prediction here
+            def row = lines.find { line -> line[3] == 'Proteins' }
+            assert row[5].toDouble() < 0.65
+            assert row[6].toDouble() < 0.5
+            assert snapshot(path(process.out.json[0][2]).json.status, lines.size()).match()
+        }
+    }
+
+    test("study - survival") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'survival' }.findAll { key, _value -> key != 'random' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def json = path(process.out.json[0][2]).json
+            assert json.measure == 'C-index'
+            assert snapshot(json.status, json.reason, json.people, json.events, process.out.versions).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }.findAll { key, _value -> key != 'random' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

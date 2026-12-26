@@ -89,6 +89,11 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_PREDICTION": {
+                    "R": "4.5.3",
+                    "glmnet": 5.0,
+                    "survival": "3.8.12"
+                },
                 "NPX_QCSUMMARY": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -143,6 +148,12 @@
                 "bridged_sex_all_results.tsv",
                 "bridged_sex_all_robustness.tsv",
                 "bridged_sex_all_untested.tsv",
+                "bridged_sex_predicted_context.tsv",
+                "bridged_sex_predicted_design.tsv",
+                "bridged_sex_predicted_model.json",
+                "bridged_sex_predicted_results.tsv",
+                "bridged_sex_predicted_robustness.tsv",
+                "bridged_sex_predicted_untested.tsv",
                 "meta_sex_each_dataset_context.tsv",
                 "meta_sex_each_dataset_design.tsv",
                 "meta_sex_each_dataset_model.json",
@@ -152,12 +163,15 @@
             ],
             [
                 "check\tstatus\tdetail\nComplete information\tok\tAll 52 samples have every value that the model needs\nRepeated people\tok\t52 samples from 34 people. The model accounts for the repeated measurements\nSamples per group\tok\tfemale: 28, male: 24\nTrait and dataset\tok\tStrength of the link between 'reported_sex' and the dataset: 0.05 (0 none, 1 complete)\nTrait and plate\tok\tStrength of the link between 'reported_sex' and the plate: 0.14 (0 none, 1 complete)\nTrait and covariates\tok\tThe covariates explain 0% of the trait\n",
+                "check\tstatus\tdetail\nComplete information\tok\tAll 34 samples have every value that the model needs\nRepeated people\tok\t34 samples from 34 people\nSamples per group\tok\tfemale: 18, male: 16\nTrait and dataset\tok\tStrength of the link between 'reported_sex' and the dataset: 0.05 (0 none, 1 complete)\nTrait and plate\tok\tStrength of the link between 'reported_sex' and the plate: 0.09 (0 none, 1 complete)\nTrait and covariates\tok\tThe covariates explain 0% of the trait\n",
                 "check\tstatus\tdetail\nComplete information\tok\tAll 34 samples have every value that the model needs\nRepeated people (quality)\tok\t20 samples from 20 people\nSamples per group (quality)\twarning\tfemale: 11, male: 9. With fewer than 10 samples in a group only very large differences can be found\nTrait and plate (quality)\tok\tStrength of the link between 'reported_sex' and the plate: 0.1 (0 none, 1 complete)\nTrait and covariates (quality)\tok\tThe covariates explain 0% of the trait\nRepeated people (quality2)\tok\t14 samples from 14 people\nSamples per group (quality2)\twarning\tfemale: 7, male: 7. With fewer than 10 samples in a group only very large differences can be found\nTrait and covariates (quality2)\tok\tThe covariates explain 0% of the trait\n"
             ],
             [
                 "",
                 "bridged_sex_all_gene_set_notes.tsv",
                 "bridged_sex_all_gene_sets.tsv",
+                "bridged_sex_predicted_gene_set_notes.tsv",
+                "bridged_sex_predicted_gene_sets.tsv",
                 "collections",
                 "collections/gene_sets.tsv",
                 "collections/sets.gmt",
@@ -169,6 +183,9 @@
                 "bridged_sex_all_graded.tsv",
                 "bridged_sex_all_summary.json",
                 "bridged_sex_all_summary.md",
+                "bridged_sex_predicted_graded.tsv",
+                "bridged_sex_predicted_summary.json",
+                "bridged_sex_predicted_summary.md",
                 "meta_sex_each_dataset_graded.tsv",
                 "meta_sex_each_dataset_summary.json",
                 "meta_sex_each_dataset_summary.md",
@@ -185,7 +202,19 @@
                 "aging_clocks/aging_clocks_sources.tsv",
                 "bridged_scored_sets.tsv",
                 "bridged_scores.tsv",
-                "bridged_sex_all_scores_results.tsv"
+                "bridged_sex_all_scores_results.tsv",
+                "bridged_sex_predicted_scores_results.tsv"
+            ],
+            [
+                "",
+                "bridged_sex_predicted_calibration.tsv",
+                "bridged_sex_predicted_decisions.tsv",
+                "bridged_sex_predicted_final.tsv",
+                "bridged_sex_predicted_people.tsv",
+                "bridged_sex_predicted_performance.tsv",
+                "bridged_sex_predicted_prediction.json",
+                "bridged_sex_predicted_proteins.tsv",
+                "bridged_sex_predicted_subgroups.tsv"
             ],
             [
                 [
@@ -234,7 +263,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T11:16:17.617520591",
+        "timestamp": "2026-12-26T12:11:58.985610903",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -1,0 +1,80 @@
+# Shared by the scripts that need one row for each person: arguments, tables, and the matched values and samples of a model
+
+given <- commandArgs(TRUE)
+starts <- grep("^--", given)
+args <- lapply(seq_along(starts), function(i) given[seq_len(length(given)) > starts[i] & seq_len(length(given)) < c(starts, length(given) + 1)[i + 1]])
+names(args) <- sub("^--", "", given[starts])
+option <- function(name, default = NULL) if (length(args[[name]])) args[[name]] else default
+CPUS <- as.integer(option("cpus", "1"))
+PREFIX <- option("prefix")
+write_tsv <- function(table, name) {
+    numbers <- vapply(table, is.double, logical(1))
+    table[numbers] <- lapply(table[numbers], function(x) ifelse(is.na(x), NA, formatC(x, digits = 6, format = "g", width = 1)))
+    write.table(table, paste0(PREFIX, name), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+}
+numeric_or_na <- function(x) suppressWarnings(as.numeric(x))
+notes <- character()
+note <- function(...) notes <<- c(notes, paste0(...))
+
+# Values that passed the quality control
+load_values <- function(paths) {
+    columns <- c("dataset", "sample_id", "sample_type", "assay_type", "platform", "feature_id", "uniprot", "assay", "value", "below_lod", "use")
+    data <- do.call(rbind, lapply(paths, function(path) as.data.frame(arrow::read_parquet(path, col_select = dplyr::any_of(columns)))))
+    data <- data[data[["use"]] & data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay" & !is.na(data[["value"]]), ]
+    data[["key"]] <- paste(data[["dataset"]], data[["sample_id"]], sep = "|")
+    data
+}
+# Samples of the model with every column that is needed. Everybody counts once
+load_people <- function(paths, keys, model, needed) {
+    parts <- lapply(paths, function(path) {
+        table <- utils::read.delim(path, colClasses = "character", check.names = FALSE, quote = "\"")
+        table[!duplicated(names(table))]
+    })
+    all_names <- unique(unlist(lapply(parts, names)))
+    people <- do.call(rbind, lapply(parts, function(part) {
+        part[setdiff(all_names, names(part))] <- ""
+        part[all_names]
+    }))
+    people[["key"]] <- paste(people[["dataset"]], people[["sample_id"]], sep = "|")
+    people <- people[people[["key"]] %in% keys & !duplicated(people[["key"]]), ]
+    if (!is.null(model[["subset"]])) {
+        wanted <- as.character(unlist(c(model[["subset"]][["equals"]], model[["subset"]][["in"]])))
+        column <- people[[model[["subset"]][["column"]]]]
+        people <- people[column %in% wanted | tolower(column) %in% tolower(wanted), ]
+    }
+    complete <- Reduce(`&`, lapply(needed, function(name) nzchar(people[[name]]) & !is.na(people[[name]])), rep(TRUE, nrow(people)))
+    if (any(!complete)) note(sum(!complete), " of ", nrow(people), " samples are not used, because a value that the model needs is missing")
+    people <- people[complete, ]
+    person <- if (is.null(people[["subject_id"]])) people[["key"]] else ifelse(nzchar(people[["subject_id"]]), people[["subject_id"]], people[["key"]])
+    if (anyDuplicated(person)) note(sum(duplicated(person)), " further samples of the same people are not used, for example bridge samples")
+    people <- people[!duplicated(person), ]
+    rownames(people) <- NULL
+    people
+}
+# Numbers stay numbers, texts become one column for each further level. Columns without any difference are left out
+design_of <- function(people, names, rows = rep(TRUE, nrow(people))) {
+    Z <- matrix(0, nrow(people), 0)
+    for (name in names) {
+        x <- numeric_or_na(people[[name]])
+        if (!anyNA(x)) {
+            Z <- cbind(Z, matrix(x, dimnames = list(NULL, name)))
+        } else {
+            f <- factor(people[[name]])
+            if (nlevels(f) > 1) Z <- cbind(Z, `colnames<-`(model.matrix(~f)[, -1, drop = FALSE], paste0(name, ": ", levels(f)[-1])))
+        }
+    }
+    Z[, apply(Z[rows, , drop = FALSE], 2, sd) > 0, drop = FALSE]
+}
+# One assay for each protein, the one with the fewest values below the limit of detection
+one_assay <- function(data) {
+    known <- data[!duplicated(data[["feature_id"]]), c("feature_id", "uniprot", "assay")]
+    low <- tapply(data[["below_lod"]] %in% TRUE, data[["feature_id"]], mean)
+    known <- known[order(low[known[["feature_id"]]], known[["feature_id"]], method = "radix"), ]
+    known[is.na(known[["uniprot"]]) | !duplicated(known[["uniprot"]]), ]
+}
+matrix_of <- function(data, people, known) {
+    X <- matrix(NA_real_, nrow(people), nrow(known), dimnames = list(people[["key"]], known[["feature_id"]]))
+    data <- data[data[["key"]] %in% people[["key"]] & data[["feature_id"]] %in% known[["feature_id"]], ]
+    X[cbind(match(data[["key"]], people[["key"]]), match(data[["feature_id"]], known[["feature_id"]]))] <- data[["value"]]
+    X
+}

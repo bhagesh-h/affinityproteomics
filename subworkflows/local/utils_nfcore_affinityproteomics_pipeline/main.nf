@@ -330,6 +330,19 @@ def validateModels(models, sample_rows) {
         if (model.trait in fixed) {
             problems << "model '${model.name}' has its trait '${model.trait}' among the covariates"
         }
+        if (model.validate_on && !model.prediction) {
+            problems << "model '${model.name}' has 'validate_on', which needs 'prediction: true'"
+        }
+        if (model.prediction && !(model.trait_type in ['binary', 'continuous', 'survival'])) {
+            problems << "model '${model.name}': a prediction needs a binary, continuous or survival trait"
+        }
+        if (model.prediction && model.random) {
+            problems << "model '${model.name}': a prediction needs one sample for each person. Choose one time point with 'subset' and leave out 'random'"
+        }
+        def unknown = (model.validate_on ?: []) - sample_rows.collect { row -> row.dataset }.unique()
+        if (unknown) {
+            problems << "model '${model.name}': these datasets of 'validate_on' are not in the sample table: ${unknown.join(', ')}"
+        }
         def accepted = model.subset ? (model.subset.in ?: [model.subset.equals]).collect { value -> value.toString() } : []
         def rows = sample_rows.findAll { row -> row.exclude?.toLowerCase() != 'true' && row[model.trait] && (!model.subset || row[model.subset.column] in accepted) }
         if (model.trait_type in ['continuous', 'survival'] && rows.any { row -> !row[model.trait].isNumber() }) {

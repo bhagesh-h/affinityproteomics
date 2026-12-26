@@ -13,6 +13,7 @@ include { ASSOCIATION            } from '../subworkflows/local/association'
 include { ENRICHMENT             } from '../subworkflows/local/enrichment'
 include { INTERPRET              } from '../subworkflows/local/interpret'
 include { SCORES                 } from '../subworkflows/local/scores'
+include { NPX_PREDICTION         } from '../modules/local/npx/prediction'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -111,6 +112,14 @@ workflow AFFINITYPROTEOMICS {
                 ch_multiqc_files = ch_multiqc_files.mix(ASSOCIATION.out.multiqc)
 
                 //
+                // MODULE: How well the proteins predict the trait, for the models that ask for it
+                //
+                NPX_PREDICTION(
+                    BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.prediction } }),
+                    READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
+                )
+
+                //
                 // SUBWORKFLOW: Gene sets whose proteins change together
                 //
                 def ch_collections = channel.value([])
@@ -149,7 +158,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
                     READ_NPX.out.samples,
                     models,
                     replication,

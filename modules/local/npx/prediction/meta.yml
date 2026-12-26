@@ -1,0 +1,191 @@
+name: npx_prediction
+description: Tests how well the proteins predict the trait of a model, and what they add to the clinical variables
+keywords:
+  - proteomics
+  - prediction
+  - elastic net
+  - cross-validation
+tools:
+  - glmnet:
+      description: Penalised regression
+      homepage: https://cran.r-project.org/package=glmnet
+      licence: ["GPL-2.0-only"]
+  - survival:
+      description: Cox models and concordance
+      homepage: https://cran.r-project.org/package=survival
+      licence: ["LGPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values with the column use, one or more datasets
+        pattern: "*.parquet"
+        ontologies: []
+    - model:
+        type: map
+        description: Model of the user as a map
+  - samples:
+      type: file
+      description: Matched sample tables
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_prediction.json:
+          type: file
+          description: The result in words, with the limits of the prediction
+          pattern: "*_prediction.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  performance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_performance.tsv:
+          type: file
+          description: How good each prediction is, with intervals
+          pattern: "*_performance.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  calibration:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_calibration.tsv:
+          type: file
+          description: Predicted and observed values in five groups of people
+          pattern: "*_calibration.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  decisions:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_decisions.tsv:
+          type: file
+          description: Net benefit for each threshold, only for two groups
+          pattern: "*_decisions.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  subgroups:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_subgroups.tsv:
+          type: file
+          description: How good the prediction is by sex and age
+          pattern: "*_subgroups.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  proteins:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_proteins.tsv:
+          type: file
+          description: How often each protein was chosen, and its weight
+          pattern: "*_proteins.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  people:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_people.tsv:
+          type: file
+          description: Prediction for each person
+          pattern: "*_people.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  final_model:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_final.tsv:
+          type: file
+          description: Model that was fitted to all people
+          pattern: "*_final.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  score_model:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_score_model.tsv:
+          type: file
+          description: The proteins alone, as a table for --score_models
+          pattern: "*_score_model.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

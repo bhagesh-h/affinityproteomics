@@ -200,6 +200,49 @@ for (path in found) {
 }
 ```
 
+## Can the proteins predict it?
+
+```{r}
+#| results: asis
+#| fig-height: 4
+found <- files("_prediction.json")
+if (!length(found)) say("No model has `prediction: true`.")
+if (length(found)) say("Proteins that differ between groups do not always predict well who belongs to which group. Here everybody was predicted by a model that was made without them. The question is whether the proteins add something to the clinical variables.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path)
+    table <- function(name) read(sub("_prediction.json$", paste0("_", name, ".tsv"), path))
+    say("### ", one$question, if (length(found) > 1) paste0(" (", one$analysis, ")"))
+    if (one$status != "done") {
+        say("No prediction: ", one$reason, ".")
+        next
+    }
+    say(paste(one$sentences, collapse = " "))
+    quality <- table("performance")
+    quality$validation <- factor(quality$validation, unique(quality$validation))
+    gain <- quality$uses == "Gain from the proteins"
+    print(ggplot(quality[!gain, ], aes(value, uses)) + geom_vline(xintercept = if (one$measure == "R2") 0 else 0.5, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = ci_low, xmax = ci_high), colour = "#0072B2") + facet_wrap(~validation, ncol = 1) + labs(x = one$measure, y = NULL) + theme_minimal(base_size = 12))
+    cat("\n\n")
+    right <- table("calibration")
+    right <- right[!is.na(right$predicted), ]
+    if (nrow(right)) {
+        say("**Are the predicted values right?** Each point is one fifth of the people. Points on the line are right.")
+        print(ggplot(right, aes(predicted, observed)) + geom_abline(linetype = 2, colour = "grey60") + geom_point(size = 2.5, colour = "#0072B2") + facet_wrap(~uses) + labs(x = "Predicted", y = "Observed") + theme_minimal(base_size = 12))
+        cat("\n\n")
+    }
+    benefit <- table("decisions")
+    if (nrow(benefit)) {
+        say("**Would the prediction help to decide?** A useful model lies above the lines for treating everybody and nobody. The threshold is the probability from which one would act.")
+        print(ggplot(benefit, aes(threshold, net_benefit, colour = uses, linetype = uses)) + geom_line(linewidth = 0.8) + coord_cartesian(ylim = c(-0.05, max(benefit$net_benefit))) + scale_colour_manual(values = c(Everybody = "grey50", Nobody = "black", `Clinical variables` = "#E69F00", Proteins = "#009E73", `Clinical variables and proteins` = "#0072B2")) + labs(x = "Threshold", y = "Net benefit", colour = NULL, linetype = NULL) + theme_minimal(base_size = 12))
+        cat("\n\n")
+    }
+    chosen <- head(table("proteins"), 15)
+    if (nrow(chosen)) say("Proteins that were chosen most often in ", one$folds * one$repeats, " repetitions: ", paste0(chosen$assay, " (", round(chosen$chosen_percent), "%)", collapse = ", "), ". Proteins that rise and fall together can replace each other, so a protein that was not chosen can be just as important.")
+    parts <- table("subgroups")
+    if (nrow(parts)) print(knitr::kable(parts[c("group", "people", "measure", "value", "ci_low", "ci_high")], digits = 2, row.names = FALSE, col.names = c("Group", "People", "Measure", "Value", "95% interval from", "to")))
+    cat("\n\n**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")
+}
+```
+
 ## What is known about these proteins?
 
 ```{r}

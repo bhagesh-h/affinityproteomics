@@ -167,6 +167,20 @@
                 ],
                 "errorMessage": "Subset must name a column and give exactly one of 'equals' or 'in'"
             },
+            "prediction": {
+                "type": "boolean",
+                "default": false,
+                "errorMessage": "prediction must be true or false"
+            },
+            "validate_on": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                    "type": "string"
+                },
+                "errorMessage": "validate_on must list the datasets that are kept back to test the prediction"
+            },
             "min_n": {
                 "type": "integer",
                 "minimum": 6,

@@ -136,6 +136,7 @@ The run stops when a model uses a column that does not exist, when a level is mi
 | `covariates`                 | Columns to adjust for, or `@plate`, `@batch`, `@preanalytics` (red blood cell score), `@npx_pcs` |
 | `random`                     | `[subject_id]` if people have several samples                                                    |
 | `stratify_by`, `interaction` | Column with subgroups. Gives the effect in each subgroup and the difference between them         |
+| `prediction`, `validate_on`  | See [prediction](#prediction)                                                                    |
 | `strategy`                   | `meta` fits every dataset alone and joins the results. For datasets without shared samples       |
 | `min_effect`                 | Smallest difference in NPX that matters. The test then asks whether the difference is larger     |
 | `subset`                     | Use only some samples, for example `{column: timepoint, equals: V1}`                             |
@@ -143,6 +144,30 @@ The run stops when a model uses a column that does not exist, when a level is mi
 Decide on the covariates before you look at the results. Columns with numbers only are used as numbers, so write group names as words.
 
 `--fdr` sets the limit for significant proteins (0.05). `--skip_robustness` leaves out the repeated tests, and `--skip_differential` checks the models without fitting them.
+
+### Prediction
+
+With `prediction: true`, a binary, continuous or survival model also answers another question: how well do the proteins predict the trait, and do they add something to the clinical variables?
+
+```yaml title="models.yml"
+- name: cases
+  question: Can cases be told apart from controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label: { up: higher in cases, down: lower in cases }
+  covariates: [age, sex]
+  prediction: true
+  validate_on: [cohort_b]
+```
+
+- The covariates of the model are the clinical variables. Without them, nobody can say whether the proteins add something.
+- Everybody is predicted by a model that was made without them. All choices are made again each time, for example which proteins are used.
+- Each person counts once. With several visits, choose one with `subset`.
+- At least 20 people in the smaller group (or with the event) are needed, and at least 10 for each clinical variable. Otherwise the reason is written instead of a result.
+- `validate_on` keeps datasets back and tests the final model with them. They must be connected with the others by [bridge samples](#several-datasets). For a study that is not connected, give the table `_score_model.tsv` to `--score_models` of a run with that study.
+
+The prediction is for research only and not for decisions about patients.
 
 ## Limit of detection
 

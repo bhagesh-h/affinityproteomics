@@ -27,6 +27,9 @@ nextflow_pipeline {
             assert path("$outputDir/report/study_report.html").text.contains("HIGHER_IN_MEN (male-female): no clear difference")
             // The clock was made for another product, and the small score fits
             assert path("$outputDir/report/study_report.html").text.contains("made for explore3072, but the values come from explore384")
+            // The prediction reaches the report, and says why these few people are not enough
+            assert path("$outputDir/report/study_report.html").text.contains("Can the proteins tell women and men apart?")
+            assert path("$outputDir/report/study_report.html").text.contains("No prediction: only 16 people in the smaller group")
             assert snapshot(
                 removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
                 getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),
@@ -34,6 +37,7 @@ nextflow_pipeline {
                 getAllFilesFromDir("$outputDir/enrichment", relative: true, includeDir: true),
                 getAllFilesFromDir("$outputDir/interpretation", relative: true, includeDir: true),
                 getAllFilesFromDir("$outputDir/gene_set_scores", relative: true, includeDir: true),
+                getAllFilesFromDir("$outputDir/prediction", relative: true, includeDir: true),
                 getAllFilesFromDir("$outputDir/gene_set_scores", relative: false, includeDir: false).findAll { f -> f.name.endsWith('_scored_sets.tsv') }.collect { f -> f.readLines().collect { line -> line.split("\t", -1).take(6) } },
                 path("$outputDir/interpretation/bridged_sex_all_summary.md").readLines().take(8)
             ).match()

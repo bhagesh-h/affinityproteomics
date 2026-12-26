@@ -11,6 +11,7 @@ nextflow_process {
     tag "npx/association"
     tag "npx/enrichment"
     tag "npx/interpret"
+    tag "npx/prediction"
 
     setup {
         run("NPX_ASSOCIATION") {
@@ -21,6 +22,15 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = []
+                """
+            }
+        }
+        run("NPX_PREDICTION") {
+            script "../../../npx/prediction/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 """
             }
         }
@@ -57,7 +67,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -66,6 +76,11 @@ nextflow_process {
             assert process.success
             assert html.contains("32 of 260 proteins differ")
             assert html.contains("Proteins of CASE_UP_TWIN were on average higher")
+            // The prediction with its figures and its limits
+            assert html.contains("With the clinical variables and proteins the prediction reached 1.00")
+            assert html.contains("The proteins add to them")
+            assert html.contains("GENE6 (100%)")
+            assert html.contains("For research only, not for decisions about patients")
             assert !(html =~ /(src|href)="https?:\/\/[^"]+\.(css|js|woff2?)"/)
             assert snapshot(process.out.versions).match()
         }
@@ -77,7 +92,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }

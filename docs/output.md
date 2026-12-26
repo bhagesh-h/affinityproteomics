@@ -558,6 +558,35 @@ The most significant proteins (up to 200) are tested again under other condition
 
 The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. A strong link between the groups and the plates is reported as `serious` or `warning`. No calculation can repair it.
 
+## Prediction
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `prediction/`, only for models with `prediction: true`
+  - `<analysis>_<model>_prediction.json`: the result in words, with its limits
+  - `<analysis>_<model>_performance.tsv`: how good each prediction is, with a 95% interval
+  - `<analysis>_<model>_calibration.tsv`: predicted and observed values in five groups of people
+  - `<analysis>_<model>_decisions.tsv`: net benefit for each threshold, only for two groups
+  - `<analysis>_<model>_subgroups.tsv`: how good the prediction is by sex and age
+  - `<analysis>_<model>_proteins.tsv`: how often each protein was chosen, and its weight in the final model
+  - `<analysis>_<model>_people.tsv`: the prediction for each person
+  - `<analysis>_<model>_final.tsv`: the final model, fitted to all people
+  - `<analysis>_<model>_score_model.tsv`: the proteins alone, as a table for `--score_models` in another study
+
+</details>
+
+Three predictions are compared: the clinical variables alone, the proteins alone, and both together. The method is the elastic net of [glmnet](https://doi.org/10.18637/jss.v033.i01), which chooses a small number of proteins. The clinical variables are always kept in the model.
+
+- **`validation`**: `cross-validation` leaves out a fifth of the people, five times, and repeats this five times. `dataset ... predicted by the others` leaves out a whole dataset. `kept back` are the datasets of `validate_on`.
+- **`value`**: AUC for two groups and C-index for survival (0.5 is chance, 1 is perfect), R2 for numbers (0 is no better than the mean).
+- **`Gain from the proteins`**: the difference between both together and the clinical variables alone. If its interval contains 0, it is not shown that the proteins add something.
+- **`slope`** of the calibration: 1 is ideal. Below 1, the predicted values are too extreme, which is common in small studies.
+- **`chosen_percent`**: in how many repetitions a protein was chosen. Proteins that rise and fall together can replace each other, so a low number does not mean that a protein is not related to the trait.
+- The table of the final model has the weight for one standard deviation. `center` and `spread` are the mean and the standard deviation of the study.
+
+The interval describes the people who were drawn, not the choice of the study. A prediction is usually worse in another hospital or population.
+
 ## Protein groups
 
 <details markdown="1">

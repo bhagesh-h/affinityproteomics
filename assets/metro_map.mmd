@@ -113,17 +113,19 @@ graph LR
         hpa -->|olink,separate,bridged,other| camera
     end
 
-    subgraph groups [Networks and scores]
+    subgraph groups [Networks, scores and prediction]
         %%metro direction: RL
         wgcna[WGCNA]
         organage[OrganAge]
         pac[PAC]
         string[STRING]
+        glmnet[glmnet]
 
         wgcna -->|olink,separate,bridged,other| organage
         organage -->|olink,separate,bridged| pac
         pac -->|olink,separate,bridged| string
         organage -->|other| string
+        string -->|olink,separate,bridged,other| glmnet
     end
 
     subgraph report [Report]
@@ -141,9 +143,8 @@ graph LR
         multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    subgraph integrate [Planned: mass spectrometry, prediction, genetics, multi-omics]
+    subgraph integrate [Planned: mass spectrometry, genetics, multi-omics]
         limpa[limpa]
-        glmnet[glmnet]
         plink[PLINK 2]
         regenie[regenie]
         susie[susieR]
@@ -156,8 +157,7 @@ graph LR
         genotypes_in[ ]
         omics_in[ ]
 
-        limpa -->|olink,separate,bridged,other| glmnet
-        glmnet -->|olink,separate,bridged,other| plink
+        limpa -->|olink,separate,bridged,other| plink
         plink -->|olink,separate,bridged,other| regenie
         regenie -->|olink,separate,bridged,other| susie
         susie -->|olink,separate,bridged,other| coloc
@@ -178,5 +178,5 @@ graph LR
     survival -->|olink,bridged,other| msigdb
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
-    string -->|olink,separate,bridged,other| ggplot
+    glmnet -->|olink,separate,bridged,other| ggplot
     multiqc -->|olink,separate,bridged,other| limpa
