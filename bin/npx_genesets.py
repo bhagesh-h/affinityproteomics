@@ -9,14 +9,12 @@ import argparse
 import hashlib
 import io
 import sys
-import urllib.error
-import urllib.request
 import zipfile
 from pathlib import Path
 
 import pandas as pd
 import yaml
-from npx_common import InputError, run, write_tsv
+from npx_common import InputError, download, run, write_tsv
 
 
 def main():
@@ -37,17 +35,11 @@ def main():
         if unknown:
             raise InputError(f"--gene_set_collections has unknown names: {', '.join(unknown)}. Possible: {', '.join(sorted(sources))}.")
         for name in names:
-            try:
-                with urllib.request.urlopen(sources[name]["url"], timeout=60) as answer:
-                    raw = answer.read()
-            except (urllib.error.URLError, TimeoutError) as error:
-                raise InputError(f"The gene sets '{name}' could not be downloaded from {sources[name]['url']} ({error}). Without network access, give a GMT file with --gene_sets, or use --skip_enrichment.") from error
+            raw, _ = download(name, sources[name], "Without network access, give a GMT file with --gene_sets, or use --skip_enrichment.")
             todo.append((name, raw, sources[name]))
     rows = []
     for name, raw, source in todo:
         checksum = hashlib.sha256(raw).hexdigest()
-        if source.get("sha256", checksum) != checksum:
-            raise InputError(f"The file of '{name}' is not the expected one (checksum {checksum}). The source has changed it. Give a GMT file with --gene_sets.")
         if raw[:2] == b"PK":
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 raw = archive.read(archive.namelist()[0])

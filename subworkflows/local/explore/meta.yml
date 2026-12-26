@@ -44,6 +44,11 @@ output:
       description: |
         Used values, assays by samples
         Structure: [ val(meta), path(tsv) ]
+  - features:
+      type: file
+      description: |
+        Assays of the matrix
+        Structure: [ val(meta), path(tsv) ]
   - pca:
       type: file
       description: |

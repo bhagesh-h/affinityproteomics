@@ -1,0 +1,47 @@
+nextflow_process {
+
+    name "Test Process NPX_CONTEXT"
+    script "../main.nf"
+    process "NPX_CONTEXT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/context"
+
+    test("tsv - table of the user") {
+        when {
+            process {
+                """
+                input[0] = channel.of('uniprot\\tassay\\nQ40013_Q9\\tGENE13\\nQ40006\\tGENE6\\nQ1\\tOTHER\\n').collectFile(name: 'study_features.tsv')
+                input[1] = file("${projectDir}/assets/context_sources.yml", checkIfExists: true)
+                input[2] = file("${projectDir}/tests/data/cases/context.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(
+                path(process.out.context[0]).readLines(),
+                sanitizeOutput(process.out)
+            ).match()
+        }
+    }
+
+    test("tsv - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of('uniprot\\tassay\\nQ40006\\tGENE6\\n').collectFile(name: 'study_features.tsv')
+                input[1] = file("${projectDir}/assets/context_sources.yml", checkIfExists: true)
+                input[2] = []
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

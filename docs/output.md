@@ -642,6 +642,24 @@ With `--replication`, the result table has three more columns: `replication_effe
 | `opposite_direction` | The other direction                                                                  |
 | `not_measured`       | The independent study has no result for this protein                                 |
 
+### What is known about the proteins?
+
+Three more files are in `interpretation/`:
+
+- `protein_context.tsv`: one row for each measured protein
+- `protein_links.tsv`: pairs of measured proteins that bind to each other or are parts of one complex, with a STRING score of 700 or more (of 1000)
+- `protein_context_sources.tsv`: version, licence and checksum of the sources
+
+| Column                   | Description                                                                                                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`, `function`       | Full name, and the start of the description in STRING                                                                                                                                                       |
+| `location`               | `released into the blood`, `released from cells`, `in the membrane of cells` or `inside cells`. A protein from inside cells in plasma can be a sign of damaged cells                                        |
+| `tissues`, `blood_cells` | Up to three tissues and blood cells with clearly higher gene activity than the others, the highest first ([Human Protein Atlas](https://www.proteinatlas.org)). Empty if the activity is similar everywhere |
+| `drug_target`            | `yes` if an approved drug acts on the protein                                                                                                                                                               |
+| `linked_to`              | Up to five measured proteins that bind to it or are in the same complex, the most reliable first                                                                                                            |
+
+This describes proteins in healthy people. It does not say where a difference in your study comes from.
+
 ### Are the results separate findings?
 
 Two tables help to answer this. They are also in the study report.

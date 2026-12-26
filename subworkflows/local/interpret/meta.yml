@@ -6,6 +6,7 @@ keywords:
   - report
 components:
   - npx/compare
+  - npx/context
   - npx/interpret
   - quarto/report
 input:
@@ -68,6 +69,20 @@ input:
       description: |
         Results of an independent study, or []
         Structure: path(csv)
+  - ch_features:
+      type: file
+      description: |
+        Measured proteins of each analysis
+        Structure: [ val(meta), path(tsv) ]
+  - skip_context:
+      type: boolean
+      description: |
+        No information about the proteins
+  - annotation:
+      type: file
+      description: |
+        Information about the proteins, or [] to download it
+        Structure: path(tsv)
 output:
   - graded:
       type: file
@@ -93,6 +108,11 @@ output:
       type: file
       description: |
         How closely the traits are related
+        Structure: path(tsv)
+  - known:
+      type: file
+      description: |
+        Information about the measured proteins, the links between them, and the sources
         Structure: path(tsv)
   - report:
       type: file

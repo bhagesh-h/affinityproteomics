@@ -3,6 +3,7 @@
 //
 
 include { NPX_COMPARE   } from '../../../modules/local/npx/compare'
+include { NPX_CONTEXT   } from '../../../modules/local/npx/context'
 include { NPX_INTERPRET } from '../../../modules/local/npx/interpret'
 include { QUARTO_REPORT } from '../../../modules/local/quarto/report'
 
@@ -21,6 +22,9 @@ workflow INTERPRET {
     ch_samples        // channel: [ val(meta), path(tsv) ], matched sample tables
     models            // channel: value, list of the models as maps
     replication       //    path: results of an independent study, or []
+    ch_features       // channel: [ val(meta), path(tsv) ], measured proteins of each analysis
+    skip_context      // boolean: no information about the proteins
+    annotation        //    path: information about the proteins, or [] to download it
 
     main:
     def ch_tables = [ch_assay_qc, ch_bridge_quality, ch_samples].collect { tables ->
@@ -43,8 +47,21 @@ workflow INTERPRET {
         ch_traits
     )
 
+    // What is known about the measured proteins. Nothing is downloaded if there is no result to explain
+    def ch_known = channel.empty()
+    if (!skip_context) {
+        def ch_measured = ch_features
+            .map { _meta, table -> table }
+            .toSortedList { a, b -> a.name <=> b.name }
+            .map { tables -> [tables] }
+            .combine(ch_results.map { _meta, _model, _table -> true }.first())
+            .map { tables, _ready -> tables }
+        NPX_CONTEXT(ch_measured, file("${projectDir}/assets/context_sources.yml", checkIfExists: true), annotation)
+        ch_known = NPX_CONTEXT.out.context.mix(NPX_CONTEXT.out.links, NPX_CONTEXT.out.sources)
+    }
+
     // One report for all models, with the tables in a fixed order. Without a model there is no question to answer, and no report
-    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits).toSortedList { a, b -> a.name <=> b.name }
+    def ch_extra = ch_explore.map { _meta, table -> table }.mix(NPX_COMPARE.out.models, NPX_COMPARE.out.traits, ch_known).toSortedList { a, b -> a.name <=> b.name }
     def ch_report = NPX_INTERPRET.out.graded
         .mix(NPX_INTERPRET.out.json, ch_design)
         .map { _meta, _model, table -> table }
@@ -61,5 +78,6 @@ workflow INTERPRET {
     markdown = NPX_INTERPRET.out.markdown // channel: [ val(meta), val(model), path(md) ]
     compared = NPX_COMPARE.out.models     // channel: path(tsv)
     traits   = NPX_COMPARE.out.traits     // channel: path(tsv)
+    known    = ch_known                   // channel: path(tsv)
     report   = QUARTO_REPORT.out.html     // channel: path(html)
 }

@@ -416,6 +416,21 @@
                     "description": "Results of an independent study, to see which proteins are found again.",
                     "help_text": "CSV or TSV file with the columns `uniprot`, `effect` and `se`, and with `model` and `contrast` if there are several. The effect must have the same unit and direction as in the model.",
                     "fa_icon": "fas fa-clone"
+                },
+                "skip_context": {
+                    "type": "boolean",
+                    "description": "No information about the proteins in the report.",
+                    "help_text": "Without this option, the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "context_annotation": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Information about the proteins, used instead of a download.",
+                    "help_text": "The file `protein_context.tsv` of an earlier run, or a table with the column `uniprot` and any of `name`, `function`, `location`, `tissues`, `blood_cells`, `drug_target` and `linked_to`.",
+                    "fa_icon": "fas fa-book"
                 }
             }
         },

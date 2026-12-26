@@ -30,10 +30,12 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 
 ## Data that the pipeline downloads
 
-| Data                                   | Licence   | Used in        | Note                                                         |
-| -------------------------------------- | --------- | -------------- | ------------------------------------------------------------ |
-| Hallmark gene sets of MSigDB 2026.1.Hs | CC-BY-4.0 | `NPX_GENESETS` | Fixed version with checksum. Name the source in publications |
-| Reactome pathways, release 99          | CC0-1.0   | `NPX_GENESETS` | Fixed version with checksum                                  |
+| Data                                     | Licence   | Used in        | Note                                                         |
+| ---------------------------------------- | --------- | -------------- | ------------------------------------------------------------ |
+| Hallmark gene sets of MSigDB 2026.1.Hs   | CC-BY-4.0 | `NPX_GENESETS` | Fixed version with checksum. Name the source in publications |
+| Reactome pathways, release 99            | CC0-1.0   | `NPX_GENESETS` | Fixed version with checksum                                  |
+| Human Protein Atlas 24.0                 | CC-BY-4.0 | `NPX_CONTEXT`  | Fixed version with checksum. Name the source in publications |
+| STRING 12.0, proteins and physical links | CC-BY-4.0 | `NPX_CONTEXT`  | Fixed version with checksum. Name the source in publications |
 
 ## Test data
 

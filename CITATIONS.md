@@ -32,6 +32,8 @@
 - [CAMERA gene set test](https://doi.org/10.1093/nar/gks461)
 - [MSigDB Hallmark](https://doi.org/10.1016/j.cels.2015.12.004)
 - [Reactome](https://doi.org/10.1093/nar/gkad1025)
+- [Human Protein Atlas](https://doi.org/10.1126/science.1260419) and its [blood atlas](https://doi.org/10.1126/science.aax9198)
+- [STRING](https://doi.org/10.1093/nar/gkac1000)
 - [ashr](https://doi.org/10.1093/biostatistics/kxw041)
 - [Olink Explore and intensity normalisation](https://doi.org/10.1016/j.mcpro.2021.100168)
 

@@ -57,6 +57,8 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.gene_sets ? [file(params.gene_sets, checkIfExists: true)] : [],
         params.gene_set_collections,
         replication,
+        params.skip_context,
+        params.context_annotation ? file(params.context_annotation, checkIfExists: true) : [],
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,

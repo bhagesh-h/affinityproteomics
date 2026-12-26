@@ -8,13 +8,14 @@ nextflow_pipeline {
     test("models on two connected datasets") {
         when {
             params {
-                input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
-                samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
-                models            = "$projectDir/tests/data/cases/models_bridge.yml"
-                gene_sets         = "$projectDir/tests/data/cases/sets.gmt"
-                replication       = "$projectDir/tests/data/cases/replication_sex.csv"
-                min_plate_samples = 15
-                outdir            = "$outputDir"
+                input              = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples            = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models             = "$projectDir/tests/data/cases/models_bridge.yml"
+                gene_sets          = "$projectDir/tests/data/cases/sets.gmt"
+                replication        = "$projectDir/tests/data/cases/replication_sex.csv"
+                context_annotation = "$projectDir/tests/data/cases/context.tsv"
+                min_plate_samples  = 15
+                outdir             = "$outputDir"
             }
         }
         then {
