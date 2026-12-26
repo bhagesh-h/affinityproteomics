@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Downloads gene set collections with a fixed version, or checks the file of the user.
 
-This is the only step that needs the network. The output is one GMT file for each collection
-(name, description, members) and a table with the version, the licence and the checksum.
+The output is one GMT file for each collection (name, description, members) and a table with
+the version, the licence and the checksum.
 """
 
 import argparse
@@ -14,7 +14,27 @@ from pathlib import Path
 
 import pandas as pd
 import yaml
-from npx_common import InputError, download, run, write_tsv
+from npx_common import InputError, download, read_atlas, run, write_tsv
+
+# Classes of the Human Protein Atlas with at least four times the gene activity of the other tissues or cells
+MAINLY = {"tissue": ["Tissue enriched", "Group enriched"], "blood_cells": ["Immune cell enriched", "Group enriched"]}
+
+
+def from_atlas(raw, kind):
+    """Proteins that are mainly made in one tissue or one kind of blood cell, as gene sets.
+
+    Proteins that cells release on purpose are kept apart from the others. The others reach the
+    blood mostly from damaged cells, so the two groups mean different things.
+    """
+    table = read_atlas(raw, limit=None)
+    column, specificity = ("tissues", "tissue_specificity") if kind == "tissue" else ("blood_cells", "blood_cell_specificity")
+    table = table[table[specificity].isin(MAINLY[kind])]
+    sets = {}
+    for _, row in table.drop_duplicates("gene").iterrows():
+        origin = "released" if row["location"].startswith("released") else "from inside or the surface of cells"
+        for name in filter(None, row[column].split(", ")):
+            sets.setdefault(f"{name} ({origin})", set()).add(row["gene"])
+    return [[name, "mainly made here, Human Protein Atlas", *sorted(genes)] for name, genes in sorted(sets.items())]
 
 
 def main():
@@ -34,12 +54,18 @@ def main():
         unknown = sorted(set(names) - set(sources))
         if unknown:
             raise InputError(f"--gene_set_collections has unknown names: {', '.join(unknown)}. Possible: {', '.join(sorted(sources))}.")
+        files = {}
         for name in names:
-            raw, _ = download(name, sources[name], "Without network access, give a GMT file with --gene_sets, or use --skip_enrichment.")
-            todo.append((name, raw, sources[name]))
+            # Tissues and blood cells come from the same file
+            url = sources[name]["url"]
+            if url not in files:
+                files[url], _ = download(name, sources[name], "Without network access, give a GMT file with --gene_sets, or use --skip_enrichment.")
+            todo.append((name, files[url], sources[name]))
     rows = []
     for name, raw, source in todo:
         checksum = hashlib.sha256(raw).hexdigest()
+        if source.get("format") == "human_protein_atlas":
+            raw = "\n".join("\t".join(line) for line in from_atlas(raw, name)).encode()
         if raw[:2] == b"PK":
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 raw = archive.read(archive.namelist()[0])

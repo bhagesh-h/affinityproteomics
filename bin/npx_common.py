@@ -110,6 +110,40 @@ def write_parquet(frame, path, schema=None):
     pq.write_table(table, path, compression="zstd")
 
 
+# --- information about proteins ---------------------------------------------------
+
+
+def highest(text, limit=3):
+    """'liver: 47.6;lung: 3.1' becomes the names, the highest first."""
+    pairs = [part.rsplit(":", 1) for part in str(text).split(";") if ":" in part]
+    return ", ".join(name.strip() for name, _ in sorted(pairs, key=lambda pair: -float(pair[1]))[:limit])
+
+
+def where(row):
+    """One plain word for the place of the protein."""
+    kinds = row["Protein class"]
+    if row["Secretome location"].startswith("Secreted to blood"):
+        return "released into the blood"
+    if row["Secretome location"].startswith("Secreted") or ("Predicted secreted proteins" in kinds and "Predicted membrane proteins" not in kinds and "Predicted intracellular proteins" not in kinds):
+        return "released from cells"
+    if "Predicted membrane proteins" in kinds:
+        return "in the membrane of cells"
+    return "inside cells" if "Predicted intracellular proteins" in kinds else ""
+
+
+def read_atlas(raw, limit=3):
+    """Table of the Human Protein Atlas in plain words, with up to `limit` tissues and blood cells for each protein, or all of them with None."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        table = pd.read_csv(io.BytesIO(archive.read(archive.namelist()[0])), sep="\t", dtype=str, keep_default_na=False, quoting=csv.QUOTE_MINIMAL)
+    table["location"] = [where(row) for _, row in table[["Protein class", "Secretome location"]].iterrows()]
+    table["tissues"] = [highest(text, limit) for text in table["RNA tissue specific nTPM"]]
+    table["blood_cells"] = [highest(text, limit) for text in table["RNA blood cell specific nTPM"]]
+    table["drug_target"] = ["yes" if "FDA approved drug targets" in kinds else "no" for kinds in table["Protein class"]]
+    table = table.rename(columns={"Gene": "gene", "Gene description": "name", "RNA tissue specificity": "tissue_specificity", "RNA blood cell specificity": "blood_cell_specificity", "Uniprot": "uniprot"})
+    table["uniprot"] = table["uniprot"].str.split(", ")
+    return table[["uniprot", "gene", "name", "location", "tissues", "tissue_specificity", "blood_cells", "blood_cell_specificity", "drug_target"]].explode("uniprot", ignore_index=True)
+
+
 # --- opening files ---------------------------------------------------------------
 
 

@@ -179,7 +179,7 @@ def main():
             one = {"contrast": line.contrast, "tested": int(line.tested), "significant": int(line.significant), "summary": text, "p_values": line.p_values, "top": part["sentence"].head(10).tolist(), "gene_sets": []}
             if len(sets):
                 chosen = sets[(sets["contrast"] == line.contrast) & (sets["representative"] == "yes")]
-                one["gene_sets"] = [f"Proteins of {row.set} were on average {row.direction}. {row.measured} of its {row.total} members were measured. The signal comes mainly from {row.carried_by}." + (" It depends on a single protein." if row.rests_on_one_protein == "yes" else "") for row in chosen.head(10).itertuples()]
+                one["gene_sets"] = [f"Proteins {'that are mainly made in ' if row.collection in ('tissue', 'blood_cells') else 'of '}{row.set} were on average {row.direction}. {row.measured} of its {row.total} members were measured. The signal comes mainly from {row.carried_by}." + (" It depends on a single protein." if row.rests_on_one_protein == "yes" else "") for row in chosen.head(10).itertuples()]
             answer["comparisons"].append(one)
     write_tsv(results, f"{args.prefix}_graded.tsv")
     with open(f"{args.prefix}_summary.json", "w", encoding="utf-8") as handle:

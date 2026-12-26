@@ -593,13 +593,15 @@ A gene set is a list of proteins with something in common, for example a pathway
 
 The test is `cameraPR` of limma. It uses the results of all proteins, not only of the significant ones, and allows for the fact that proteins of a set are related ([Wu and Smyth 2012](https://doi.org/10.1093/nar/gks461)). A protein with several assays counts once, with the assay that has the fewest values below the LOD.
 
+The collections `tissue` and `blood_cells` come from the Human Protein Atlas: genes with at least four times the activity in one tissue (or a small group) compared with the others. Each tissue has two sets, because they mean different things. Proteins that are **released** reach the blood on purpose. Proteins **from inside or the surface of cells** reach it mostly when cells are damaged or renewed. A result says where the proteins are usually made. It does not say that this organ is ill.
+
 Without enough measured members a set is not tested. Panels with fewer than 200 tested proteins are too narrow for gene sets, and the notes say so.
 
 | Column                     | Description                                                                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `direction`, `mean_effect` | Whether the proteins of the set are higher or lower on average                                                     |
 | `measured`, `total`        | Members with a result, and all members of the set                                                                  |
-| `fdr`, `significant`       | Result after correction for the number of sets                                                                     |
+| `fdr`, `significant`       | Result after correction for the number of sets of the collection                                                   |
 | `fdr_strict`               | The same if the proteins of a set are more strongly related (correlation 0.05 instead of 0.01)                     |
 | `carried_by`               | The five proteins with the strongest signal                                                                        |
 | `rests_on_one_protein`     | `yes` if nothing is left without the strongest protein                                                             |

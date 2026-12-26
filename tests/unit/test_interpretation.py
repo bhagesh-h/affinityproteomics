@@ -173,12 +173,12 @@ class Context(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.work = Path(folder.name)
-        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specific nTPM", "Secretome location"]
+        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specificity", "RNA blood cell specific nTPM", "Secretome location"]
         rows = [
-            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "", "Secreted to blood"],
-            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "T-cells: 5.0", ""],
-            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Low tissue specificity", "", "", ""],
-            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Low tissue specificity", "", "", ""],
+            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "Not detected in immune cells", "", "Secreted to blood"],
+            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "Immune cell enriched", "T-cells: 5.0", ""],
+            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Tissue enhanced", "liver: 2.0", "Low immune cell specificity", "", ""],
+            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Group enriched", "brain: 4.0;eye: 3.0;lung: 1.0;skin: 2.0", "Low immune cell specificity", "", ""],
         ]
         text = io.StringIO()
         writer = csv.writer(text, delimiter="\t", lineterminator="\n")
@@ -214,6 +214,16 @@ class Context(unittest.TestCase):
         self.sources = {}
         self.assertEqual(self.context("--annotation", "own.tsv").returncode, 0)
         self.assertEqual((self.work / "protein_context.tsv").read_text(), (self.work / "own.tsv").read_text())
+
+    def test_tissues_as_gene_sets(self):
+        atlas = {**self.sources["human_protein_atlas"], "format": "human_protein_atlas"}
+        (self.work / "sets.yml").write_text(yaml.safe_dump({"tissue": atlas, "blood_cells": atlas}))
+        result = script("npx_genesets.py", "--sources", "sets.yml", "--collections", "tissue,blood_cells", cwd=self.work)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # CCC is only a little more active in the liver. DDD belongs to a group of four tissues, and none of them is left out
+        inside = [[f"{name} (from inside or the surface of cells)", "DDD"] for name in ("brain", "eye", "lung", "skin")]
+        self.assertEqual(sorted(line.split("\t")[0::2] for line in (self.work / "tissue.gmt").read_text().splitlines()), sorted([["kidney (released)", "AAA"], ["liver (released)", "AAA"], *inside]))
+        self.assertEqual((self.work / "blood_cells.gmt").read_text(), "T-cells (from inside or the surface of cells)\tmainly made here, Human Protein Atlas\tBBB\n")
 
     def test_changed_or_missing_files(self):
         self.sources["string_links"]["sha256"] = "0"
