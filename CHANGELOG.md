@@ -13,6 +13,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`)
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
 - Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
+- Activity of cytokines, pathways and transcription factors from the RNA of the same people, with your models, and a comparison of the cytokines in plasma with the response of the cells (decoupleR, CytoSig, PROGENy, CollecTRI)
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
 - Genetic variants that change the level of a protein (`--genotypes`), with PLINK 2, regenie and susieR: near the gene and far away, the variants that could be the reason, variants that change the protein itself, and swapped samples
 - Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`)

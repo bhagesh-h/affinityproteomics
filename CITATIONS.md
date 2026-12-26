@@ -32,6 +32,7 @@
 - [PLINK 2](https://doi.org/10.1186/s13742-015-0047-8), [regenie](https://doi.org/10.1038/s41588-021-00870-7) and [susieR](https://doi.org/10.1111/rssb.12388), only with `--genotypes`
 - [STROBE-MR statement](https://doi.org/10.1136/bmj.n2233), for the draft of the checklist with `--genetic_studies`
 - [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) and [DIABLO of mixOmics](https://doi.org/10.1093/bioinformatics/bty1054), only with `--omics`
+- [decoupleR](https://doi.org/10.1093/bioadv/vbac016), [CytoSig](https://doi.org/10.1038/s41592-021-01274-5), [PROGENy](https://doi.org/10.1038/s41467-017-02391-6) and [CollecTRI](https://doi.org/10.1093/nar/gkad841), only with RNA in `--omics`
 - [glmnet](https://doi.org/10.18637/jss.v033.i01), only with `prediction: true`
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
 - [metafor](https://doi.org/10.18637/jss.v036.i03)

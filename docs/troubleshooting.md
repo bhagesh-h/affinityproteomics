@@ -37,12 +37,13 @@ Semicolons, tabs, decimal commas, old line ends and two QC columns are recognise
 
 ## The network is not available
 
-These steps download public files with a fixed version: the gene sets, the information about the proteins, and the aging clocks if the container is not used. Without a network, use:
+These steps download public files with a fixed version: the gene sets, the information about the proteins, the responses of cells in their RNA, and the aging clocks if the container is not used. Without a network, use:
 
 - `--gene_sets` with your own GMT file, or `--skip_enrichment`
 - `--context_annotation` with the file `protein_context.tsv` of another run, or `--skip_context`
 - `--score_models` with the file `aging_clocks.tsv` of another run, instead of `--aging_clocks`
 - `--gene_positions` with your own table, if you use `--genotypes`
+- `--activity_signatures` with the file `activity_signatures.tsv.gz` of another run, or `--skip_activity`, if you use `--omics` with RNA
 
 ## The genotypes do not work
 

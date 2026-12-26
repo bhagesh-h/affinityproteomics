@@ -447,6 +447,12 @@ metabolites,metabolite,metabolites.tsv,true,sample_id
 - Add the shares of the blood cells to the sample table as columns `cell_...`, for example `cell_neutrophils`. RNA and methylation in blood depend strongly on them.
 - At least 15 samples must have all kinds of data.
 - A binary model with `prediction: true` also asks if all data together separate the groups better than the best single one.
+- From RNA, the activity of cytokines, pathways and transcription factors is estimated, see [the output documentation](output.md#activity-from-rna). The genes must have symbols such as `IL6`. For this, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB. No information about your data is sent.
+
+| Parameter               | What it does                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `--activity_signatures` | Uses the file `activity_signatures.tsv.gz` of an earlier run, or your own. Nothing is downloaded then |
+| `--skip_activity`       | No activity from RNA                                                                                  |
 
 ## Information about the proteins
 

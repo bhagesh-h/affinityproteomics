@@ -78,3 +78,29 @@ matrix_of <- function(data, people, known) {
     X[cbind(match(data[["key"]], people[["key"]]), match(data[["feature_id"]], known[["feature_id"]]))] <- data[["value"]]
     X
 }
+# Columns of the sample table without any gap, for example covariates
+complete_columns <- function(samples, names) {
+    names <- intersect(names, names(samples))
+    names[vapply(names, function(name) all(nzchar(samples[[name]]) & !is.na(samples[[name]])), TRUE)]
+}
+# The first sample of each person. Several visits of one person are no independent proof
+first_of_person <- function(sample, samples) {
+    at <- match(sample, samples[["sample"]])
+    person <- if (is.null(samples[["subject_id"]])) sample else ifelse(nzchar(samples[["subject_id"]][at]), samples[["subject_id"]][at], sample)
+    sample[!duplicated(person)]
+}
+# What is left of the ranks of each row after the covariates
+ranks_left <- function(values, Z) {
+    Z <- cbind(1, Z)
+    out <- values
+    out[] <- NA_real_
+    for (i in seq_len(nrow(values))) {
+        ok <- !is.na(values[i, ])
+        if (any(ok)) out[i, ok] <- lm.fit(Z[ok, , drop = FALSE], rank(values[i, ok]))[["residuals"]]
+    }
+    out
+}
+p_of_correlation <- function(r, n, covariates) {
+    df <- n - 2 - covariates
+    ifelse(is.na(r) | df < 1, NA_real_, 2 * pt(-abs(r * sqrt(pmax(df, 1) / (1 - pmin(r^2, 1 - 1e-12)))), pmax(df, 1)))
+}

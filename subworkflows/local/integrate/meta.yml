@@ -5,9 +5,12 @@ keywords:
   - multi-omics
   - integration
 components:
+  - npx/activity
+  - npx/association
   - npx/classify
   - npx/factors
   - npx/omics
+  - npx/signatures
 input:
   - ch_values:
       type: file
@@ -23,7 +26,31 @@ input:
       type: list
       description: |
         Models of the user as a list of maps
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables
+        Structure: [ val(meta), path(tsv) ]
+  - ch_sample_qc:
+      type: file
+      description: |
+        Quality of the samples
+        Structure: [ val(meta), path(tsv) ]
+  - skip_activity:
+      type: boolean
+      description: |
+        Do not estimate the activity of cytokines, pathways and transcription factors
+  - signatures:
+      type: file
+      description: |
+        Published responses of an earlier run, or an empty list to download them
+        Structure: path(tsv.gz)
 output:
+  - activity:
+      type: file
+      description: |
+        Results of the models for the activity
+        Structure: [ val(meta), val(model), path(tsv) ]
   - pairs:
       type: file
       description: |

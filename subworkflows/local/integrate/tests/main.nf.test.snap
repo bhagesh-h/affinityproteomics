@@ -1,0 +1,32 @@
+{
+    "study - activity from RNA is tested with the models": {
+        "content": [
+            [
+                "study_blood_rna_cytokines_group_v1_activity_results.tsv",
+                "study_blood_rna_pathways_group_v1_activity_results.tsv",
+                "study_blood_rna_transcription_factors_group_v1_activity_results.tsv"
+            ],
+            [
+                "study_activity.json",
+                "study_activity_cytokines.tsv",
+                "study_blood_rna_cytokines_group_v1_activity_results.tsv",
+                "study_blood_rna_pathways_group_v1_activity_results.tsv",
+                "study_blood_rna_transcription_factors_group_v1_activity_results.tsv",
+                "study_omics.json",
+                "study_omics_pairs.tsv",
+                "study_omics_people.tsv",
+                "study_omics_swaps.tsv",
+                "study_pattern_features.tsv",
+                "study_pattern_traits.tsv",
+                "study_pattern_variance.tsv",
+                "study_patterns.json",
+                "study_patterns.tsv"
+            ]
+        ],
+        "timestamp": "2026-12-26T17:43:05.251661876",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

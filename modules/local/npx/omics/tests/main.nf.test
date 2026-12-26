@@ -53,6 +53,29 @@ nextflow_process {
         }
     }
 
+    test("study - second visits do not count as further people") {
+        when {
+            process {
+                """
+                // The second visits get the RNA of the first visit of the same person
+                def visits = file("${launchDir}/visits_rna.tsv")
+                visits.text = file("${projectDir}/tests/data/cases/activity_rna.tsv.gz", checkIfExists: true).newInputStream().withCloseable { stream -> new java.util.zip.GZIPInputStream(stream).readLines() }
+                    .collect { line -> def cells = line.split('\\t').toList(); (cells + (1..40).collect { number -> cells[0] == 'gene' ? String.valueOf(100 + number) : cells[number] }).join('\\t').replaceFirst(/^R(\\d+)/, 'GENE\$1') }
+                    .join('\\n') + '\\n'
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[visits], [[name: 'visits', type: 'rna', is_log_scale: true, sample_column: 'sample_id', file: 'visits_rna.tsv']]] }
+                """
+            }
+        }
+        then {
+            assert process.success
+            def lines = path(process.out.pairs[0][1]).readLines().collect { line -> line.split('\t', -1).toList() }
+            assert lines.size() > 200
+            // 130 samples of 90 people
+            assert lines.drop(1).collect { line -> line[lines[0].indexOf('samples')] }.unique() == ['90']
+            assert path(process.out.json[0][1]).json.notes.any { note -> note.startsWith("40 further samples of the same people are not used") }
+        }
+    }
+
     test("study - stub") {
         options "-stub"
         when {

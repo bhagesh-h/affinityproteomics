@@ -56,6 +56,8 @@ workflow AFFINITYPROTEOMICS {
     ch_genetics          // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
     genotypes            // channel: value, map with the files of the genotypes and their tables, empty without genotypes
     omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
+    skip_activity        // boolean: do not estimate activities from RNA
+    activity_signatures  //    path: published responses of cells in their RNA, or [] to download them
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
     disease_profiles     //    path: published effects of diseases, or []
@@ -183,7 +185,15 @@ workflow AFFINITYPROTEOMICS {
                 //
                 // SUBWORKFLOW: Other data of the same people
                 //
-                INTEGRATE(EXPLORE.out.matrix.join(EXPLORE.out.features).join(EXPLORE.out.samples), omics, models)
+                INTEGRATE(
+                    EXPLORE.out.matrix.join(EXPLORE.out.features).join(EXPLORE.out.samples),
+                    omics,
+                    models,
+                    READ_NPX.out.samples,
+                    QUALITY_CONTROL.out.samples,
+                    skip_activity,
+                    activity_signatures
+                )
 
                 //
                 // SUBWORKFLOW: Evidence grades, sentences and the study report

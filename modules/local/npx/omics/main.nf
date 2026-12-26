@@ -16,6 +16,7 @@ process NPX_OMICS {
     tuple val(meta), path("${prefix}_omics_swaps.tsv")               , emit: swaps
     tuple val(meta), path("${prefix}_omics.json")                    , emit: json
     tuple val(meta), path("${prefix}_block_*.tsv.gz"), path(samples), emit: blocks, optional: true
+    tuple val(meta), path("rna_*.tsv.gz")                            , emit: rna, optional: true
     path "versions.yml"                                              , emit: versions, topic: versions
 
     script:

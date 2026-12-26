@@ -222,6 +222,7 @@ def main():
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")
     omics(data, people)
+    activity(data, people)
     # Mediation: higher age raises protein 30, and protein 30 raises the outcome. Age itself does nothing to the outcome
     later = random.Random(83)
     protein = data[data["assay"] == "GENE30"].set_index("sample_id")["value"]
@@ -435,6 +436,45 @@ def omics(data, people):
     for name, table in (("omics_rna.tsv.gz", rna), ("omics_metabolites.tsv.gz", metabolites)):
         (FOLDER / name).write_bytes(gzip.compress("".join("\t".join(row) + "\n" for row in table).encode(), mtime=0))
     write("omics.csv", "name,type,matrix,is_log_scale,sample_column\nblood_rna,rna,omics_rna.tsv.gz,false,sample_id\nplasma_metabolites,metabolite,omics_metabolites.tsv.gz,true,sample_id\n")
+
+
+def activity(data, people):
+    """RNA of the first visits, and published responses for it. All names are made up.
+
+    Planted: the cells respond to the cytokines C100 to C105 as much as there is in plasma. The responses to C106 to C111 have
+    nothing to do with the plasma. The factor F1 is more active in the cases, F2 to F5 are not. Each factor has genes of its own,
+    because a factor that shares genes with F1 would change as well.
+    """
+    numbers = random.Random(101)
+    first = people[people["timepoint"] == "V1"]
+    names = list(first["sample_id"])
+    values = data.pivot(index="assay", columns="sample_id", values="value")[names]
+    genes = [f"R{index}" for index in range(1, 401)]
+    signatures = [["type", "signature", "protein", "gene", "weight"]]
+    level, weight = {}, {}
+    for index in range(100, 112):
+        name = f"C{index}"
+        own = values.loc[f"GENE{index}"]
+        level[name] = [float((own[sample] - own.mean()) / own.std()) + numbers.gauss(0, 0.5) if index < 106 else numbers.gauss(0, 1) for sample in names]
+        weight[name] = {gene: round(numbers.gauss(0, 1), 3) for gene in genes[:300]}
+        signatures += [["cytokines", name, f"GENE{index}", gene, value] for gene, value in weight[name].items()]
+    for index in range(1, 6):
+        name = f"F{index}"
+        chance = [numbers.gauss(0, 1) for _ in names]
+        # Without the difference that the groups have by chance
+        mean = {group: sum(one for one, own in zip(chance, first["group"], strict=True) if own == group) / list(first["group"]).count(group) for group in ("case", "control")}
+        level[name] = [one - mean[group] + (1.5 if index == 1 and group == "case" else 0) for one, group in zip(chance, first["group"], strict=True)]
+        weight[name] = {gene: 1 if numbers.random() < 0.8 else -1 for gene in genes[280 + 20 * index : 300 + 20 * index]}
+        signatures += [["transcription_factors", name, "", gene, value] for gene, value in weight[name].items()]
+    for index in range(1, 4):
+        signatures += [["pathways", f"P{index}", "", gene, round(numbers.gauss(0, 2), 3)] for gene in numbers.sample(genes, 60)]
+    # A signature whose genes are not in the RNA
+    signatures += [["transcription_factors", "F6", "", f"X{index}", 1] for index in range(20)]
+    rna = [["gene", *names]]
+    for gene in genes:
+        rna.append([gene, *(f"{7 + sum(0.35 * level[name][at] * weight[name].get(gene, 0) for name in level) + numbers.gauss(0, 0.7):.2f}" for at in range(len(names)))])
+    for name, table in (("activity_rna.tsv.gz", rna), ("activity_signatures.tsv.gz", signatures)):
+        (FOLDER / name).write_bytes(gzip.compress("".join("\t".join(map(str, row)) + "\n" for row in table).encode(), mtime=0))
 
 
 def genetics():

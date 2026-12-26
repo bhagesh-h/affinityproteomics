@@ -1,0 +1,84 @@
+nextflow_workflow {
+
+    name "Test Subworkflow INTEGRATE"
+    script "../main.nf"
+    workflow "INTEGRATE"
+    config "../../../../conf/modules.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "integrate"
+    tag "npx/activity"
+    tag "npx/association"
+    tag "npx/explore"
+    tag "npx/factors"
+    tag "npx/omics"
+    tag "npx/signatures"
+
+    setup {
+        run("NPX_EXPLORE") {
+            script "../../../../modules/local/npx/explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age']
+                """
+            }
+        }
+    }
+
+    test("study - activity from RNA is tested with the models") {
+        when {
+            workflow {
+                """
+                def models = new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text)
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples)
+                input[1] = channel.value([[[name: 'blood_rna', type: 'rna', is_log_scale: true, sample_column: 'sample_id'], file("${projectDir}/tests/data/cases/activity_rna.tsv.gz", checkIfExists: true)]])
+                input[2] = channel.value(models.findAll { model -> model.name == 'group_v1' })
+                input[3] = channel.of([[id: 'study'], file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)])
+                input[4] = channel.empty()
+                input[5] = false
+                input[6] = file("${projectDir}/tests/data/cases/activity_signatures.tsv.gz", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            // An own table of signatures needs no download
+            assert workflow.trace.tasks().findAll { task -> task.name.contains('NPX_SIGNATURES') }.isEmpty()
+            def results = workflow.out.activity.collectMany { _meta, _model, result -> path(result).readLines().drop(1).collect { line -> [path(result).readLines()[0].split('\t', -1).toList(), line.split('\t', -1).toList()].transpose().collectEntries() } }
+            assert results.collect { row -> row.panel }.unique().sort() == ['cytokines', 'pathways', 'transcription factors']
+            // The factor F1 is more active in the cases, and nothing else is planted
+            def factors = results.findAll { row -> row.panel == 'transcription factors' && row.significant == 'yes' }
+            assert factors.collect { row -> row.assay } == ['F1']
+            assert factors[0].effect.toDouble() > 0.5
+            assert snapshot(
+                workflow.out.activity.collect { _meta, _model, result -> file(result).name }.sort(),
+                workflow.out.tables.collect { _meta, result -> file(result).name }.sort()
+            ).match()
+        }
+    }
+
+    test("study - without RNA there is no activity") {
+        when {
+            workflow {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples)
+                input[1] = channel.value([[[name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id'], file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)]])
+                input[2] = channel.value([])
+                input[3] = channel.of([[id: 'study'], file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)])
+                input[4] = channel.empty()
+                input[5] = false
+                input[6] = []
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().findAll { task -> task.name.contains('NPX_SIGNATURES') || task.name.contains('NPX_ACTIVITY') }.isEmpty()
+            assert workflow.out.activity.isEmpty()
+        }
+    }
+}

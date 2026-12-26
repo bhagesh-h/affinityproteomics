@@ -69,23 +69,19 @@ labels <- make.unique(ifelse(nzchar(features[["assay"]]), features[["assay"]], f
 usable <- rowMeans(is.na(protein)) <= 0.2 & !(apply(protein, 1, sd, na.rm = TRUE) %in% c(0, NA))
 write_block("proteins", `rownames<-`(protein, labels)[usable, , drop = FALSE])
 for (block in others) write_block(block[["name"]], block[["values"]])
+# All genes of the RNA, for the activity of cytokines and pathways
+for (block in others[vapply(others, function(block) block[["type"]] == "rna", TRUE)]) {
+    out <- gzfile(paste0("rna_", block[["name"]], ".tsv.gz"), "w")
+    write.table(cbind(feature = rownames(block[["values"]]), gene = block[["gene"]], as.data.frame(signif(block[["values"]], 6), check.names = FALSE)), out, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    close(out)
+}
 
 # --- the same gene ----------------------------------------------------------------------------------------------
 
 cells <- grep("^cell_", names(samples), value = TRUE)
 wanted <- intersect(c("age", "sex", "reported_sex", cells, as.character(unlist(strsplit(option("covariates", ""), ",")))), names(samples))
-filled <- wanted[vapply(wanted, function(name) mean(nzchar(samples[[name]]) & !is.na(samples[[name]])) == 1, TRUE)]
+filled <- complete_columns(samples, wanted)
 if (!length(cells)) note("The sample table has no columns with the shares of the blood cells (cell_...). RNA and methylation in blood depend strongly on them, so a pair can agree only because the mixture of cells differs between people")
-rows_of <- function(values, sample) {
-    # What is left of the ranks after the covariates
-    Z <- cbind(1, design_of(samples[match(sample, samples[["sample"]]), , drop = FALSE], filled))
-    t(apply(values, 1, function(x) {
-        out <- rep(NA_real_, length(x))
-        ok <- !is.na(x)
-        out[ok] <- lm.fit(Z[ok, , drop = FALSE], rank(x[ok]))[["residuals"]]
-        out
-    }))
-}
 genes <- strsplit(toupper(features[["assay"]][match(rownames(protein), features[["feature_id"]])]), "[_;, ]+")
 pair_table <- function(block) {
     sample <- colnames(block[["values"]])
@@ -94,15 +90,17 @@ pair_table <- function(block) {
         if (length(at)) data.frame(i = i, at = at)
     }))
     if (is.null(index)) return(NULL)
-    a <- rows_of(protein[index[["i"]], sample, drop = FALSE], sample)
-    b <- rows_of(block[["values"]][index[["at"]], , drop = FALSE], sample)
-    lost <- ncol(design_of(samples[match(sample, samples[["sample"]]), , drop = FALSE], filled))
+    # Several visits of one person are no independent proof, the first one counts
+    first <- first_of_person(sample, samples)
+    if (length(first) < length(sample)) note(length(sample) - length(first), " further samples of the same people are not used to compare proteins with '", block[["name"]], "'")
+    Z <- design_of(samples[match(first, samples[["sample"]]), , drop = FALSE], filled)
+    a <- ranks_left(protein[index[["i"]], first, drop = FALSE], Z)
+    b <- ranks_left(block[["values"]][index[["at"]], first, drop = FALSE], Z)
     out <- do.call(rbind, lapply(seq_len(nrow(index)), function(k) {
         ok <- !is.na(a[k, ]) & !is.na(b[k, ])
         n <- sum(ok)
         r <- if (n >= SMALLEST) suppressWarnings(cor(a[k, ok], b[k, ok])) else NA_real_
-        df <- n - 2 - lost
-        data.frame(samples = n, correlation = r, p = if (is.na(r)) NA_real_ else 2 * pt(-abs(r * sqrt(df / (1 - min(r^2, 1 - 1e-12)))), df))
+        data.frame(samples = n, correlation = r, p = p_of_correlation(r, n, ncol(Z)))
     }))
     out <- cbind(data.frame(data = block[["name"]], type = block[["type"]], gene = block[["gene"]][index[["at"]]], protein = labels[index[["i"]]], feature = rownames(block[["values"]])[index[["at"]]]), out)
     out[["fdr"]] <- p.adjust(out[["p"]], "BH")

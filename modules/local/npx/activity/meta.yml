@@ -1,0 +1,129 @@
+name: npx_activity
+description: Estimates the activity of cytokines, pathways and transcription factors from RNA, and compares it with the cytokines in plasma
+keywords:
+  - proteomics
+  - transcriptomics
+  - cytokines
+  - pathways
+tools:
+  - decoupleR:
+      description: Estimates activities from known responses
+      homepage: https://saezlab.github.io/decoupleR/
+      documentation: https://bioconductor.org/packages/decoupleR
+      doi: 10.1093/bioadv/vbac016
+      licence: ["GPL-3.0-only"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - matrix:
+        type: file
+        description: Values of the proteins, one column for each sample
+        pattern: "*_matrix.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - features:
+        type: file
+        description: Names of the proteins
+        pattern: "*_features.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Matched sample table of the analysis
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - rna:
+        type: file
+        description: RNA of the same people, one row for each gene
+        pattern: "rna_*.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - signatures:
+      type: file
+      description: Published responses of cells in their RNA
+      pattern: "*.{tsv,tsv.gz}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  signatures:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_activity_signatures.tsv:
+          type: file
+          description: How many genes of each signature are in the RNA
+          pattern: "*_activity_signatures.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  cytokines:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_activity_cytokines.tsv:
+          type: file
+          description: Cytokines in plasma against the response of the cells
+          pattern: "*_activity_cytokines.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_activity.json:
+          type: file
+          description: The result in words
+          pattern: "*_activity.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  activity:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*_activity.tsv.gz:
+          type: file
+          description: One value for each sample and signature
+          pattern: "*_activity.tsv.gz"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_*.parquet:
+          type: file
+          description: The activity in the format of the proteins, for the models
+          pattern: "*.parquet"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

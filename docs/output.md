@@ -608,12 +608,45 @@ The interval describes the people who were drawn, not the choice of the study. A
 
 </details>
 
-- **Pairs.** The correlation of ranks after age, sex and the shares of the blood cells were taken out. Proteins in plasma come from many tissues, and RNA from blood cells only. No agreement does not mean that one of the values is wrong.
+- **Pairs.** The correlation of ranks after age, sex and the shares of the blood cells were taken out. With several visits, the first sample of each person is used. Proteins in plasma come from many tissues, and RNA from blood cells only. No agreement does not mean that one of the values is wrong.
 - **Swapped samples.** The pairs that agree best are used as a fingerprint. Two samples are `probably swapped` if each fits best to the other one, and if this is 100 times more likely than no swap, after counting how many swaps are possible. `evidence` is the logarithm (base 10) of this ratio. `does not fit` means that a sample fits much better to somebody else, but not the other way round. With few or weak pairs a swap can stay unnoticed. Nothing is changed.
 - **Shared patterns.** [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) finds them without the groups. The analysis is repeated five times with 80% of the people, and only patterns that come back in at least half of them are kept (`came_back`). `shared` is `yes` if the pattern explains at least 2% of the differences in two or more kinds of data. The others belong to one kind of data only. When a pattern is compared with a trait, each person counts once. A pattern that mainly follows the plate or the dataset is technical.
 - **Groups.** [DIABLO](https://doi.org/10.1093/bioinformatics/bty1054) chooses a few features of each kind of data. All choices are made without the people who are predicted. If the interval of the gain contains 0, the best single kind of data is enough.
 
 The 2,000 features with the largest differences between people are used for the patterns and groups, so that a kind of data does not win only because it has more features.
+
+### Activity from RNA
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `multiomics/activity/`, only with data of the type `rna` in `--omics`
+  - `<analysis>_<data>_activity.tsv.gz`: one value for each sample and signature
+  - `<analysis>_activity_signatures.tsv`: how many genes of each signature are in the RNA, and if it was used
+  - `<analysis>_activity_cytokines.tsv`: cytokines in plasma against the response of the cells to them
+  - `<analysis>_<data>_<kind>_<model>_activity_results.tsv`: your models for the activity
+  - `<analysis>_activity.json`: the result in words, with its limits
+  - `activity_signatures.tsv.gz`, `activity_sources.tsv`: the published responses, with version, licence and checksum
+
+</details>
+
+Cells change their RNA after contact with a cytokine, when a pathway is active, or when a transcription factor works. These published responses are used:
+
+| Kind                    | Source                                                | Method                                                            |
+| ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `cytokines`             | [CytoSig](https://doi.org/10.1038/s41592-021-01274-5) | Ridge regression of all cytokines together, as in the publication |
+| `pathways`              | [PROGENy](https://doi.org/10.1038/s41467-017-02391-6) | `run_mlm` of [decoupleR](https://doi.org/10.1093/bioadv/vbac016)  |
+| `transcription_factors` | [CollecTRI](https://doi.org/10.1093/nar/gkad841)      | `run_ulm` of decoupleR                                            |
+
+- **Only RNA.** Proteins in plasma come from many tissues. The same calculation with them would give numbers without a meaning, so the pipeline does not offer it.
+- **Relative values.** Each gene is compared with its mean in this study. A value of 0 is the average sample, not a missing activity.
+- **Too few genes.** A signature is used if at least 5 genes and half of its genes are in the RNA.
+- **Cytokines in plasma.** The correlation of ranks after age, sex and the shares of the blood cells were taken out, with one sample for each person. `place_of_own_response` is 1 if the measured cytokine fits best to its own response, compared with the responses to all other cytokines. `agree` needs a place up to 3. Many responses look alike, for example those to the interferons.
+- **All cytokines together.** With five or more measured cytokines, the mean agreement is compared with 10,000 random pairs of a cytokine and a response (`chance`). Look at this number first. If it is not below 0.05, single agreements can have a common cause, for example the mixture of blood cells.
+- **Different kinds.** Cytokines, pathways and transcription factors are corrected for many tests one by one.
+- **Shared genes.** Many transcription factors act on the same genes, and each factor is calculated alone. If one of them changes, the others with the same genes change as well. Read a list of factors as a hint to one process, not as separate findings.
+
+The activity says how much a sample looks like cells after contact with a cytokine. It does not prove that this cytokine was there. Cytokines act near the cells that release them, so the plasma and the cells can differ, and both can be right.
 
 ## Mediation
 

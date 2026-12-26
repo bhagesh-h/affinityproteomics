@@ -140,6 +140,10 @@ graph LR
         regenie[regenie]
         susie[susieR]
         omics_in[ ]
+        cytosig[CytoSig]
+        progeny[PROGENy]
+        collectri[CollecTRI]
+        decoupler[decoupleR]
         mofa[MOFA2]
         mixomics[mixOmics]
         context_in[ ]
@@ -153,8 +157,12 @@ graph LR
         genotypes_in -->|olink,separate,bridged,other| plink
         plink -->|olink,separate,bridged,other| regenie
         regenie -->|olink,separate,bridged,other| susie
-        susie -->|olink,separate,bridged,other| mofa
-        omics_in -->|olink,separate,bridged,other| mofa
+        susie -->|olink,separate,bridged,other| cytosig
+        omics_in -->|olink,separate,bridged,other| cytosig
+        cytosig -->|olink,separate,bridged,other| progeny
+        progeny -->|olink,separate,bridged,other| collectri
+        collectri -->|olink,separate,bridged,other| decoupler
+        decoupler -->|olink,separate,bridged,other| mofa
         mofa -->|olink,separate,bridged,other| mixomics
         mixomics -->|olink,separate,bridged,other| ggplot
         context_in -->|olink,separate,bridged,other| ggplot
@@ -166,11 +174,9 @@ graph LR
     end
 
     subgraph integrate [Planned: more knowledge]
-        decoupler[decoupleR]
         omnipath[OmniPath]
         opentargets[Open Targets]
 
-        decoupler -->|olink,separate,bridged,other| omnipath
         omnipath -->|olink,separate,bridged,other| opentargets
     end
 
@@ -183,4 +189,4 @@ graph LR
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
     coloc -->|olink,separate,bridged,other| plink
-    multiqc -->|olink,separate,bridged,other| decoupler
+    multiqc -->|olink,separate,bridged,other| omnipath

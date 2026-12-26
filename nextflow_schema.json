@@ -500,6 +500,21 @@
                     "help_text": "One row for each finished matrix with the columns name, type, matrix and is_log_scale, and optionally sample_column. The matrix has one row for each feature and one column for each sample.",
                     "fa_icon": "fas fa-layer-group"
                 },
+                "skip_activity": {
+                    "type": "boolean",
+                    "description": "Do not estimate the activity of cytokines, pathways and transcription factors from RNA.",
+                    "help_text": "Only used if --omics has data of the type rna. Without this option, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "activity_signatures": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.tsv(\\.gz)?$",
+                    "description": "Responses of cells in their RNA, used instead of a download.",
+                    "help_text": "The file `activity_signatures.tsv.gz` of an earlier run, or a table with the columns `type` (cytokines, pathways or transcription_factors), `signature`, `protein`, `gene` and `weight`.",
+                    "fa_icon": "fas fa-wave-square"
+                },
                 "disease_profiles": {
                     "type": "string",
                     "format": "file-path",

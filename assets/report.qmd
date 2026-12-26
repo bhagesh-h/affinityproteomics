@@ -306,6 +306,46 @@ for (path in found) {
 }
 ```
 
+## What does the RNA say about cytokines and pathways?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_activity.json")
+if (!length(found)) say("No RNA of the same people was given, or `--skip_activity` was used.")
+if (length(found)) say("Cells change their RNA after contact with a cytokine. The activity is estimated from these published responses, and only from the RNA, never from the proteins in plasma.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
+    name <- sub("_activity.json$", "", basename(path))
+    say("### ", name)
+    if (one$status != "done") say("Not estimated: ", one$reason, ".")
+    pairs <- read.delim(file.path(params$folder, paste0(name, "_activity_cytokines.tsv")), quote = "")
+    for (result in one$results) {
+        say("**", result$data, "** (", result$samples, " samples). ", result$sentence)
+        own <- pairs[pairs$data == result$data & !is.na(pairs$correlation), ]
+        if (nrow(own)) {
+            own <- head(own, 25)
+            own$label <- reorder(factor(paste0(own$protein, ifelse(own$protein == own$cytokine, "", paste0(" (", own$cytokine, ")")))), own$correlation)
+            own$agreement <- factor(own$agreement, c("agree", "agree, but other responses fit better", "opposite", "not shown"))
+            print(ggplot(own, aes(correlation, label, colour = agreement)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_point(size = 2.5) + scale_colour_manual(values = c(agree = "#0072B2", "agree, but other responses fit better" = "#56B4E9", opposite = "#D55E00", "not shown" = "grey60")) + guides(colour = guide_legend(nrow = 2)) + labs(x = "Correlation of the cytokine in plasma with the response of the cells", y = NULL, colour = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom"))
+            cat("\n\n")
+        }
+        tables <- files("_activity_results.tsv")
+        for (table in tables[startsWith(basename(tables), paste0(name, "_", result$data, "_"))]) {
+            tested <- read(table)
+            if (!("fdr" %in% names(tested)) || !nrow(tested)) next
+            for (contrast in unique(tested$contrast)) {
+                part <- tested[tested$contrast == contrast, ]
+                changed <- head(part[part$significant == "yes", ], 10)
+                cat("- ", part$model[1], ", ", part$panel[1], " (", contrast, "): ", sum(part$significant == "yes"), " of ", nrow(part), " differ", if (nrow(changed)) paste0(". ", paste0(changed$assay, " (", changed$direction, ", FDR ", signif(changed$fdr, 2), ")", collapse = "; ")), "\n", sep = "")
+            }
+        }
+        cat("\n")
+    }
+    cat("**Limits:**\n\n", paste0("- ", unlist(one$notes), "\n"), "\n", sep = "")
+}
+```
+
 ## Which proteins could lie in between?
 
 ```{r}

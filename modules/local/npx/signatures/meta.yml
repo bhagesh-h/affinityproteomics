@@ -1,0 +1,55 @@
+name: npx_signatures
+description: Collects published responses of cells in their RNA to cytokines, pathways and transcription factors
+keywords:
+  - transcriptomics
+  - cytokines
+  - pathways
+  - transcription factors
+tools:
+  - progeny:
+      description: Genes that respond to pathways
+      homepage: https://saezlab.github.io/progeny/
+      documentation: https://bioconductor.org/packages/progeny
+      doi: 10.1038/s41467-017-02391-6
+      licence: ["Apache-2.0"]
+input:
+  - sources:
+      type: file
+      description: Address, version, licence and checksum of each source
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+output:
+  signatures:
+    - activity_signatures.tsv.gz:
+        type: file
+        description: One row for each signature and gene, with the weight
+        pattern: "activity_signatures.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  table:
+    - activity_sources.tsv:
+        type: file
+        description: Version, licence and checksum of each source
+        pattern: "activity_sources.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

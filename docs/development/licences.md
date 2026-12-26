@@ -31,6 +31,8 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 | PLINK 2              | GPL-3.0-or-later  | `NPX_GENOTYPES`, `NPX_PQTL`         | Command-line program                                                                             |
 | regenie              | MIT               | `REGENIE_STEP1`, `NPX_PQTLSCAN`     | Command-line program                                                                             |
 | susieR               | BSD-3-Clause      | `NPX_PQTL`                          | R package                                                                                        |
+| decoupleR            | GPL-3.0-only      | `NPX_ACTIVITY`                      | R package                                                                                        |
+| progeny              | Apache-2.0        | `NPX_SIGNATURES`                    | R package with the responses of the pathways                                                     |
 | data.table           | MPL-2.0           | `NPX_GENETICS`, `NPX_PQTL`          | R package                                                                                        |
 | Quarto               | MIT               | `QUARTO_REPORT`                     | Command-line program                                                                             |
 | ggplot2, DT          | MIT               | `QUARTO_REPORT`                     | R packages                                                                                       |
@@ -53,6 +55,8 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 | Aging clock `pac`                                         | CC-BY-4.0 (article)                  | `NPX_CLOCKS`                   | Only if chosen. The article states that its Table S5 has the coefficients of the model. The code repository has no licence of its own, so only the numbers of the formula are read, and the function is not run or copied |
 | Aging clocks `organage_olink`, `organage_olink_mortality` | Academic and non-commercial use only | `NPX_CLOCKS`                   | Only if chosen, and only with `--accept_noncommercial_clocks`. Copies need the same terms and the citation                                                                                                                |
 | Aging clock `organage_somascan`                           | MIT                                  | `NPX_CLOCKS`                   | Only if chosen. Weights of the R package OrganAgeR, factors between the versions of SomaScan from the package organage                                                                                                    |
+| CytoSig, commit ce53cc7                                   | GPL-3.0                              | `NPX_SIGNATURES`               | Only with RNA in `--omics`. Fixed version with checksum. The copy in the results keeps this licence                                                                                                                       |
+| CollecTRI, Zenodo 8192729                                 | CC-BY-4.0                            | `NPX_SIGNATURES`               | Only with RNA in `--omics`. Fixed version with checksum. Name the source in publications                                                                                                                                  |
 
 ## Test data
 
