@@ -115,6 +115,10 @@ workflow PIPELINE_INITIALISATION {
     if (within_normalisation == 'intensity' && concentrations) {
         error("--within_normalisation intensity is for NPX values only. These datasets have concentrations: ${shortList(concentrations)}")
     }
+    def others = files.findAll { meta, _npx_file -> meta.platform != 'olink' }.collect { meta, _npx_file -> meta.id }.unique()
+    if (within_normalisation == 'intensity' && others) {
+        error("--within_normalisation intensity uses the method of Olink. These datasets come from another platform and are already normalised by the vendor: ${shortList(others)}")
+    }
     def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
     def model_list = models ? validateModels(models, sample_rows) : []
     if (replication) {
@@ -187,6 +191,9 @@ workflow PIPELINE_COMPLETION {
 //
 def validateDatasets(sheet, folder, lod_method) {
     def problems = []
+    // Each product belongs to one platform
+    def platforms = new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/assets/platforms.yml", checkIfExists: true).text).findAll { _name, rules -> rules.products }
+    def platform_of = { product -> platforms.find { _name, rules -> product in rules.products.keySet() }.key }
     // Relative paths start at the folder of the samplesheet
     def resolved = { path -> path ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(path) : folder.resolve(path) }
     def rows = sheet.collect { meta, npx_file, _lod_file -> [meta, resolved.call(npx_file)] }
@@ -209,6 +216,10 @@ def validateDatasets(sheet, folder, lod_method) {
             }
         }
     }
+    def foreign = rows.findAll { meta, _npx_file -> platform_of.call(meta.product) != 'olink' && (meta.quant_type == 'QUANT' || lod_files.containsKey(meta.id)) }.collect { meta, _npx_file -> meta.id }.unique()
+    if (foreign) {
+        problems << "'quant_type' QUANT and 'lod_file' are for Olink data only. Remove them for: ${foreign.join(', ')}"
+    }
     lod_files.findAll { _dataset, paths -> paths.size() > 1 }.each { dataset, paths ->
         problems << "dataset '${dataset}' has several files in column 'lod_file': ${paths.collect { path -> path.name }.join(', ')}. Give one file for the whole dataset"
     }
@@ -227,7 +238,7 @@ def validateDatasets(sheet, folder, lod_method) {
     def number = [:]
     def files = rows.collect { meta, npx_file ->
         number[meta.id] = (number[meta.id] ?: 0) + 1
-        [meta + [platform: 'olink', file_index: number[meta.id], n_files: sizes[meta.id]], npx_file]
+        [meta + [platform: platform_of.call(meta.product), file_index: number[meta.id], n_files: sizes[meta.id]], npx_file]
     }
     return [files: files, lod_files: lod_files.collect { dataset, paths -> [dataset, paths[0]] }]
 }

@@ -1,0 +1,52 @@
+name: npx_platforms
+description: Compares two products or platforms that measured the same people, protein by protein
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - correlation
+  - platform comparison
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - npx:
+      type: file
+      description: Values of each dataset after the quality control
+      pattern: "*.parquet"
+      ontologies: []
+  - samples:
+      type: file
+      description: Matched sample tables
+      pattern: "*_samples.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  agreement:
+    - platform_agreement.tsv:
+        type: file
+        description: Rank correlation for every pair of assays of the same protein, only if two datasets of different products share people
+        pattern: "platform_agreement.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

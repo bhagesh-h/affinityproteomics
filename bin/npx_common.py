@@ -28,7 +28,7 @@ CANONICAL = [
 ]  # fmt: skip
 NUMERIC = ["value", "pc_npx", "ext_npx", "lod_imported"]
 MISSING = {"", "NA", "N/A", "NaN", "nan", "NULL", "null", "None"}
-DATA_SUFFIXES = (".csv", ".txt", ".tsv", ".parquet", ".xlsx")
+DATA_SUFFIXES = (".csv", ".txt", ".tsv", ".parquet", ".xlsx", ".adat")
 
 
 class InputError(Exception):
@@ -212,6 +212,8 @@ def excel_rows(raw):
 
     book = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
     sheet = book.worksheets[0]
+    # Some programs write a wrong size into the file, for example one cell for the whole table
+    sheet.reset_dimensions()
 
     def text(cell):
         if cell is None:
@@ -220,7 +222,9 @@ def excel_rows(raw):
             return str(int(cell))
         return str(cell)
 
-    return [[text(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
+    rows = [[text(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
+    width = max(map(len, rows), default=0)
+    return [row + [""] * (width - len(row)) for row in rows]
 
 
 def find_delimiter(text):
@@ -239,6 +243,76 @@ def wide_header(rows):
     if "olinkid" in labels and "assay" in labels:
         return labels
     return None
+
+
+def is_adat(text):
+    """ADAT files of SomaScan start with a header block, sometimes after a checksum line."""
+    return any(line.rstrip("\t") == "^HEADER" for line in text.split("\n", 3)[:3])
+
+
+def adat_parts(text, file):
+    """Header, table of the reagents and table of the samples with one column per reagent."""
+    lines = text.split("\n")
+    starts = [index for index, line in enumerate(lines) if line.rstrip("\t") == "^TABLE_BEGIN"]
+    if not starts:
+        raise InputError(f"{file} has no line '^TABLE_BEGIN'. The ADAT file is not complete.")
+    header = {}
+    for line in lines[: starts[0]]:
+        name, _, value = line.partition("\t")
+        header.setdefault(name.lstrip("!"), value.strip())
+    rows = [line.split("\t") for line in lines[starts[0] + 1 :] if line.strip()]
+    width = max((len(row) for row in rows), default=0)
+    if not rows or any(len(row) != width for row in rows):
+        raise InputError(f"{file}: the rows of the table do not have the same number of columns. The ADAT file is not complete.")
+    # The rows about the reagents begin with empty cells, then comes the name of the row
+    offset = next((index for index, cell in enumerate(rows[0]) if cell), 0)
+    top = next((index for index, row in enumerate(rows) if row[0]), len(rows))
+    reagents = pd.DataFrame({row[offset]: row[offset + 1 :] for row in rows[:top]})
+    if "SeqId" not in reagents or top == len(rows):
+        raise InputError(f"{file} has no row 'SeqId' or no samples. The ADAT file is not complete.")
+    names = [name.strip() for name in rows[top][:offset]]
+    samples = pd.DataFrame([row[:offset] for row in rows[top + 1 :]], columns=names)
+    values = pd.DataFrame([row[offset + 1 :] for row in rows[top + 1 :]])
+    return header, reagents, samples, values
+
+
+def adat_metadata(header, samples):
+    """What the file says about itself. The material of the rows counts more than the one of the header."""
+    found = sorted({name.strip() for name in samples.get("SampleMatrix", []) if name.strip()})
+    metadata = {"Product": f"SomaScan {header.get('AssayVersion', '')}".strip(), "ProcessSteps": header.get("ProcessSteps", ""), "SampleMatrix": found[0] if len(found) == 1 else "" if found else header.get("StudyMatrix", "")}
+    notes = []
+    if found and header.get("StudyMatrix") and [header["StudyMatrix"]] != found:
+        notes.append(f"sample material: '{header['StudyMatrix']}' in the header, {examples(found)} in the rows; the rows are used")
+    return metadata, notes
+
+
+def adat_long(text, file):
+    """One row per sample and reagent, with the values on their linear scale and a limit of detection from the buffer wells."""
+    header, reagents, samples, values = adat_parts(text, file)
+
+    def of(table, name):
+        return table[name].str.strip() if name in table else pd.Series("", index=table.index)
+
+    human = (of(reagents, "Organism") == "Human") & (of(reagents, "Type") == "Protein")
+    kind = pd.Series("other", index=reagents.index).mask(human, "assay").mask(of(reagents, "Type").str.startswith("Hybridization Control"), "hyb_ctrl")
+    gene = of(reagents, "EntrezGeneSymbol").str.replace(r"[|\s]+", ";", regex=True)
+    numbers = values.apply(pd.to_numeric, errors="coerce")
+    buffer = numbers[(of(samples, "SampleType") == "Buffer").to_numpy()]
+    # As calc_eLOD() of SomaDataIO: median and 3.3 times the scaled median absolute deviation, on the linear scale
+    middle = buffer.median()
+    limit = middle + 3.3 * 1.4826 * (buffer - middle).abs().median() if len(buffer) >= 3 else pd.Series(float("nan"), index=numbers.columns)
+    many, wells = len(reagents), len(samples)
+    left = {"PlateID": "PlateId", "WellID": "PlatePosition", "SampleID": "SampleId", "SampleType": "SampleType", "SampleQC": "RowCheck"}
+    long = pd.DataFrame({name: of(samples, source).repeat(many).to_numpy() for name, source in left.items()})
+    right = {
+        "SeqId": of(reagents, "SeqId"), "UniProt": of(reagents, "UniProt").str.replace(r"[|\s]+", ";", regex=True), "Assay": gene.where(gene != "", of(reagents, "Target")),
+        "AssayType": kind, "AssayQC": of(reagents, "ColCheck"), "LOD": limit.reset_index(drop=True),
+    }  # fmt: skip
+    for name, column in right.items():
+        long[name] = pd.concat([column] * wells, ignore_index=True)
+    long["RFU"] = values.to_numpy().ravel()
+    version = header.get("AssayVersion", "")
+    return long.assign(Panel=f"SomaScan {version}".strip(), PanelVersion=version, Normalization=header.get("ProcessSteps", ""))
 
 
 def inspect_export(path):
@@ -267,6 +341,11 @@ def inspect_export(path):
             raise InputError(f"{info['file']} is not a text, Excel or Parquet file.")
         else:
             text, info["encoding"], info["line_ends"] = decode(raw)
+            if is_adat(text):
+                header, _, samples, values = adat_parts(text, info["file"])
+                info["metadata"], more = adat_metadata(header, samples)
+                info.update(format="adat", delimiter="\t", quant_type="RFU", software=header.get("GeneratedBy"), columns=list(samples.columns), n_rows=int(values.size), notes=[*notes, *more])
+                return info
             info["format"], info["delimiter"] = "delimited", find_delimiter(text)
             rows = None
             head = list(csv.reader(text.split("\n", 12)[:12], delimiter=info["delimiter"]))
@@ -287,7 +366,7 @@ def inspect_export(path):
                 info["n_rows"] = sum(1 for line in text.split("\n")[1:] if line.strip())
     if info["layout"] == "long":
         keys = {column_key(name) for name in info["columns"]}
-        kind = {"npx": "NPX", "quantifiedvalue": "QUANT", "ct": "Ct"}
+        kind = {"npx": "NPX", "npq": "NPQ", "quantifiedvalue": "QUANT", "ct": "Ct"}
         info["quant_type"] = next((label for key, label in kind.items() if key in keys), "unknown")
     return info
 
@@ -303,6 +382,8 @@ def read_long(path, info):
         rows = [row for row in excel_rows(raw) if any(row)]
         return pd.DataFrame(rows[1:], columns=[name.strip() for name in rows[0]], dtype="str")
     text = decode(raw)[0]
+    if info["format"] == "adat":
+        return adat_long(text, info["file"])
     try:
         frame = pd.read_csv(io.StringIO(text), sep=info["delimiter"], dtype="str", keep_default_na=False, na_filter=False, index_col=False)
     except pd.errors.ParserError as error:

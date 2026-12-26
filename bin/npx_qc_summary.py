@@ -133,7 +133,7 @@ def main():
     parser.add_argument("--sample_metrics", required=True)
     parser.add_argument("--identity", required=True)
     parser.add_argument("--samples", help="matched sample table of npx_check.py")
-    parser.add_argument("--vendor_default", required=True, help="what clean_npx() keeps")
+    parser.add_argument("--vendor_default", help="what clean_npx() keeps, only for Olink data")
     parser.add_argument("--rules", required=True, help="meaning of every rule (.yml)")
     parser.add_argument("--sample_fail_action", choices=["mask_block", "exclude", "flag"], default="mask_block")
     parser.add_argument("--max_failed_fraction", type=float, default=0.5)
@@ -268,14 +268,12 @@ def main():
     exclusions["dataset"], exclusions["meaning"] = args.dataset, exclusions["rule"].map(lambda rule: rules[rule]["meaning"])
     attrition = pd.DataFrame(selection.steps)
     attrition.insert(0, "dataset", args.dataset)
-    vendor = pd.read_csv(args.vendor_default, sep="\t").iloc[0]
+    vendor = pd.read_csv(args.vendor_default, sep="\t").iloc[0] if args.vendor_default else None
     last = attrition.iloc[-1]
-    comparison = pd.DataFrame(
-        [
-            {"dataset": args.dataset, "choice": "this run", "samples": last["samples"], "assays": last["assays"], "values": last["values"], "detail": "with the parameters of this run"},
-            {"dataset": args.dataset, "choice": "clean_npx() of OlinkAnalyze", "samples": vendor["samples"], "assays": vendor["assays"], "values": vendor["values"], "detail": vendor["detail"]},
-        ]
-    ).astype({"samples": "Int64", "assays": "Int64", "values": "Int64"})
+    choices = [{"dataset": args.dataset, "choice": "this run", "samples": last["samples"], "assays": last["assays"], "values": last["values"], "detail": "with the parameters of this run"}]
+    if vendor is not None:
+        choices.append({"dataset": args.dataset, "choice": "clean_npx() of OlinkAnalyze", "samples": vendor["samples"], "assays": vendor["assays"], "values": vendor["values"], "detail": vendor["detail"]})
+    comparison = pd.DataFrame(choices).astype({"samples": "Int64", "assays": "Int64", "values": "Int64"})
 
     schema = pq.read_schema(args.npx).remove_metadata().append(pa.field("use", pa.bool_())).append(pa.field("excluded_by", pa.string()))
     write_parquet(data, f"{args.prefix}.parquet", schema)
@@ -290,8 +288,9 @@ def main():
         return int((table["status"] == status).sum())
 
     summary = {f"{name} {label}": number(table, status) for name, table in (("Samples", samples), ("Assays", front)) for label, status in (("passed", "PASS"), ("flagged", "FLAG"), ("not used", "FAIL"), ("not judged", "NOT_AVAILABLE"))}
-    summary["Samples, vendor default"] = None if pd.isna(vendor["samples"]) else int(vendor["samples"])
-    summary["Assays, vendor default"] = None if pd.isna(vendor["assays"]) else int(vendor["assays"])
+    if vendor is not None:
+        summary["Samples, vendor default"] = None if pd.isna(vendor["samples"]) else int(vendor["samples"])
+        summary["Assays, vendor default"] = None if pd.isna(vendor["assays"]) else int(vendor["assays"])
     multiqc(args.prefix, args.dataset, attrition.drop(columns="dataset"), findings, summary)
     print(f"{args.dataset}: {last['samples']} samples, {last['assays']} assays and {last['values']} values in use. Rules that removed values: {examples(set(actions) - {'control', 'not_measured'}, 20) or 'none'}", file=sys.stderr)
 

@@ -78,12 +78,26 @@
                         "cases_status.json:md5,724eceeb6906b54d0fe1e641fc50692d"
                     ]
                 ],
+                "template": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "cases",
+                            "matrix": "serum",
+                            "n_files": 1,
+                            "platform": "olink",
+                            "product": "explore3072",
+                            "quant_type": "NPX"
+                        },
+                        "cases_sample_table_template.csv:md5,35f1f0a4e681b3ab2b66dc99c581be3d"
+                    ]
+                ],
                 "versions": [
                     "versions.yml:md5,b0465599d240b346c6589d8ae7c04da2"
                 ]
             }
         ],
-        "timestamp": "2026-12-25T19:43:55.118410843",
+        "timestamp": "2026-12-26T10:52:06.390366056",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -179,12 +193,15 @@
                         "cases_status.json:md5,7dbcba4e13c12e816b89b488de85bafe"
                     ]
                 ],
+                "template": [
+                    
+                ],
                 "versions": [
                     "versions.yml:md5,b0465599d240b346c6589d8ae7c04da2"
                 ]
             }
         ],
-        "timestamp": "2026-12-25T19:43:44.240503807",
+        "timestamp": "2026-12-26T10:51:58.509804407",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -277,12 +294,15 @@
                         "cases_status.json:md5,e723dfe080c755e9f6ad3640550b1391"
                     ]
                 ],
+                "template": [
+                    
+                ],
                 "versions": [
                     "versions.yml:md5,1d21fdad53b526157dd9bacf977ed9dc"
                 ]
             }
         ],
-        "timestamp": "2026-12-25T19:36:51.041696222",
+        "timestamp": "2026-12-26T10:52:11.831392653",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

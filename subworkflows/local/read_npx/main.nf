@@ -37,19 +37,25 @@ workflow READ_NPX {
 
     NPX_HARMONISE(ch_inspected.long_format.mix(ch_wide), platforms, synonyms, panel_annotation)
 
-    OLINKANALYZE_CHECKNPX(NPX_HARMONISE.out.npx)
+    // The vendor package only knows its own platform
+    def ch_platform = NPX_HARMONISE.out.npx.branch { meta, _npx ->
+        olink: meta.platform == 'olink'
+        other: true
+    }
+    OLINKANALYZE_CHECKNPX(ch_platform.olink)
+    def ch_vendor = OLINKANALYZE_CHECKNPX.out.check.mix(ch_platform.other.map { meta, _npx -> [meta, []] })
 
     // All files of one dataset together, in a fixed order so that -resume works
-    def by_name = { a, b -> a.name <=> b.name }
+    def by_name = { a, b -> (a ? a.name : '') <=> (b ? b.name : '') }
     def ch_datasets = NPX_HARMONISE.out.npx
         .join(NPX_HARMONISE.out.log, failOnMismatch: true, failOnDuplicate: true)
         .join(NPX_INSPECT.out.json, failOnMismatch: true, failOnDuplicate: true)
-        .join(OLINKANALYZE_CHECKNPX.out.check, failOnMismatch: true, failOnDuplicate: true)
+        .join(ch_vendor, failOnMismatch: true, failOnDuplicate: true)
         .map { meta, npx, changes, json, vendor ->
             [groupKey(meta.subMap('id', 'product', 'matrix', 'quant_type', 'platform'), meta.n_files), npx, changes, json, vendor]
         }
         .groupTuple(sort: by_name)
-        .map { key, npx, changes, json, vendor -> [key.target, npx, changes, json, vendor] }
+        .map { key, npx, changes, json, vendor -> [key.target, npx, changes, json, vendor.findAll { table -> table }] }
 
     NPX_CHECK(ch_datasets, samples, platforms, rules, id_match)
 

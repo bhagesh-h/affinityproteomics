@@ -19,12 +19,14 @@ process NPX_CHECK {
     tuple val(meta), path("${prefix}_check.tsv")       , emit: check
     tuple val(meta), path("${prefix}_completeness.tsv"), emit: completeness
     tuple val(meta), path("${prefix}_samples.tsv")     , emit: samples, optional: true
+    tuple val(meta), path("${prefix}_sample_table_template.csv"), emit: template, optional: true
     tuple val(meta), path("${prefix}_status.json")     , emit: status
     tuple val(meta), path("${prefix}_*_mqc.tsv")       , emit: multiqc
     path "versions.yml"                                , emit: versions, topic: versions
 
     script:
     prefix = task.ext.prefix ?: "${meta.id}"
+    def vendor = vendor_checks ? '--vendor_check vendor/*' : ''
     def sample_table = samples ? "--samples \"${samples}\"" : ''
     """
     export OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus}
@@ -33,7 +35,7 @@ process NPX_CHECK {
         --npx npx/* \\
         --logs logs/* \\
         --inspect inspect/* \\
-        --vendor_check vendor/* \\
+        ${vendor} \\
         ${sample_table} \\
         --dataset ${meta.id} \\
         --product ${meta.product} \\

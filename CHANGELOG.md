@@ -10,10 +10,14 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 ### `Added`
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
+- Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
+- Comparison of different products that measured the same people, protein by protein
 - One common format for all exports, saved as Parquet, with a log of every change
 - Checks of the values, the sample IDs and the sample table, with severity, meaning and advice for each finding
 - `check_npx()` of OlinkAnalyze as a second opinion
 - Checks of the samplesheet, the sample table and the models before the first task
+- Template of the sample table with the IDs filled in, if `--samples` is not given
+- Profile `cohort25` with the stricter filters of published cohort studies
 - `--check_only` to list all findings without stopping
 - MultiQC tables of the datasets and the findings
 - Limit of detection from negative controls, a fixed LOD file or the export (`--lod_method`), with the share of samples below it for each assay

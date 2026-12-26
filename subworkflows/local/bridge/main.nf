@@ -5,6 +5,7 @@
 
 include { NPX_BRIDGE          } from '../../../modules/local/npx/bridge'
 include { NPX_BRIDGEPLAN      } from '../../../modules/local/npx/bridgeplan'
+include { NPX_PLATFORMS       } from '../../../modules/local/npx/platforms'
 include { OLINKANALYZE_BRIDGE } from '../../../modules/local/olinkanalyze/bridge'
 
 workflow BRIDGE {
@@ -47,15 +48,22 @@ workflow BRIDGE {
     OLINKANALYZE_BRIDGE(ch_connected, ch_datasets)
     NPX_BRIDGE(ch_connected.join(OLINKANALYZE_BRIDGE.out.shifts, failOnMismatch: true, failOnDuplicate: true))
 
+    // Different products that measured the same people are compared, their values are never joined
+    NPX_PLATFORMS(
+        ch_npx.toSortedList { a, b -> a[0].id <=> b[0].id }.filter { entries -> entries.collect { meta, _npx -> meta.product }.unique().size() > 1 }.map { entries -> entries.collect { _meta, npx -> npx } },
+        ch_samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }.filter { tables -> tables }
+    )
+
     def ch_single = ch_npx
         .combine(ch_members)
         .filter { meta, _npx, members -> !(meta.id in members) }
         .map { meta, npx, _members -> [meta, npx] }
 
     emit:
-    npx     = ch_single.mix(NPX_BRIDGE.out.npx) // channel: [ val(meta), path(parquet) ], one element per analysis
-    plan    = NPX_BRIDGEPLAN.out.plan           // channel: [ val(meta), path(tsv) ]
-    quality = NPX_BRIDGE.out.quality            // channel: [ val(meta), path(tsv) ]
-    summary = NPX_BRIDGE.out.summary            // channel: [ val(meta), path(tsv) ]
-    multiqc = NPX_BRIDGE.out.multiqc            // channel: [ val(meta), path(tsv) ]
+    npx       = ch_single.mix(NPX_BRIDGE.out.npx) // channel: [ val(meta), path(parquet) ], one element per analysis
+    plan      = NPX_BRIDGEPLAN.out.plan           // channel: [ val(meta), path(tsv) ]
+    quality   = NPX_BRIDGE.out.quality            // channel: [ val(meta), path(tsv) ]
+    summary   = NPX_BRIDGE.out.summary            // channel: [ val(meta), path(tsv) ]
+    agreement = NPX_PLATFORMS.out.agreement       // channel: path(tsv), only if different products measured the same people
+    multiqc   = NPX_BRIDGE.out.multiqc            // channel: [ val(meta), path(tsv) ]
 }

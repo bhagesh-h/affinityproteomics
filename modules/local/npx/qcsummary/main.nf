@@ -25,6 +25,7 @@ process NPX_QCSUMMARY {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def vendor = vendor_default ? "--vendor_default ${vendor_default}" : ''
     def sample_table = samples ? "--samples ${samples}" : ''
     """
     export OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus}
@@ -36,7 +37,7 @@ process NPX_QCSUMMARY {
         --assay_metrics ${assay_metrics} \\
         --sample_metrics ${sample_metrics} \\
         --identity ${identity} \\
-        --vendor_default ${vendor_default} \\
+        ${vendor} \\
         --rules ${rules} \\
         --dataset ${meta.id} \\
         --prefix ${prefix} \\

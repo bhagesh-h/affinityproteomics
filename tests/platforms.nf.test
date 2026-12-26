@@ -1,0 +1,70 @@
+nextflow_pipeline {
+
+    name "Test other affinity platforms"
+    script "../main.nf"
+    tag "pipeline"
+    tag "platforms"
+
+    test("the quality study as SomaScan and as NULISA files") {
+
+        when {
+            params {
+                input            = "$projectDir/tests/data/cases/samplesheet_platforms.csv"
+                samples          = "$projectDir/tests/data/cases/platform_samples.csv"
+                models           = "$projectDir/tests/data/cases/models_sex.yml"
+                panel_annotation = "$projectDir/tests/data/cases/nulisa_proteins.csv"
+                gene_sets        = "$projectDir/tests/data/cases/sets.gmt"
+                skip_context     = true
+                outdir           = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+            def table = { name -> path("$outputDir/${name}").readLines().collect { line -> line.split('\t', -1).toList() } }
+            // The planted problems of the study are found on both platforms
+            def flagged = { dataset, rule ->
+                def rows = table("quality_control/${dataset}_findings.tsv")
+                rows.findAll { row -> row[rows[0].indexOf('rule')] == rule }.collect { row -> row[rows[0].indexOf('sample_id')] }.unique().sort()
+            }
+            ['quality', 'other'].each { dataset ->
+                assert flagged(dataset, 'matches_another_person') == ['0623', '0624', '0631', '0632']
+                assert flagged(dataset, 'red_cell_proteins') == ['0619']
+                // The planted difference between the sexes: 4 for KLK3 on the log2 scale
+                def rows = table("association/${dataset}_sex_all_results.tsv")
+                def effect = rows.find { row -> row[rows[0].indexOf('assay')] == 'KLK3' }[rows[0].indexOf('effect')] as Double
+                assert (effect - 4).abs() < 0.7
+            }
+            // Both files have the values of the same study, so the platforms agree on every protein
+            def agreement = table("interpretation/platform_agreement.tsv")
+            assert agreement.size() > 35
+            assert agreement.drop(1).every { row -> row[agreement[0].indexOf('agreement')] == 'high' }
+            assertAll(
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                    getAllFilesFromDir("$outputDir/checks", relative: true, includeDir: true),
+                    getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),
+                    path("$outputDir/checks/quality_check.tsv").readLines().collect { line -> line.split('\t').take(5).join('\t') },
+                    path("$outputDir/checks/other_check.tsv").readLines().collect { line -> line.split('\t').take(5).join('\t') }
+                ).match() }
+            )
+        }
+    }
+
+    test("concentrations and intensity normalisation are for Olink data only") {
+
+        when {
+            params {
+                input                = "$projectDir/tests/data/cases/samplesheet_platforms.csv"
+                within_normalisation = 'intensity'
+                allow_unrandomised_intensity = true
+                outdir               = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("These datasets come from another platform")
+        }
+    }
+}

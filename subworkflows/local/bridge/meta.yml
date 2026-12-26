@@ -8,6 +8,7 @@ keywords:
 components:
   - npx/bridge
   - npx/bridgeplan
+  - npx/platforms
   - olinkanalyze/bridge
 input:
   - ch_npx:
@@ -45,6 +46,11 @@ output:
       description: |
         Result for each dataset
         Structure: [ val(meta), path(tsv) ]
+  - agreement:
+      type: file
+      description: |
+        How well different products agree that measured the same people
+        Structure: path(tsv)
   - multiqc:
       type: file
       description: |
