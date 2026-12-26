@@ -33,9 +33,10 @@
                     "somascan5k",
                     "somascan7k",
                     "somascan11k",
-                    "nulisa"
+                    "nulisa",
+                    "massspec"
                 ],
-                "errorMessage": "Column 'product' must be one of target48, target96, flex, focus, explore384, explore1536, explore3072, explore_ht, reveal, somascan5k, somascan7k, somascan11k, nulisa",
+                "errorMessage": "Column 'product' must be one of target48, target96, flex, focus, explore384, explore1536, explore3072, explore_ht, reveal, somascan5k, somascan7k, somascan11k, nulisa, massspec",
                 "meta": ["product"]
             },
             "matrix": {

@@ -1,0 +1,118 @@
+{
+    "study - RNA and metabolites": {
+        "content": [
+            [
+                [
+                    "study|005",
+                    "study|010"
+                ],
+                [
+                    "study|010",
+                    "study|005"
+                ]
+            ],
+            [
+                {
+                    "data": "proteins",
+                    "type": "protein",
+                    "features": "260",
+                    "samples": "130",
+                    "in_all": "90"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "rna",
+                    "features": "90",
+                    "samples": "90",
+                    "in_all": "90"
+                },
+                {
+                    "data": "plasma_metabolites",
+                    "type": "metabolite",
+                    "features": "60",
+                    "samples": "90",
+                    "in_all": "90"
+                }
+            ],
+            {
+                "analysis": "study",
+                "status": "done",
+                "reason": "",
+                "notes": [
+                    "'blood_rna' was changed to the log2 scale",
+                    "The sample table has no columns with the shares of the blood cells (cell_...). RNA and methylation in blood depend strongly on them, so a pair can agree only because the mixture of cells differs between people",
+                    "2 samples were probably swapped between the proteins and the RNA. They are not changed. Look at the table and correct the names",
+                    "Proteins in plasma come from many tissues, and RNA from blood cells only. No agreement does not mean that one of the values is wrong"
+                ],
+                "samples": 90,
+                "pairs": 50,
+                "agree": 20,
+                "adjusted_for": [
+                    "age",
+                    "reported_sex"
+                ],
+                "sentence": "20 of 50 pairs of a protein and another value of the same gene rise and fall together."
+            },
+            [
+                "versions.yml:md5,c9c634a0ba8f2012241b261105135147"
+            ]
+        ],
+        "timestamp": "2026-12-26T14:13:42.633731147",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "blocks": [
+                    
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_omics.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "pairs": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_omics_pairs.tsv:md5,6137cde4893c59f76f005a8123d8e8e6"
+                    ]
+                ],
+                "people": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_omics_people.tsv:md5,6137cde4893c59f76f005a8123d8e8e6"
+                    ]
+                ],
+                "rna": [
+                    
+                ],
+                "swaps": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_omics_swaps.tsv:md5,6137cde4893c59f76f005a8123d8e8e6"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,c1a639cb2fdf2a454ed56d6d81c7f508"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T17:41:38.93603287",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

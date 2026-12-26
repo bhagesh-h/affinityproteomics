@@ -8,6 +8,7 @@ the version, the licence and the checksum.
 import argparse
 import hashlib
 import io
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -35,6 +36,17 @@ def from_atlas(raw, kind):
         for name in filter(None, row[column].split(", ")):
             sets.setdefault(f"{name} ({origin})", set()).add(row["gene"])
     return [[name, "mainly made here, Human Protein Atlas", *sorted(genes)] for name, genes in sorted(sets.items())]
+
+
+def from_complexes(raw):
+    """Protein complexes as gene sets of UniProt IDs, without small molecules and RNA."""
+    lines = [line.split("\t") for line in raw.decode("utf-8").splitlines()[1:]]
+    sets = []
+    for name, title, parts in ((line[0], line[1], line[4]) for line in lines if len(line) > 4):
+        proteins = sorted(set(re.findall(r"\b(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})\b", parts)))
+        if len(proteins) > 1:
+            sets.append([f"{title} ({name})", "Complex Portal", *proteins])
+    return sets
 
 
 def main():
@@ -66,6 +78,8 @@ def main():
         checksum = hashlib.sha256(raw).hexdigest()
         if source.get("format") == "human_protein_atlas":
             raw = "\n".join("\t".join(line) for line in from_atlas(raw, name)).encode()
+        if source.get("format") == "complex_portal":
+            raw = "\n".join("\t".join(line) for line in from_complexes(raw)).encode()
         if raw[:2] == b"PK":
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 raw = archive.read(archive.namelist()[0])

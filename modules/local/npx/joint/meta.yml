@@ -1,0 +1,110 @@
+name: npx_joint
+description: Compares the results of the proteins with the results of the RNA of the same people, for genes and gene sets
+keywords:
+  - proteomics
+  - transcriptomics
+  - multi-omics
+  - enrichment
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org
+      licence: ["BSD-3-Clause"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - model:
+        type: map
+        description: Groovy Map with the model of the user
+    - protein_results:
+        type: file
+        description: Results of the model for the proteins
+        pattern: "*_results.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - protein_sets:
+        type: file
+        description: Gene sets of the proteins, can be an empty list
+        pattern: "*_gene_sets.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - rna_results:
+        type: file
+        description: Results of the model for the RNA
+        pattern: "*_results.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - rna_sets:
+        type: file
+        description: Gene sets of the RNA, can be an empty list
+        pattern: "*_gene_sets.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+output:
+  sets:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Groovy Map with the model of the user
+      - ${prefix}_joint_sets.tsv:
+          type: file
+          description: Gene sets with the results of both kinds of data
+          pattern: "*_joint_sets.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  genes:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Groovy Map with the model of the user
+      - ${prefix}_joint_genes.tsv:
+          type: file
+          description: Genes with the results of both kinds of data
+          pattern: "*_joint_genes.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Groovy Map with the model of the user
+      - ${prefix}_joint.json:
+          type: file
+          description: The result in words
+          pattern: "*_joint.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

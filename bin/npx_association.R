@@ -78,8 +78,9 @@ if (!is.null(quality)) {
     samples[["red_cell_score"]] <- quality[["red_cell_score"]][at]
 }
 # A sample can be on several plates, one for each panel. The most frequent one is used
-plates <- unique(data[c("key", "plate_id", "feature_id")])
-plates <- aggregate(feature_id ~ key + plate_id, plates, length)
+plates <- unique(data[!is.na(data[["plate_id"]]), c("key", "plate_id", "feature_id")])
+# Some exports have no plate names
+plates <- if (nrow(plates)) aggregate(feature_id ~ key + plate_id, plates, length) else data.frame(key = character(), plate_id = character(), feature_id = integer())
 plates <- plates[order(plates[["key"]], -plates[["feature_id"]], plates[["plate_id"]]), ]
 samples[["plate_of_sample"]] <- paste(samples[["dataset"]], plates[["plate_id"]][match(samples[["key"]], plates[["key"]])])
 
@@ -397,11 +398,16 @@ check_design <- function(info, design) {
             v <- cramer(info[[model[["trait"]]]], other)
             limit <- 0.5 / sqrt(max(1, min(length(numbers), length(unique(other))) - 1))
             token <- c(dataset = "@batch", plate = "@plate")[[one[1]]]
+            # Fewer samples need a stronger link. The same limit as in the table of the plates
+            uneven <- token == "@plate" && !(token %in% covariates) && suppressWarnings(chisq.test(info[[model[["trait"]]]], other, correct = FALSE))[["p.value"]] < 0.01
             text <- paste0("Strength of the link between '", model[["trait"]], "' and the ", one[1], ": ", round(v, 2), " (0 none, 1 complete)")
             if (v >= 0.995) {
                 check(paste0("Trait and ", one[1], place), "serious", paste0(text, ". The groups are on different ", one[1], "s. A difference between groups can be a difference between ", one[1], "s"))
-            } else if (v > limit) {
-                check(paste0("Trait and ", one[1], place), "warning", paste0(text, ". Groups and ", one[1], "s overlap strongly", if (!(token %in% covariates) && token != "@batch") paste0(". Consider the covariate ", token) else ""))
+            } else if (v > limit || uneven) {
+                check(paste0("Trait and ", one[1], place), "warning", paste0(
+                    text, if (v > limit) paste0(". Groups and ", one[1], "s overlap strongly") else paste0(". The groups are not spread evenly over the ", one[1], "s, so differences between ", one[1], "s can look like differences between groups"),
+                    if (!(token %in% covariates) && token != "@batch") paste0(". Consider the covariate ", token) else ""
+                ))
             } else {
                 check(paste0("Trait and ", one[1], place), "ok", text)
             }

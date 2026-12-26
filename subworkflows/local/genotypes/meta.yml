@@ -1,0 +1,69 @@
+name: genotypes
+description: Finds the genetic variants that change the level of a protein
+keywords:
+  - proteomics
+  - genetics
+  - pqtl
+components:
+  - npx/genotypes
+  - npx/phenotypes
+  - npx/positions
+  - npx/pqtl
+  - npx/pqtlscan
+  - regenie/step1
+input:
+  - ch_npx:
+      type: file
+      description: |
+        Values of each analysis
+        Structure: [ val(meta), path(parquet) ]
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables
+        Structure: [ val(meta), path(tsv) ]
+  - ch_features:
+      type: file
+      description: |
+        Measured proteins of each analysis
+        Structure: [ val(meta), path(tsv) ]
+  - genotypes:
+      type: map
+      description: |
+        Files of the genotypes and their tables
+        Structure: [ files, samples, positions, consequences ]
+output:
+  - regions:
+      type: file
+      description: |
+        One row for each protein and region with a clear variant
+        Structure: [ val(meta), path(table) ]
+  - causal:
+      type: file
+      description: |
+        Variants that are probably causal
+        Structure: [ val(meta), path(table) ]
+  - proteins:
+      type: file
+      description: |
+        One row for each protein
+        Structure: [ val(meta), path(table) ]
+  - swaps:
+      type: file
+      description: |
+        Samples whose proteins fit the genotypes of somebody else
+        Structure: [ val(meta), path(table) ]
+  - statistics:
+      type: file
+      description: |
+        Summary statistics
+        Structure: [ val(meta), path(table) ]
+  - tables:
+      type: file
+      description: |
+        All tables for the report
+        Structure: [ val(meta), path(table) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

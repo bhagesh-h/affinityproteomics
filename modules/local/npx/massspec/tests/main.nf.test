@@ -1,0 +1,68 @@
+nextflow_process {
+
+    name "Test Process NPX_MASSSPEC"
+    script "../main.nf"
+    process "NPX_MASSSPEC"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/massspec"
+
+    test("DIA-NN report and quantms table of one study") {
+        when {
+            process {
+                """
+                input[0] = channel.of('diann_report.tsv', 'quantms_msstats.csv').map { name ->
+                    [
+                        [id: name.tokenize('_')[0], product: 'massspec', matrix: 'plasma_edta', quant_type: 'NPX', platform: 'massspec', file_index: 1, n_files: 1],
+                        file("${projectDir}/tests/data/cases/${'$'}{name}", checkIfExists: true)
+                    ]
+                }
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(
+                process.out.proteins.collect { meta, table -> [meta.id, file(table).name] }.sort { it[0] },
+                process.out.versions.unique()
+            ).match()
+        }
+    }
+
+    test("too few runs") {
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'cases', product: 'massspec', matrix: 'serum', quant_type: 'NPX', platform: 'massspec', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/diann_few_runs.tsv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert (process.stdout + process.stderr).toString().contains("At least 4 are needed")
+        }
+    }
+
+    test("DIA-NN report - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'spectra', product: 'massspec', matrix: 'plasma_edta', quant_type: 'NPX', platform: 'massspec', file_index: 1, n_files: 1],
+                    file("${projectDir}/tests/data/cases/diann_report.tsv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

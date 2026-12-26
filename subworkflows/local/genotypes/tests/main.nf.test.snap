@@ -1,0 +1,107 @@
+{
+    "variants near the gene, far away, and a swapped sample": {
+        "content": [
+            26,
+            [
+                [
+                    "study",
+                    "chromosome\tbase_pair_location\teffect_allele\tother_allele\tbeta\tstandard_error\teffect_allele_frequency\tp_value\tn\tuniprot\tprotein\tcis"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-26T15:51:16.324754933",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "variants near the gene - stub": {
+        "content": [
+            {
+                "causal": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_causal_variants.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ]
+                ],
+                "proteins": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_proteins.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ]
+                ],
+                "regions": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_regions.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ]
+                ],
+                "statistics": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_summary_statistics.tsv.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "swaps": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_swaps.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ]
+                ],
+                "tables": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_genotypes.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ],
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_phenotypes.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ],
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ],
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_proteins.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ],
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_regions.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ],
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pqtl_swaps.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T15:50:26.460558709",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

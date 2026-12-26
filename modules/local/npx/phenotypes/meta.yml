@@ -1,0 +1,97 @@
+name: npx_phenotypes
+description: Makes one value for each person and protein for a genetic study
+keywords:
+  - proteomics
+  - genetics
+  - pqtl
+  - normalisation
+tools:
+  - arrow:
+      description: Reads Parquet files
+      homepage: https://arrow.apache.org/docs/r/
+      licence:
+        - Apache-2.0
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the analysis
+          e.g. [ id:'study' ]
+    - npx:
+        type: file
+        description: Values of the study
+        pattern: "*.parquet"
+        ontologies:
+          - edam: http://edamontology.org/format_3997
+  - samples:
+      type: file
+      description: Sample tables
+      pattern: "*.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - genotype_samples:
+      type: file
+      description: Table with the columns genotype_id and subject_id, or []
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - positions:
+      type: file
+      description: Position of each gene
+      pattern: gene_positions.tsv
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  phenotypes:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_phenotypes.tsv:
+          type: file
+          description: Protein values for the genetic tests, one row for each person
+          pattern: "*_phenotypes.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+      - ${prefix}_people_covariates.tsv:
+          type: file
+          description: Covariates of the people
+          pattern: "*_people_covariates.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+      - ${prefix}_people.tsv:
+          type: file
+          description: IDs of the people in the genotypes and in the sample table
+          pattern: "*_people.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+      - ${prefix}_pqtl_input.tsv:
+          type: file
+          description: Proteins with the position of their gene
+          pattern: "*_pqtl_input.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_phenotypes.json:
+          type: file
+          description: What was done, or why it was not possible
+          pattern: "*_phenotypes.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: versions.yml
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

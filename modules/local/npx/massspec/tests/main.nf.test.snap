@@ -1,0 +1,53 @@
+{
+    "DIA-NN report and quantms table of one study": {
+        "content": [
+            [
+                [
+                    "diann",
+                    "diann_1_proteins.parquet"
+                ],
+                [
+                    "quantms",
+                    "quantms_1_proteins.parquet"
+                ]
+            ],
+            [
+                "versions.yml:md5,3fa643808d57e027b46a63b56066658d",
+                "versions.yml:md5,3fa643808d57e027b46a63b56066658d"
+            ]
+        ],
+        "timestamp": "2026-12-26T15:07:42.846325029",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "DIA-NN report - stub": {
+        "content": [
+            {
+                "proteins": [
+                    [
+                        {
+                            "file_index": 1,
+                            "id": "spectra",
+                            "matrix": "plasma_edta",
+                            "n_files": 1,
+                            "platform": "massspec",
+                            "product": "massspec",
+                            "quant_type": "NPX"
+                        },
+                        "spectra_1_proteins.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,cb3b806e4699a20c6236744b2bb54ee2"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T15:07:51.145032333",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -123,10 +123,72 @@
                 ]
             ],
             [
+                [
+                    "model",
+                    "contrast",
+                    "protein_1",
+                    "protein_2",
+                    "pattern",
+                    "score"
+                ],
+                [
+                    "group_all",
+                    "case-control",
+                    "GENE0",
+                    "GENE1",
+                    "same direction",
+                    "900"
+                ],
+                [
+                    "group_all",
+                    "case-control",
+                    "GENE0",
+                    "GENE20",
+                    "opposite direction",
+                    "800"
+                ],
+                [
+                    "group_all",
+                    "case-control",
+                    "GENE0",
+                    "GENE100",
+                    "only one is significant",
+                    "750"
+                ],
+                [
+                    "group_v1",
+                    "case-control",
+                    "GENE0",
+                    "GENE1",
+                    "same direction",
+                    "900"
+                ],
+                [
+                    "group_v1",
+                    "case-control",
+                    "GENE0",
+                    "GENE20",
+                    "opposite direction",
+                    "800"
+                ],
+                [
+                    "group_v1",
+                    "case-control",
+                    "GENE0",
+                    "GENE100",
+                    "only one is significant",
+                    "750"
+                ]
+            ],
+            [
+                19,
+                75
+            ],
+            [
                 "versions.yml:md5,f8fc148a2becbf841e1f1c5eb143c159"
             ]
         ],
-        "timestamp": "2026-12-25T23:28:01.660591229",
+        "timestamp": "2026-12-26T14:41:25.057279864",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -138,6 +200,12 @@
                 "models": [
                     "model_comparison.tsv:md5,7d0bcd1e70f8787fdc35d4ad977ed83f"
                 ],
+                "pairs": [
+                    "binding_pairs.tsv:md5,0d0bb42b11f1cd8b7d67ca62dd4d7286"
+                ],
+                "profiles": [
+                    
+                ],
                 "traits": [
                     "trait_links.tsv:md5,34521b52e686b2c5ba42e4da1b08951c"
                 ],
@@ -146,7 +214,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-25T23:26:03.62031783",
+        "timestamp": "2026-12-26T14:41:29.94476364",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

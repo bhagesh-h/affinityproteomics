@@ -3,14 +3,27 @@ nextflow_process {
     name "Test Process QUARTO_REPORT"
     script "../main.nf"
     process "QUARTO_REPORT"
+    config "./nextflow.config"
 
     tag "modules"
     tag "modules_local"
     tag "quarto"
     tag "quarto/report"
+    tag "npx/activity"
+    tag "npx/joint"
+    tag "npx/rna"
     tag "npx/association"
     tag "npx/enrichment"
     tag "npx/interpret"
+    tag "npx/classify"
+    tag "npx/compare"
+    tag "npx/evidence"
+    tag "npx/explore"
+    tag "npx/factors"
+    tag "npx/mediation"
+    tag "npx/omics"
+    tag "npx/prediction"
+    tag "genotypes"
 
     setup {
         run("NPX_ASSOCIATION") {
@@ -21,6 +34,154 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = []
+                """
+            }
+        }
+        run("NPX_EXPLORE") {
+            script "../../../npx/explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age']
+                """
+            }
+        }
+        run("NPX_OMICS") {
+            script "../../../npx/omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[
+                    file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)
+                ], [
+                    [name: 'blood_rna', type: 'rna', is_log_scale: false, sample_column: 'sample_id', file: 'omics_rna.tsv.gz'],
+                    [name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id', file: 'omics_metabolites.tsv.gz']
+                ]] }
+                """
+            }
+        }
+        run("NPX_OMICS", alias: "CELL_OMICS") {
+            script "../../../npx/omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [
+                    [file("${projectDir}/tests/data/cases/activity_rna.tsv.gz", checkIfExists: true)],
+                    [[name: 'cells', type: 'rna', is_log_scale: true, sample_column: 'sample_id', file: 'activity_rna.tsv.gz']]
+                ] }
+                """
+            }
+        }
+        run("NPX_ACTIVITY") {
+            script "../../../npx/activity/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).join(CELL_OMICS.out.rna)
+                input[1] = file("${projectDir}/tests/data/cases/activity_signatures.tsv.gz", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_ASSOCIATION", alias: "ACTIVITY_ASSOCIATION") {
+            script "../../../npx/association/main.nf"
+            process {
+                """
+                input[0] = NPX_ACTIVITY.out.npx.transpose().combine(channel.fromList(new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).findAll { model -> model.name == 'group_v1' }))
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_OMICS", alias: "JOINT_OMICS") {
+            script "../../../npx/omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [
+                    [file("${projectDir}/tests/data/cases/joint_rna.tsv.gz", checkIfExists: true)],
+                    [[name: 'blood', type: 'rna', is_log_scale: true, sample_column: 'sample_id', file: 'joint_rna.tsv.gz']]
+                ] }
+                """
+            }
+        }
+        run("NPX_RNA") {
+            script "../../../npx/rna/main.nf"
+            process {
+                """
+                input[0] = JOINT_OMICS.out.rna.map { meta, table -> [meta + [data: 'blood'], table] }.combine(NPX_EXPLORE.out.samples.map { _meta, table -> table })
+                """
+            }
+        }
+        run("NPX_ASSOCIATION", alias: "RNA_ASSOCIATION") {
+            script "../../../npx/association/main.nf"
+            process {
+                """
+                input[0] = NPX_RNA.out.npx.combine(channel.fromList(new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).findAll { model -> model.name == 'group_v1' }))
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        run("NPX_ENRICHMENT", alias: "RNA_ENRICHMENT") {
+            script "../../../npx/enrichment/main.nf"
+            process {
+                """
+                input[0] = RNA_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_ENRICHMENT", alias: "GENE_ENRICHMENT") {
+            script "../../../npx/enrichment/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_JOINT") {
+            script "../../../npx/joint/main.nf"
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results.join(GENE_ENRICHMENT.out.gene_sets, by: [0, 1]).map { _meta, model, results, sets -> [model.name, results, sets] }
+                    .combine(RNA_ASSOCIATION.out.results.join(RNA_ENRICHMENT.out.gene_sets, by: [0, 1]).map { meta, model, results, sets -> [model.name, meta, model, results, sets] }, by: 0)
+                    .map { _name, results, sets, meta, model, rna_results, rna_sets -> [meta, model, results, sets, rna_results, rna_sets] }
+                """
+            }
+        }
+        run("NPX_FACTORS") {
+            script "../../../npx/factors/main.nf"
+            process {
+                """
+                input[0] = NPX_OMICS.out.blocks.map { entry -> entry + [['group', 'age']] }
+                """
+            }
+        }
+        run("NPX_CLASSIFY") {
+            script "../../../npx/classify/main.nf"
+            process {
+                """
+                input[0] = NPX_OMICS.out.blocks.map { entry -> entry + [[name: 'cases', question: 'Can cases be told apart from controls?', trait: 'group', trait_type: 'binary', reference: 'control', prediction: true, subset: [column: 'timepoint', equals: 'V1']]] }
+                """
+            }
+        }
+        run("NPX_MEDIATION") {
+            script "../../../npx/mediation/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), [name: 'age_pressure', question: 'Which proteins lie between age and blood pressure?', trait: 'age', trait_type: 'continuous', covariates: ['reported_sex'], subset: [column: 'timepoint', equals: 'V1'], mediation: [outcome: 'pressure', outcome_type: 'continuous', order: 'exploratory']]]
+                input[1] = file("${projectDir}/tests/data/cases/study_outcome.tsv", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_PREDICTION") {
+            script "../../../npx/prediction/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_v1' }]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 """
             }
         }
@@ -50,6 +211,58 @@ nextflow_process {
                 """
             }
         }
+        run("GENOTYPES") {
+            script "../../../../../subworkflows/local/genotypes/main.nf"
+            workflow {
+                """
+                def cases = "${projectDir}/tests/data/cases"
+                input[0] = channel.of([[id: 'study'], file("\${cases}/study.parquet", checkIfExists: true)])
+                input[1] = channel.of([[id: 'study'], file("\${cases}/study_samples.tsv", checkIfExists: true)])
+                input[2] = channel.of([[id: 'study'], file("\${cases}/study_features.tsv", checkIfExists: true)])
+                input[3] = channel.value([
+                    files: [file("\${cases}/genotypes.vcf.gz", checkIfExists: true)],
+                    samples: file("\${cases}/genotype_samples.csv", checkIfExists: true),
+                    positions: file("\${cases}/gene_positions.csv", checkIfExists: true),
+                    consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        run("NPX_COMPARE") {
+            script "../../../npx/compare/main.nf"
+            process {
+                """
+                input[0] = NPX_INTERPRET.out.graded.map { _meta, _model, table -> [table] }
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = ['group', 'age']
+                input[3] = file("${projectDir}/tests/data/cases/binding.tsv", checkIfExists: true)
+                input[4] = file("${projectDir}/tests/data/cases/disease_profiles.csv", checkIfExists: true)
+                """
+            }
+        }
+        run("NPX_EVIDENCE") {
+            script "../../../npx/evidence/main.nf"
+            process {
+                """
+                // Made-up genetic results of two proteins that are higher in the cases
+                def made_up = file("${launchDir}/plasma_disease_genetics.tsv")
+                made_up.text = [
+                    'protein_study\\toutcome\\tuniprot\\tprotein\\tsupport\\teffect\\tfdr\\tvariants\\tsmallest_f\\tright_direction\\tsame_variant',
+                    'plasma\\tdisease\\tQ40000\\tGENE0\\tsupported\\t0.2\\t0.001\\t1\\t60\\tyes\\t0.97',
+                    'plasma\\tdisease\\tQ40001\\tGENE1\\tsupported\\t-0.2\\t0.001\\t1\\t60\\tyes\\t0.97'
+                ].join('\\n') + '\\n'
+                input[0] = [
+                    [[proteins: 'plasma', protein_n: 1000, outcome: 'disease', outcome_n: 5000, outcome_type: 'binary', case_fraction: 0.1, people: 'separate', model: 'group_v1']],
+                    [[name: 'group_v1', trait: 'group'], [name: 'age_pressure', trait: 'age', mediation: [outcome: 'pressure']]]
+                ]
+                input[1] = made_up
+                input[2] = NPX_INTERPRET.out.graded.map { _meta, _model, graded -> graded }
+                input[3] = NPX_MEDIATION.out.mediation.map { _meta, _model, mediation -> mediation }
+                input[4] = GENOTYPES.out.regions.map { _meta, regions -> regions }
+                input[5] = []
+                """
+            }
+        }
     }
 
     test("study - report") {
@@ -57,7 +270,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, GENOTYPES.out.tables.map { _meta, table -> table }, NPX_ACTIVITY.out.json.mix(NPX_ACTIVITY.out.cytokines).map { _meta, table -> table }, ACTIVITY_ASSOCIATION.out.results.mix(NPX_JOINT.out.sets, NPX_JOINT.out.genes, NPX_JOINT.out.json).map { _meta, _model, table -> table }).toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -66,6 +279,39 @@ nextflow_process {
             assert process.success
             assert html.contains("32 of 260 proteins differ")
             assert html.contains("Proteins of CASE_UP_TWIN were on average higher")
+            // The prediction with its figures and its limits
+            assert html.contains("With the clinical variables and proteins the prediction reached 1.00")
+            assert html.contains("The proteins add to them")
+            assert html.contains("GENE6 (100%)")
+            assert html.contains("A small panel is enough: with ")
+            assert html.contains("How few proteins are enough?")
+            assert html.contains("For research only, not for decisions about patients")
+            // The planted protein between age and the outcome, and the warning about the order in time
+            assert html.contains("1 of 260 proteins could lie on the way from age to pressure")
+            assert html.contains("The order in time is not confirmed")
+            // Other data of the same people: swapped samples, the shared pattern, and a combination that is not better
+            assert html.contains("Probably swapped samples")
+            assert html.contains("1 of 3 patterns are shared by several kinds of data")
+            assert html.contains("It is not shown that the combination is better")
+            // The cells respond to six of the twelve cytokines as much as there is in plasma, and one factor differs
+            assert html.contains("6 of 12 measured cytokines agree with the response of the cells to them")
+            assert html =~ /1 of 5 differ\. F1 \(/
+            // Variants near and far from the gene, a variant that changes the protein, and the swapped people
+            // Proteins and RNA side by side
+            assert html.contains("For 15 of them the RNA differs in the same direction, and for 8 in the opposite one")
+            assert html =~ /<td[^>]*>OPPOSITE<\/td>\s*<td[^>]*>opposite directions<\/td>/
+            assert html.contains("their level: 25 of 260.")
+            assert html =~ /Be careful with GENE100\./
+            assert html.contains("These samples fit the genotypes of somebody else better")
+            // One protein with the same direction in the genetics, one with the opposite direction
+            assert html =~ /Results disagree \(1\):<\/strong> GENE1\./
+            assert html =~ /Results agree \(1\):<\/strong> GENE0\./
+            // Proteins that bind each other, and published diseases. GENE0 changes in all of them, GENE1 only in one
+            assert html.contains("Do proteins that bind each other change together?")
+            assert html.contains("GENE1 acts on GENE0") && html.contains("GENE0 blocks GENE20")
+            assert html.contains("opposite direction") && !html.contains("only one is significant")
+            assert html.contains("Is the result specific for this question?")
+            assert html =~ /not a marker of one disease: GENE0\./
             assert !(html =~ /(src|href)="https?:\/\/[^"]+\.(css|js|woff2?)"/)
             assert snapshot(process.out.versions).match()
         }
@@ -77,7 +323,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }

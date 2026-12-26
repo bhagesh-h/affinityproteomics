@@ -45,6 +45,28 @@ nextflow_process {
         }
     }
 
+    test("study - complexes have their own limits") {
+        when {
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results
+                input[1] = file("${projectDir}/tests/data/cases/complexes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.gene_sets[0][2]).readLines().collect { line -> line.split('\t', -1) }
+            def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            assert process.success
+            assert rows.findAll { row -> row.significant == 'yes' }.collect { row -> row.set }.sort() == ['HALF', 'THREE_OF_THREE']
+            assert rows.collect { row -> row.set }.sort() == ['HALF', 'THREE_OF_THREE', 'UNCHANGED']
+            assert snapshot(
+                rows.collect { row -> [row.set, row.direction, row.significant, row.measured, row.total, row.rests_on_one_protein] },
+                path(process.out.notes[0][2]).readLines()
+            ).match()
+        }
+    }
+
     test("study - stub") {
         options "-stub"
         when {

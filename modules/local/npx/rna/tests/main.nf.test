@@ -1,0 +1,27 @@
+nextflow_process {
+
+    // The results are tested in tests/unit and in the subworkflow integrate
+    name "Test Process NPX_RNA"
+    script "../main.nf"
+    process "NPX_RNA"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/rna"
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study', data: 'cells'], file("${projectDir}/tests/data/cases/joint_rna.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

@@ -1,0 +1,72 @@
+name: npx_genetics
+description: Tests with summary statistics of two genetic studies if a protein influences an outcome
+keywords:
+  - proteomics
+  - genetics
+  - mendelian randomisation
+  - colocalisation
+tools:
+  - coloc:
+      description: Tests if two traits share a variant in a region
+      homepage: https://chr1swallace.github.io/coloc/
+      licence: ["GPL-2.0-or-later"]
+  - data.table:
+      description: Reads large tables
+      homepage: https://rdatatable.gitlab.io/data.table/
+      licence: ["MPL-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with both studies
+          e.g. [ id:'plasma_disease', proteins:'plasma', protein_n:10000, outcome:'disease', outcome_type:'binary', outcome_n:50000, case_fraction:0.3, people:'separate' ]
+    - proteins:
+        type: file
+        description: Summary statistics of the proteins, with a column uniprot
+        pattern: "*.{tsv,csv,txt,tsv.gz,csv.gz,txt.gz}"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - outcome:
+        type: file
+        description: Summary statistics of the outcome
+        pattern: "*.{tsv,csv,txt,tsv.gz,csv.gz,txt.gz}"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - observed:
+        type: file
+        description: Results of the model for the same outcome, or []
+        pattern: "*_results.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+output:
+  genetics:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with both studies
+            e.g. [ id:'plasma_disease', proteins:'plasma', protein_n:10000, outcome:'disease', outcome_type:'binary', outcome_n:50000, case_fraction:0.3, people:'separate' ]
+      - ${prefix}_genetics.tsv:
+          type: file
+          description: One row for each protein, with the effect on the outcome and what supports it
+          pattern: "*_genetics.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

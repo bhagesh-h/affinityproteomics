@@ -1,0 +1,98 @@
+name: npx_classify
+description: Tests if several kinds of data together separate two groups better than one of them
+keywords:
+  - proteomics
+  - multi-omics
+  - classification
+  - cross-validation
+tools:
+  - mixOmics:
+      description: DIABLO, a classification with several kinds of data
+      homepage: https://mixomics.org
+      licence: ["GPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - blocks:
+        type: file
+        description: One matrix for each kind of data, with the same people
+        pattern: "*_block_*.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Matched sample table of the analysis
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - model:
+        type: map
+        description: Model of the user as a map
+output:
+  performance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_omics_performance.tsv:
+          type: file
+          description: How well the groups are separated in people that were left out
+          pattern: "*_omics_performance.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  features:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_omics_features.tsv:
+          type: file
+          description: Chosen features of each kind of data
+          pattern: "*_omics_features.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_omics_groups.json:
+          type: file
+          description: The result in words
+          pattern: "*_omics_groups.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

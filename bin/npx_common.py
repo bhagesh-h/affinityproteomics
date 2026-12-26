@@ -139,9 +139,12 @@ def read_atlas(raw, limit=3):
     table["tissues"] = [highest(text, limit) for text in table["RNA tissue specific nTPM"]]
     table["blood_cells"] = [highest(text, limit) for text in table["RNA blood cell specific nTPM"]]
     table["drug_target"] = ["yes" if "FDA approved drug targets" in kinds else "no" for kinds in table["Protein class"]]
-    table = table.rename(columns={"Gene": "gene", "Gene description": "name", "RNA tissue specificity": "tissue_specificity", "RNA blood cell specificity": "blood_cell_specificity", "Uniprot": "uniprot"})
+    table = table.rename(columns={"Gene": "gene", "Gene description": "name", "RNA tissue specificity": "tissue_specificity", "RNA blood cell specificity": "blood_cell_specificity", "Uniprot": "uniprot", "Ensembl": "ensembl"})
     table["uniprot"] = table["uniprot"].str.split(", ")
-    return table[["uniprot", "gene", "name", "location", "tissues", "tissue_specificity", "blood_cells", "blood_cell_specificity", "drug_target"]].explode("uniprot", ignore_index=True)
+    # Genome build GRCh38
+    table["chromosome"] = table["Chromosome"]
+    table[["start", "end"]] = table["Position"].str.extract(r"^(\d+)-(\d+)$").fillna("")
+    return table[["uniprot", "gene", "name", "location", "tissues", "tissue_specificity", "blood_cells", "blood_cell_specificity", "drug_target", "chromosome", "start", "end", "ensembl"]].explode("uniprot", ignore_index=True)
 
 
 # --- opening files ---------------------------------------------------------------
@@ -315,6 +318,13 @@ def adat_long(text, file):
     return long.assign(Panel=f"SomaScan {version}".strip(), PanelVersion=version, Normalization=header.get("ProcessSteps", ""))
 
 
+# Tables with one row for each peptide and run, and the columns that tell them apart
+PEPTIDE_TABLES = {
+    "DIA-NN": {"Run", "Precursor.Id", "Protein.Group", "Precursor.Normalised"},
+    "quantms": {"ProteinName", "PeptideSequence", "PrecursorCharge", "Run", "Intensity"},
+}
+
+
 def inspect_export(path):
     """Describe an export without interpreting its values."""
     raw, inner, compression, notes = open_export(path)
@@ -366,8 +376,11 @@ def inspect_export(path):
                 info["n_rows"] = sum(1 for line in text.split("\n")[1:] if line.strip())
     if info["layout"] == "long":
         keys = {column_key(name) for name in info["columns"]}
-        kind = {"npx": "NPX", "npq": "NPQ", "quantifiedvalue": "QUANT", "ct": "Ct"}
+        kind = {"npx": "NPX", "npq": "NPQ", "log2intensity": "log2 intensity", "quantifiedvalue": "QUANT", "ct": "Ct"}
         info["quant_type"] = next((label for key, label in kind.items() if key in keys), "unknown")
+        for software, needed in PEPTIDE_TABLES.items():
+            if needed <= set(info["columns"]):
+                info.update(layout="peptides", quant_type="peptides", software=software)
     return info
 
 

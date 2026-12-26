@@ -1,0 +1,116 @@
+name: npx_genotypes
+description: Quality control of genotypes, relatives and principal components with PLINK 2
+keywords:
+  - proteomics
+  - genetics
+  - pqtl
+  - genotypes
+  - quality control
+tools:
+  - plink2:
+      description: Prepares genotypes and calculates relatives and principal components
+      homepage: https://www.cog-genomics.org/plink/2.0/
+      doi: 10.1186/s13742-015-0047-8
+      licence:
+        - GPL-3.0-or-later
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the analysis
+          e.g. [ id:'study' ]
+    - people:
+        type: file
+        description: IDs of the people in the genotypes and in the sample table
+        pattern: "*_people.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - covariates:
+        type: file
+        description: Covariates and principal components, one row for each person
+        pattern: "*_covariates.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - genotypes:
+      type: file
+      description: Genotypes of the people, as PLINK files or one VCF or BCF file
+      pattern: "*.{pgen,pvar,pvar.zst,psam,bed,bim,fam,vcf,vcf.gz,bcf}"
+      ontologies: []
+output:
+  genotypes:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}.pgen:
+          type: file
+          description: Genotypes in the format of PLINK 2
+          pattern: "*.pgen"
+          ontologies: []
+      - ${prefix}.pvar:
+          type: file
+          description: Variants
+          pattern: "*.pvar"
+          ontologies: []
+      - ${prefix}.psam:
+          type: file
+          description: People
+          pattern: "*.psam"
+          ontologies: []
+  model:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_model.pgen:
+          type: file
+          description: Fewer variants, for the first step of regenie
+          pattern: "*_model.pgen"
+          ontologies: []
+      - ${prefix}_model.pvar:
+          type: file
+          description: Variants for the first step
+          pattern: "*_model.pvar"
+          ontologies: []
+      - ${prefix}_model.psam:
+          type: file
+          description: People for the first step
+          pattern: "*_model.psam"
+          ontologies: []
+  covariates:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_covariates.tsv:
+          type: file
+          description: Covariates and principal components, one row for each person
+          pattern: "*_covariates.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_genotypes.json:
+          type: file
+          description: What was done, or why it was not possible
+          pattern: "*_genotypes.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: versions.yml
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

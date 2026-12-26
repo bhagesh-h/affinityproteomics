@@ -1,0 +1,41 @@
+{
+    "signatures - stub": {
+        "content": [
+            {
+                "signatures": [
+                    "activity_signatures.tsv.gz:md5,a5fdaaa8367a9c3ff244096d61c80773"
+                ],
+                "table": [
+                    "activity_sources.tsv:md5,f35d7efe3efb3e67af82d59c734bf437"
+                ],
+                "versions": [
+                    "versions.yml:md5,6369a8b1426e095f24700cfcb87934b9"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T17:36:08.747117384",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "signatures - all published responses": {
+        "content": [
+            [
+                "type\tsignatures\tgenes\tversion\tlicence\turl\tsha256",
+                "cytokines\t43\t4881\tCytoSig, commit ce53cc7\tGPL-3.0\thttps://raw.githubusercontent.com/data2intelligence/CytoSig/ce53cc7f496f996dc0f759652e21afcd0f20bb8e/CytoSig/signature.centroid\t60a3152afe429a7dbb41fa0597ab9730141ce858af16a35f7063e64bfc239bde",
+                "pathways\t14\t5782\tPROGENy, Bioconductor package progeny 1.32.0\tApache-2.0\t\t",
+                "transcription_factors\t1186\t6693\tCollecTRI, Zenodo 8192729\tCC BY 4.0\thttps://zenodo.org/api/records/8192729/files/CollecTRI_regulons.csv/content\t4473c9189dd53dacc80297709ad1452dda1086a1cc2185f9a56146c261668701"
+            ],
+            258871,
+            [
+                "versions.yml:md5,0de87884b8b85a0f188a9d5ce9bf11e4"
+            ]
+        ],
+        "timestamp": "2026-12-26T17:36:42.528481967",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

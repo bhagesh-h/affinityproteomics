@@ -1,0 +1,3 @@
+name,type,matrix,is_log_scale,sample_column
+blood_rna,rna,omics_rna.tsv.gz,false,sample_id
+plasma_metabolites,metabolite,omics_metabolites.tsv.gz,true,sample_id

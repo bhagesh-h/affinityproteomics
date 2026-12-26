@@ -1,0 +1,60 @@
+name: npx_rna
+description: Writes the RNA of the same people in the format of the protein values, so that the same models can be used
+keywords:
+  - transcriptomics
+  - multi-omics
+  - format
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org
+      licence: ["BSD-3-Clause"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - rna:
+        type: file
+        description: RNA on a log scale, one row for each gene
+        pattern: "rna_*.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Matched sample table of the analysis
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+output:
+  npx:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: The RNA in the format of the protein values
+          pattern: "*.parquet"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

@@ -41,3 +41,9 @@ tissue: &atlas
   sha256: c987537be83a539a24936f2a2f0b7592402b6a4632e10fda3ca495b24c049cf4
   format: human_protein_atlas
 blood_cells: *atlas
+complexes:
+  version: Complex Portal 2025-08-08
+  licence: CC0 1.0
+  url: https://ftp.ebi.ac.uk/pub/databases/intact/complex/2025-08-08/complextab/9606.tsv
+  sha256: 3e8c75c9d5d9664f074f9583efbf744cf520ce7401763392f9aa34593b292b72
+  format: complex_portal

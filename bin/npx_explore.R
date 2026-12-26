@@ -53,7 +53,8 @@ features[["percent_below_lod"]] <- 100 * rowMeans(ifelse(is.na(npx), NA, below),
 features[["percent_below_lod"]][!is.finite(features[["percent_below_lod"]])] <- NA
 
 # Sample table: identity, plate, what the user gave, and the results of the quality control
-plates <- aggregate(feature_id ~ key + plate_id, data, length)
+# Some exports have no plate names
+plates <- if (all(is.na(data[["plate_id"]]))) data.frame(key = character(), plate_id = character(), feature_id = integer()) else aggregate(feature_id ~ key + plate_id, data, length)
 plates <- plates[order(plates[["key"]], -plates[["feature_id"]], plates[["plate_id"]]), ]
 info <- data[match(keys, data[["key"]]), c("key", "dataset", "sample_id")]
 info[["plate"]] <- plates[["plate_id"]][match(keys, plates[["key"]])]

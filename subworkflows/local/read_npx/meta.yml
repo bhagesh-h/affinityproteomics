@@ -7,6 +7,7 @@ keywords:
   - quality control
 components:
   - npx/inspect
+  - npx/massspec
   - npx/harmonise
   - npx/check
   - olinkanalyze/readwide

@@ -1,0 +1,67 @@
+nextflow_process {
+
+    name "Test Process NPX_MEDIATION"
+    script "../main.nf"
+    process "NPX_MEDIATION"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/mediation"
+
+    test("study - outcome as a number") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), [name: 'age_pressure', question: 'Which proteins lie between age and blood pressure?', trait: 'age', trait_type: 'continuous', covariates: ['reported_sex'], subset: [column: 'timepoint', equals: 'V1'], mediation: [outcome: 'pressure', outcome_type: 'continuous', order: 'in_time']]]
+                input[1] = file("${projectDir}/tests/data/cases/study_outcome.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def json = path(process.out.json[0][2]).json
+            def lines = path(process.out.mediation[0][2]).readLines().collect { line -> line.split('\t', -1).toList() }
+            def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            // Only the planted protein lies on the way, and almost all of the effect runs through it
+            assert rows.findAll { row -> row.on_the_way == 'possible' }.collect { row -> row.assay } == ['GENE30']
+            assert rows[0].indirect_low.toDouble() > 0
+            assert rows[0].percent_through_protein.toDouble() > 60
+            assert snapshot(json.status, json.sentence, json.people, json.notes, lines[0], process.out.versions).match()
+        }
+    }
+
+    test("study - outcome yes or no, order not confirmed") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), [name: 'age_pressure', question: 'Which proteins lie between age and blood pressure?', trait: 'age', trait_type: 'continuous', covariates: ['reported_sex'], subset: [column: 'timepoint', equals: 'V1'], mediation: [outcome: 'high', outcome_type: 'binary', order: 'exploratory']]]
+                input[1] = file("${projectDir}/tests/data/cases/study_outcome.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def json = path(process.out.json[0][2]).json
+            assert json.notes.any { note -> note.startsWith('Exploratory only') }
+            assert path(process.out.mediation[0][2]).readLines()[1].split('\t')[4] == 'GENE30'
+            assert snapshot(json.status, json.people, json.possible).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), [name: 'age_pressure', question: 'Which proteins lie between age and blood pressure?', trait: 'age', trait_type: 'continuous', covariates: ['reported_sex'], subset: [column: 'timepoint', equals: 'V1'], mediation: [outcome: 'pressure', outcome_type: 'continuous', order: 'in_time']]]
+                input[1] = file("${projectDir}/tests/data/cases/study_outcome.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

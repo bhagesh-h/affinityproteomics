@@ -12,7 +12,12 @@ include { EXPLORE                } from '../subworkflows/local/explore'
 include { ASSOCIATION            } from '../subworkflows/local/association'
 include { ENRICHMENT             } from '../subworkflows/local/enrichment'
 include { INTERPRET              } from '../subworkflows/local/interpret'
+include { GENOTYPES              } from '../subworkflows/local/genotypes'
+include { INTEGRATE              } from '../subworkflows/local/integrate'
 include { SCORES                 } from '../subworkflows/local/scores'
+include { NPX_GENETICS           } from '../modules/local/npx/genetics'
+include { NPX_MEDIATION          } from '../modules/local/npx/mediation'
+include { NPX_PREDICTION         } from '../modules/local/npx/prediction'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -48,8 +53,15 @@ workflow AFFINITYPROTEOMICS {
     score_models         //    path: published linear models, or []
     aging_clocks         //  string: names of published aging clocks, separated by commas, or null
     replication          //    path: results of an independent study, or []
+    ch_genetics          // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
+    genotypes            // channel: value, map with the files of the genotypes and their tables, empty without genotypes
+    omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
+    skip_activity        // boolean: do not estimate activities from RNA
+    activity_signatures  //    path: published responses of cells in their RNA, or [] to download them
+    skip_rna_models      // boolean: do not test the RNA with the models
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
+    disease_profiles     //    path: published effects of diseases, or []
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -104,11 +116,45 @@ workflow AFFINITYPROTEOMICS {
             EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, skip_differential ? channel.value([]) : models, skip_modules)
 
             //
+            // SUBWORKFLOW: Genetic variants that change the level of a protein
+            //
+            GENOTYPES(BRIDGE.out.npx, READ_NPX.out.samples, EXPLORE.out.features, genotypes)
+
+            //
             // SUBWORKFLOW: Fit the models of the user
             //
             if (!skip_differential) {
                 ASSOCIATION(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, QUALITY_CONTROL.out.assays, models)
                 ch_multiqc_files = ch_multiqc_files.mix(ASSOCIATION.out.multiqc)
+
+                //
+                // MODULE: How well the proteins predict the trait, for the models that ask for it
+                //
+                NPX_PREDICTION(
+                    BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.prediction } }),
+                    READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
+                )
+
+                //
+                // MODULE: Proteins that could lie between an exposure and an outcome, for the models that ask for it
+                //
+                NPX_MEDIATION(
+                    BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.mediation } }),
+                    READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
+                )
+
+                //
+                // MODULE: Does genetics support that a protein influences an outcome? With the results of the model for the same outcome
+                //
+                def ch_observed = ASSOCIATION.out.results
+                    .map { _meta, model, table -> [model.name, table] }
+                    .toSortedList { a, b -> a[1].name <=> b[1].name }
+                    .map { entries -> [entries] }
+                NPX_GENETICS(
+                    ch_genetics.combine(ch_observed).map { meta, proteins, outcome, entries ->
+                        [meta, proteins, outcome, entries.findAll { name, _table -> name == meta.model }.collect { _name, table -> table }]
+                    }
+                )
 
                 //
                 // SUBWORKFLOW: Gene sets whose proteins change together
@@ -138,6 +184,23 @@ workflow AFFINITYPROTEOMICS {
                 )
 
                 //
+                // SUBWORKFLOW: Other data of the same people
+                //
+                INTEGRATE(
+                    EXPLORE.out.matrix.join(EXPLORE.out.features).join(EXPLORE.out.samples),
+                    omics,
+                    models,
+                    READ_NPX.out.samples,
+                    QUALITY_CONTROL.out.samples,
+                    skip_activity,
+                    activity_signatures,
+                    skip_rna_models,
+                    ASSOCIATION.out.results,
+                    ch_gene_sets,
+                    ch_collections
+                )
+
+                //
                 // SUBWORKFLOW: Evidence grades, sentences and the study report
                 //
                 INTERPRET(
@@ -149,13 +212,17 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, NPX_GENETICS.out.genetics, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
                     READ_NPX.out.samples,
                     models,
                     replication,
                     EXPLORE.out.features,
                     skip_context,
-                    context_annotation
+                    context_annotation,
+                    disease_profiles,
+                    NPX_GENETICS.out.genetics,
+                    NPX_MEDIATION.out.mediation.map { meta, _model, table -> [meta, table] },
+                    GENOTYPES.out.regions
                 )
             }
         }

@@ -1,0 +1,53 @@
+nextflow_process {
+
+    name "Test Process NPX_GENETICS"
+    script "../main.nf"
+    process "NPX_GENETICS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/genetics"
+
+    test("made-up studies - planted answers") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'plasma_disease', proteins: 'plasma', protein_n: 10000, outcome: 'disease', outcome_type: 'binary', outcome_n: 50000, case_fraction: 0.3, people: 'separate'],
+                    file("${projectDir}/tests/data/cases/genetics_proteins.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/genetics_outcome.tsv.gz", checkIfExists: true), []]
+                """
+            }
+        }
+        then {
+            assert process.success
+            def lines = path(process.out.genetics[0][1]).readLines().collect { line -> line.split('\t', -1).toList() }
+            def rows = lines.drop(1).collectEntries { line -> [line[lines[0].indexOf('protein')], [lines[0], line].transpose().collectEntries()] }
+            // One planted answer for each protein
+            assert rows.SHARED.support == 'supported'
+            assert rows.NEIGHBOUR.support == 'weak' && rows.NEIGHBOUR.reason.contains('do not clearly share a variant')
+            assert rows.NOTHING.support == 'no effect found'
+            assert rows.TOO_WEAK.support == 'not tested'
+            assert rows.REVERSED.support == 'weak' && rows.REVERSED.right_direction == 'no'
+            assert rows.BINDING.support == 'weak' && rows.BINDING.reason.contains('binding')
+            assert rows.FOUR_REGIONS.variants == '4' && rows.FOUR_REGIONS.cis == 'no'
+            assert rows.FOUR_REGIONS.reason.contains('far from the gene')
+            assert snapshot(rows.collect { name, row -> [name, row.support, row.reason, row.variants, row.best_variant] }, process.out.versions).match()
+        }
+    }
+
+    test("made-up studies - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'plasma_disease', proteins: 'plasma', protein_n: 10000, outcome: 'disease', outcome_type: 'binary', outcome_n: 50000, case_fraction: 0.3, people: 'separate'],
+                    file("${projectDir}/tests/data/cases/genetics_proteins.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/genetics_outcome.tsv.gz", checkIfExists: true), []]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

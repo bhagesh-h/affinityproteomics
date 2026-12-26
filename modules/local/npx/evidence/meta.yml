@@ -1,0 +1,91 @@
+name: npx_evidence
+description: Joins the observed, genetic and mediation results of each protein for the outcomes of the genetic studies
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - mendelian-randomisation
+  - interpretation
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - - studies:
+        type: list
+        description: Pairs of a protein study and an outcome, as maps
+    - models:
+        type: list
+        description: Models of the run, as maps
+  - genetics:
+      type: file
+      description: Results of the genetic comparison
+      pattern: "*_genetics.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - graded:
+      type: file
+      description: Graded results of the models, or []
+      pattern: "*_graded.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - mediation:
+      type: file
+      description: Results of the mediation, or []
+      pattern: "*_mediation.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - regions:
+      type: file
+      description: Places in the genome that change the proteins of this study, or []
+      pattern: "*_pqtl_regions.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - context:
+      type: file
+      description: Information about the proteins, or []
+      pattern: "protein_context.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  evidence:
+    - causal_evidence.tsv:
+        type: file
+        description: One row for each protein and outcome with all lines of evidence
+        pattern: "causal_evidence.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  assumptions:
+    - causal_assumptions.tsv:
+        type: file
+        description: What has to be true for the genetic results, with the state of each assumption
+        pattern: "causal_assumptions.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  checklist:
+    - strobe_mr.md:
+        type: file
+        description: Draft for the STROBE-MR checklist
+        pattern: "strobe_mr.md"
+        ontologies:
+          - edam: http://edamontology.org/format_2330
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

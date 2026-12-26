@@ -1,0 +1,112 @@
+name: npx_factors
+description: Finds patterns that several kinds of data of the same people share
+keywords:
+  - proteomics
+  - multi-omics
+  - factor analysis
+tools:
+  - MOFA2:
+      description: Factor analysis of several kinds of data
+      homepage: https://biofam.github.io/MOFA2/
+      licence: ["LGPL-3.0-only"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - blocks:
+        type: file
+        description: One matrix for each kind of data, with the same people
+        pattern: "*_block_*.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Matched sample table of the analysis
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - traits:
+        type: list
+        description: Names of the traits and covariates of the models
+output:
+  patterns:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_patterns.tsv:
+          type: file
+          description: Value of each person for each pattern
+          pattern: "*_patterns.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  variance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_pattern_variance.tsv:
+          type: file
+          description: Share of the differences that each pattern explains in each kind of data
+          pattern: "*_pattern_variance.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  features:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_pattern_features.tsv:
+          type: file
+          description: Features with the largest part in each pattern
+          pattern: "*_pattern_features.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  traits:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_pattern_traits.tsv:
+          type: file
+          description: Relation of the patterns with the traits
+          pattern: "*_pattern_traits.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_patterns.json:
+          type: file
+          description: The result in words
+          pattern: "*_patterns.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

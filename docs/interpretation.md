@@ -35,6 +35,11 @@ The grade does not change a P value or the order of the results. It says how muc
 | C     | One weakness, or not found again                          | Report it together with the reason            |
 | D     | Several weaknesses, or mostly below the detection limit   | Do not interpret it alone                     |
 
+**Read the reason, not only the letter.** In made-up studies with a known answer ([validation](validation.md)), the two most frequent reasons had different meanings:
+
+- **A failed check**, for example "weaker without one of the plates": most of these results were wrong.
+- **Only values below the detection limit**: nearly all of these results were right, but the difference was too small, about 70% of the true one. The instrument cannot show how low a low value is.
+
 ## An example
 
 > TNF: higher in cases, 1.6 times (95% interval 1.3 to 1.9). 4% of values were below the detection limit. Evidence: B, good, passed all checks, not tested in independent data.
@@ -55,4 +60,7 @@ The sentence does **not** say that TNF causes the disease, that every case has a
 - **"The gene set is active."** Proteins in blood come from many tissues. The result says that the measured proteins of this set changed together, nothing more.
 - **"The protein is made in the liver, so the liver is damaged."** A protein in blood can come from several tissues, from cell damage, or from the handling of the sample.
 - **"The score of a gene set separates the groups, and it is significant again."** A set that was found in the same data always separates the groups. Such scores are shown without a test.
+- **"The conclusion is 'results agree', so the protein is a cause."** It means that nothing speaks against a cause. Look at the assumptions that failed or cannot be tested.
+- **"The small panel has the most important proteins."** It has proteins that together say as much as all others. A protein with the same information can replace each of them.
+- **"A variant changes the protein, so the protein causes the disease."** The variant only shows that the protein is under genetic control. The section on genetic support asks the other question.
 - **"This person is six years older than their real age."** An age gap from proteins is a sign that goes with risk in large groups. For one person it is too uncertain, and it is not a diagnosis.

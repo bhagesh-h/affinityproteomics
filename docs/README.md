@@ -10,5 +10,7 @@ The bhagesh-h/affinityproteomics documentation is split into the following pages
   - The study report in reading order, the grades, an example, and common mistakes.
 - [Troubleshooting](troubleshooting.md)
   - Messages and findings, their reasons, and what to do.
+- [Validation](validation.md)
+  - Tests with studies whose answer is known, and with public data. How to repeat them.
 - [Choices and their reasons](decisions.md)
   - Why the defaults are as they are, and what to ask the laboratory before the measurement.

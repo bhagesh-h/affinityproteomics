@@ -1,0 +1,51 @@
+name: npx_positions
+description: Finds the position of the gene of each measured protein
+keywords:
+  - proteomics
+  - genetics
+  - gene
+  - position
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence:
+        - BSD-3-Clause
+input:
+  - features:
+      type: file
+      description: Tables with the measured proteins
+      pattern: "*_features.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - sources:
+      type: file
+      description: Address, version and licence of the source
+      pattern: "*.yml"
+      ontologies:
+        - edam: http://edamontology.org/format_3750
+  - positions:
+      type: file
+      description: Table of the user with the columns uniprot, chromosome, start and end, or []
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  positions:
+    - gene_positions.tsv:
+        type: file
+        description: Chromosome, start and end for each protein
+        pattern: gene_positions.tsv
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: versions.yml
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

@@ -1,0 +1,89 @@
+{
+    "study - groups that only the proteins separate": {
+        "content": [
+            90,
+            [
+                "versions.yml:md5,40046ac733ba6b715e031d6ae9463595"
+            ]
+        ],
+        "timestamp": "2026-12-26T14:08:02.85038875",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "features": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "cases",
+                            "prediction": true,
+                            "question": "Can cases be told apart from controls?",
+                            "reference": "control",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "group",
+                            "trait_type": "binary"
+                        },
+                        "study_cases_omics_features.tsv:md5,6137cde4893c59f76f005a8123d8e8e6"
+                    ]
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "cases",
+                            "prediction": true,
+                            "question": "Can cases be told apart from controls?",
+                            "reference": "control",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "group",
+                            "trait_type": "binary"
+                        },
+                        "study_cases_omics_groups.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "performance": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "cases",
+                            "prediction": true,
+                            "question": "Can cases be told apart from controls?",
+                            "reference": "control",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "group",
+                            "trait_type": "binary"
+                        },
+                        "study_cases_omics_performance.tsv:md5,17e927e24398f2a8d664921f72a6db49"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,bd217806fd7dccb358394285c7f29641"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T14:08:07.17402851",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

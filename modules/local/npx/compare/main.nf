@@ -11,10 +11,14 @@ process NPX_COMPARE {
     path results, stageAs: 'results/*'
     path samples, stageAs: 'samples/*'
     val traits
+    path links
+    path profiles
 
     output:
     path "model_comparison.tsv", emit: models
     path "trait_links.tsv"     , emit: traits
+    path "binding_pairs.tsv"   , emit: pairs
+    path "disease_*.tsv"       , emit: profiles, optional: true
     path "versions.yml"        , emit: versions, topic: versions
 
     script:
@@ -24,6 +28,8 @@ process NPX_COMPARE {
         --results ${results} \\
         ${samples ? "--samples ${samples}" : ''} \\
         ${traits ? "--traits ${traits.join(' ')}" : ''} \\
+        ${links ? "--links ${links}" : ''} \\
+        ${profiles ? "--profiles ${profiles}" : ''} \\
         ${args}
 
     cat <<-END_VERSIONS > versions.yml
@@ -37,6 +43,7 @@ process NPX_COMPARE {
     """
     printf 'model_1\\n' > model_comparison.tsv
     printf 'trait_1\\n' > trait_links.tsv
+    printf 'protein_1\\n' > binding_pairs.tsv
     printf '"%s":\\n    stub: stub\\n' "${task.process}" > versions.yml
     """
 }

@@ -1,0 +1,27 @@
+nextflow_process {
+
+    // The results are tested in tests/unit and in the subworkflow integrate
+    name "Test Process NPX_JOINT"
+    script "../main.nf"
+    process "NPX_JOINT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/joint"
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study', data: 'cells'], [name: 'cases'], file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true), [], file("${projectDir}/tests/data/cases/study_features.tsv", checkIfExists: true), []]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

@@ -421,6 +421,117 @@
                     "description": "You have read the licence of the aging clocks that forbid commercial use, and it fits your work.",
                     "fa_icon": "fas fa-check-double"
                 },
+                "genetic_studies": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_genetics.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with genetic studies of proteins and of outcomes, as summary statistics.",
+                    "help_text": "Tests if genetics supports that a protein influences an outcome (Mendelian randomisation and colocalisation). One row for each study with the columns role (protein or outcome), name, file, type, n, build, ancestry and source, and case_fraction for binary outcomes. Needs --confirm_genetic_assumptions.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "confirm_genetic_assumptions": {
+                    "type": "boolean",
+                    "description": "You have read the assumptions of Mendelian randomisation in the documentation, and they are reasonable for your studies.",
+                    "fa_icon": "fas fa-check-double"
+                },
+                "genotypes": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(pgen|bed|vcf|vcf\\.gz|bcf)$",
+                    "description": "Genotypes of the people of the study, to find variants that change the level of a protein.",
+                    "help_text": "PLINK files (`.pgen` or `.bed`, with the two other files next to it) or one VCF or BCF file with all chromosomes. At least 50 people with proteins are needed, and 500 or more are better. Needs --samples and --genotype_build.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "genotype_build": {
+                    "type": "string",
+                    "enum": ["GRCh37", "GRCh38"],
+                    "description": "Genome build of the genotypes.",
+                    "help_text": "With GRCh37, give the positions of the genes with --gene_positions, because the built-in positions belong to GRCh38.",
+                    "fa_icon": "fas fa-map-marker-alt"
+                },
+                "genotype_samples": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with the columns genotype_id and subject_id, if the IDs of the genotypes differ from the sample table.",
+                    "fa_icon": "fas fa-link"
+                },
+                "genotype_covariates": {
+                    "type": "string",
+                    "pattern": "^[^\\s,]+(,[^\\s,]+)*$",
+                    "description": "Columns of the sample table whose effects are removed from the protein values before the genetic tests, separated by commas.",
+                    "help_text": "Without it, age and reported_sex are used if the sample table has them. Dataset, plate and the principal components of the genotypes are always included.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "gene_positions": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with the columns uniprot, chromosome, start and end. Nothing is downloaded then.",
+                    "help_text": "Without it, the positions of the Human Protein Atlas are downloaded (GRCh38).",
+                    "fa_icon": "fas fa-map"
+                },
+                "variant_consequences": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with the columns chromosome, position, ref, alt, gene and consequence, to find variants that change the protein itself.",
+                    "help_text": "The consequences are named as in Ensembl VEP, for example missense_variant. Such a variant can change how well the antibody binds, although the amount of the protein is the same.",
+                    "fa_icon": "fas fa-exclamation-triangle"
+                },
+                "omics": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_omics.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with other data of the same people, for example RNA, methylation or metabolites.",
+                    "help_text": "One row for each finished matrix with the columns name, type, matrix and is_log_scale, and optionally sample_column. The matrix has one row for each feature and one column for each sample.",
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "skip_activity": {
+                    "type": "boolean",
+                    "description": "Do not estimate the activity of cytokines, pathways and transcription factors from RNA.",
+                    "help_text": "Only used if --omics has data of the type rna. Without this option, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "activity_signatures": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.tsv(\\.gz)?$",
+                    "description": "Responses of cells in their RNA, used instead of a download.",
+                    "help_text": "The file `activity_signatures.tsv.gz` of an earlier run, or a table with the columns `type` (cytokines, pathways or transcription_factors), `signature`, `protein`, `gene` and `weight`.",
+                    "fa_icon": "fas fa-wave-square"
+                },
+                "skip_rna_models": {
+                    "type": "boolean",
+                    "description": "Do not test the RNA with the models of the proteins.",
+                    "help_text": "Only used if --omics has data of the type rna. Without this option, the RNA is tested with the same models and gene sets as the proteins, and both results are compared.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "disease_profiles": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_disease_profiles.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Published effects of diseases, to see if a result is specific or a general sign of illness.",
+                    "help_text": "CSV or TSV file with the columns `profile` (name of the disease), `uniprot`, `effect` and `fdr`. Use effects of the same product, and with the same direction (above 0 is higher in the disease).",
+                    "fa_icon": "fas fa-notes-medical"
+                },
                 "score_sets": {
                     "type": "string",
                     "format": "file-path",
@@ -452,7 +563,7 @@
                 "skip_context": {
                     "type": "boolean",
                     "description": "No information about the proteins in the report.",
-                    "help_text": "Without this option, the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB.",
+                    "help_text": "Without this option, the Human Protein Atlas, STRING and CellPhoneDB are downloaded in a fixed version, about 18 MB.",
                     "fa_icon": "fas fa-forward"
                 },
                 "context_annotation": {
@@ -463,6 +574,12 @@
                     "description": "Information about the proteins, used instead of a download.",
                     "help_text": "The file `protein_context.tsv` of an earlier run, or a table with the column `uniprot` and any of `name`, `function`, `location`, `tissues`, `blood_cells`, `drug_target` and `linked_to`.",
                     "fa_icon": "fas fa-book"
+                },
+                "drug_information": {
+                    "type": "boolean",
+                    "description": "Add the drugs that act on each protein, and the diseases they were tested for.",
+                    "help_text": "Downloads three tables of Open Targets in a fixed version, about 16 MB. Not used together with --context_annotation or --skip_context.",
+                    "fa_icon": "fas fa-pills"
                 }
             }
         },

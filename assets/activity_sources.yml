@@ -1,0 +1,32 @@
+# Published responses of cells in their RNA. The checksum makes sure that the content never changes
+cytokines:
+  version: CytoSig, commit ce53cc7
+  licence: GPL-3.0
+  url: https://raw.githubusercontent.com/data2intelligence/CytoSig/ce53cc7f496f996dc0f759652e21afcd0f20bb8e/CytoSig/signature.centroid
+  sha256: 60a3152afe429a7dbb41fa0597ab9730141ce858af16a35f7063e64bfc239bde
+  # Genes of the cytokines whose name in CytoSig is not the name of the gene. An empty list is not a protein
+  genes:
+    Activin A: [INHBA]
+    CD40L: [CD40LG]
+    GCSF: [CSF3]
+    GMCSF: [CSF2]
+    IFN1: [IFNA1, IFNB1]
+    IFNL: [IFNL1, IFNL2, IFNL3]
+    IL12: [IL12A, IL12B]
+    IL36: [IL36A, IL36B, IL36G]
+    MCSF: [CSF1]
+    "NO": []
+    TNFA: [TNF]
+    TRAIL: [TNFSF10]
+    TWEAK: [TNFSF12]
+pathways:
+  version: PROGENy, Bioconductor package progeny
+  licence: Apache-2.0
+  package: progeny
+  # The most responsive genes of each pathway, as in decoupleR
+  top: 500
+transcription_factors:
+  version: CollecTRI, Zenodo 8192729
+  licence: CC BY 4.0
+  url: https://zenodo.org/api/records/8192729/files/CollecTRI_regulons.csv/content
+  sha256: 4473c9189dd53dacc80297709ad1452dda1086a1cc2185f9a56146c261668701

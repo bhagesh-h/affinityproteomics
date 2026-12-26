@@ -1,0 +1,47 @@
+nextflow_process {
+
+    name "Test Process NPX_SIGNATURES"
+    script "../main.nf"
+    process "NPX_SIGNATURES"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/signatures"
+
+    test("signatures - all published responses") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/activity_sources.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def rows = path(process.out.signatures[0]).linesGzip.drop(1).collect { line -> line.split('\t', -1).toList() }
+            // Every cytokine has the name of its gene, only NO is not a protein
+            assert rows.findAll { row -> row[0] == 'cytokines' && row[2] == '' }.collect { row -> row[1] }.unique() == ['NO']
+            assert rows.findAll { row -> row[1] == 'TNFA' }.collect { row -> row[2] }.unique() == ['TNF']
+            // IL6 raises SOCS3, and NFKB raises NFKBIA
+            assert rows.find { row -> row[1] == 'IL6' && row[3] == 'SOCS3' }[4].toDouble() > 0
+            assert rows.find { row -> row[0] == 'transcription_factors' && row[1] == 'NFKB' && row[3] == 'NFKBIA' }[4] == '1'
+            assert snapshot(path(process.out.table[0]).readLines(), rows.size(), process.out.versions).match()
+        }
+    }
+
+    test("signatures - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/activity_sources.yml", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

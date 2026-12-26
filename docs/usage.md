@@ -4,7 +4,7 @@
 
 ## Introduction
 
-The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
+The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA, and peptide tables of mass spectrometry also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
 
 **Run the checks first:** `--check_only` lists every finding and does not stop at errors.
 
@@ -37,14 +37,14 @@ cohort_b,cohort_b_inflammation.csv,explore3072,serum
 cohort_b,cohort_b_oncology.csv,explore3072,serum
 ```
 
-| Column       | Required | Description                                                                                                                                                                           |
-| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataset`    | yes      | Name of the project. Files with the same name are joined. Letters, digits and `_`                                                                                                     |
-| `npx_file`   | yes      | Path to the export, without spaces. A relative path starts at the folder of the samplesheet                                                                                           |
-| `product`    | yes      | `target48`, `target96`, `flex`, `focus`, `explore384`, `explore1536`, `explore3072`, `explore_ht` or `reveal`. Other platforms: `somascan5k`, `somascan7k`, `somascan11k` or `nulisa` |
-| `matrix`     | yes      | Sample material: `plasma_edta`, `plasma_citrate`, `plasma_heparin`, `serum`, `csf` or `other`                                                                                         |
-| `quant_type` | no       | `NPX` (default) or `QUANT` for absolute concentrations                                                                                                                                |
-| `lod_file`   | no       | Fixed LOD file of the vendor for this dataset (`.csv`), see [Limit of detection](#limit-of-detection)                                                                                 |
+| Column       | Required | Description                                                                                                                                                                                       |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataset`    | yes      | Name of the project. Files with the same name are joined. Letters, digits and `_`                                                                                                                 |
+| `npx_file`   | yes      | Path to the export, without spaces. A relative path starts at the folder of the samplesheet                                                                                                       |
+| `product`    | yes      | `target48`, `target96`, `flex`, `focus`, `explore384`, `explore1536`, `explore3072`, `explore_ht` or `reveal`. Other platforms: `somascan5k`, `somascan7k`, `somascan11k`, `nulisa` or `massspec` |
+| `matrix`     | yes      | Sample material: `plasma_edta`, `plasma_citrate`, `plasma_heparin`, `serum`, `csf` or `other`                                                                                                     |
+| `quant_type` | no       | `NPX` (default) or `QUANT` for absolute concentrations                                                                                                                                            |
+| `lod_file`   | no       | Fixed LOD file of the vendor for this dataset (`.csv`), see [Limit of detection](#limit-of-detection)                                                                                             |
 
 All files of one dataset need the same product, material and kind of values. Serum and plasma values must not be mixed, so give them different dataset names.
 
@@ -52,10 +52,11 @@ An [example samplesheet](../assets/samplesheet.csv) has been provided with the p
 
 ### Other platforms
 
-| Platform | File                                       | `product`                                   |
-| -------- | ------------------------------------------ | ------------------------------------------- |
-| SomaScan | ADAT file (`.adat`)                        | `somascan5k`, `somascan7k` or `somascan11k` |
-| NULISA   | Long export with the column `NPQ` (`.csv`) | `nulisa`                                    |
+| Platform          | File                                                                                               | `product`                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| SomaScan          | ADAT file (`.adat`)                                                                                | `somascan5k`, `somascan7k` or `somascan11k` |
+| NULISA            | Long export with the column `NPQ` (`.csv`)                                                         | `nulisa`                                    |
+| Mass spectrometry | Main report of DIA-NN (`report.parquet` or `report.tsv`), or the MSstats table of quantms (`.csv`) | `massspec`                                  |
 
 All steps work as for Olink data, with these differences:
 
@@ -64,6 +65,9 @@ All steps work as for Olink data, with these differences:
 - **Only reagents for human proteins are tested.** Reagents for proteins of other species and control reagents stay in the table of all values.
 - **Limit of detection of SomaScan:** the median of the buffer wells plus 3.3 times their scaled median absolute deviation, as in the vendor package SomaDataIO. The vendor advises to use it with care for plasma and serum.
 - **NULISA files have no UniProt IDs.** Give a table with the columns `AlamarTargetID` and `UniProt` with `--panel_annotation`. Without it, the names of the assays are used, and proteins cannot be matched by UniProt ID.
+- **Mass spectrometry starts from peptides, not from proteins.** The search of the raw files is done before with [DIA-NN](https://github.com/vdemichev/DiaNN) or [quantms](https://quantms.org). The package [limpa](https://bioconductor.org/packages/limpa) makes one value for each protein from its peptides. The sample IDs are the names of the runs in that file. At least 4 runs are needed.
+- **Missing peptides are not random.** Low peptides are missing more often than high ones. limpa estimates from your data how the chance of detection depends on the intensity, and uses it for the protein values. A protein without any detected peptide in a sample counts as below the limit of detection.
+- **Protein groups:** if peptides cannot tell several proteins apart, `feature_id` has the whole group, and the first protein gives the name and the UniProt ID.
 - Steps that need the package OlinkAnalyze are left out: its checks, intensity normalisation and bridging. Datasets of different platforms are never merged. Use the same model in each dataset and compare the results. `strategy: meta` joins the results of different people only. If the same people were measured on both platforms, it would count them twice.
 
 ## Sample table
@@ -136,6 +140,8 @@ The run stops when a model uses a column that does not exist, when a level is mi
 | `covariates`                 | Columns to adjust for, or `@plate`, `@batch`, `@preanalytics` (red blood cell score), `@npx_pcs` |
 | `random`                     | `[subject_id]` if people have several samples                                                    |
 | `stratify_by`, `interaction` | Column with subgroups. Gives the effect in each subgroup and the difference between them         |
+| `prediction`, `validate_on`  | See [prediction](#prediction)                                                                    |
+| `mediation`                  | See [mediation](#mediation)                                                                      |
 | `strategy`                   | `meta` fits every dataset alone and joins the results. For datasets without shared samples       |
 | `min_effect`                 | Smallest difference in NPX that matters. The test then asks whether the difference is larger     |
 | `subset`                     | Use only some samples, for example `{column: timepoint, equals: V1}`                             |
@@ -143,6 +149,53 @@ The run stops when a model uses a column that does not exist, when a level is mi
 Decide on the covariates before you look at the results. Columns with numbers only are used as numbers, so write group names as words.
 
 `--fdr` sets the limit for significant proteins (0.05). `--skip_robustness` leaves out the repeated tests, and `--skip_differential` checks the models without fitting them.
+
+### Prediction
+
+With `prediction: true`, a binary, continuous or survival model also answers another question: how well do the proteins predict the trait, and do they add something to the clinical variables?
+
+```yaml title="models.yml"
+- name: cases
+  question: Can cases be told apart from controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label: { up: higher in cases, down: lower in cases }
+  covariates: [age, sex]
+  prediction: true
+  validate_on: [cohort_b]
+```
+
+- The covariates of the model are the clinical variables. Without them, nobody can say whether the proteins add something.
+- Everybody is predicted by a model that was made without them. All choices are made again each time, for example which proteins are used.
+- Each person counts once. With several visits, choose one with `subset`.
+- At least 20 people in the smaller group (or with the event) are needed, and at least 10 for each clinical variable. Otherwise the reason is written instead of a result.
+- The result also says how few proteins would be enough, for example to plan a smaller and cheaper test. The size of this panel is chosen with the same people, so confirm it in another study.
+- `validate_on` keeps datasets back and tests the final model with them. They must be connected with the others by [bridge samples](#several-datasets). For a study that is not connected, give the table `_score_model.tsv` to `--score_models` of a run with that study.
+
+The prediction is for research only and not for decisions about patients.
+
+### Mediation
+
+An exposure can change a protein, and the protein can change an outcome. `mediation` in a model asks how much of the effect could run through each protein. The trait of the model is the exposure.
+
+```yaml title="models.yml"
+- name: bmi_diabetes
+  question: Which proteins could lie between body mass index and diabetes?
+  trait: bmi
+  trait_type: continuous
+  effect_label: { up: rises with body mass index, down: falls with body mass index }
+  covariates: [age, sex, smoking]
+  mediation:
+    outcome: diabetes
+    outcome_type: binary
+    order: in_time
+```
+
+- `outcome` is a column of the sample table, `outcome_type` is `binary` (0 or 1) or `continuous`.
+- `order: in_time` confirms that the exposure came before the protein, and the protein before the outcome. If everything was measured on the same day, use `exploratory`. The data cannot show the order, and the result is marked.
+- The covariates must contain every known common cause of the exposure, the protein and the outcome.
+- Each person counts once, and at least 50 people are needed.
 
 ## Limit of detection
 
@@ -234,15 +287,16 @@ If models are given, gene sets are tested with their results. By default Hallmar
 | `--accept_noncommercial_clocks` | You have read the licence of the clocks that forbid commercial use                                                                                                                  |
 | `--skip_enrichment`             | No gene sets                                                                                                                                                                        |
 
-| Collection                                  | Question it answers                                                                    | Licence                                                 |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `hallmark`                                  | Which broad processes change? 50 sets that overlap little                              | CC BY 4.0                                               |
-| `reactome`                                  | Which detailed pathways change?                                                        | CC0                                                     |
-| `tissue`                                    | Are the changed proteins mainly made in one tissue?                                    | CC BY 4.0                                               |
-| `blood_cells`                               | Are they mainly made in one kind of blood cell?                                        | CC BY 4.0                                               |
-| `wikipathways`                              | Pathways of diseases and drugs                                                         | CC0                                                     |
-| `kegg_medicus`                              | Pathways and disease networks of KEGG                                                  | CC BY-SA 4.0: a changed copy must have the same licence |
-| `go_process`, `go_function`, `go_component` | Gene Ontology: thousands of sets that overlap strongly. Use it for a detailed question | CC BY 4.0                                               |
+| Collection                                  | Question it answers                                                                                                 | Licence                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `hallmark`                                  | Which broad processes change? 50 sets that overlap little                                                           | CC BY 4.0                                               |
+| `reactome`                                  | Which detailed pathways change?                                                                                     | CC0                                                     |
+| `tissue`                                    | Are the changed proteins mainly made in one tissue?                                                                 | CC BY 4.0                                               |
+| `blood_cells`                               | Are they mainly made in one kind of blood cell?                                                                     | CC BY 4.0                                               |
+| `wikipathways`                              | Pathways of diseases and drugs                                                                                      | CC0                                                     |
+| `complexes`                                 | Do the parts of one protein complex change together? Has its own limits: 2 measured members and half of the complex | CC0                                                     |
+| `kegg_medicus`                              | Pathways and disease networks of KEGG                                                                               | CC BY-SA 4.0: a changed copy must have the same licence |
+| `go_process`, `go_function`, `go_component` | Gene Ontology: thousands of sets that overlap strongly. Use it for a detailed question                              | CC BY 4.0                                               |
 
 ### Published scores
 
@@ -303,14 +357,114 @@ group,P02741,1.10,0.30
 
 The people of the other study must not be part of your study.
 
+## Published diseases
+
+Many proteins change in almost every disease. `--disease_profiles` compares your results with published effects, to see if they are specific for your question. The pipeline comes without such a table, because the large studies do not offer their effects as a file with a fixed version. You can make one from the supplement of a publication:
+
+```csv title="disease_profiles.csv"
+profile,uniprot,effect,fdr
+rheumatoid arthritis,P05231,0.80,0.0001
+rheumatoid arthritis,P02741,1.30,0.00001
+type 2 diabetes,P05231,0.35,0.01
+```
+
+| Column    | Description                                                             |
+| --------- | ----------------------------------------------------------------------- |
+| `profile` | Name of the disease                                                     |
+| `uniprot` | UniProt ID                                                              |
+| `effect`  | Above 0 if the protein is higher in the disease, below 0 if it is lower |
+| `fdr`     | P value after correction for the number of tests                        |
+
+- Give all measured proteins of a disease, not only the significant ones. Otherwise the pipeline cannot tell "not changed" from "not measured".
+- Use studies with the same product. Values of different products can disagree.
+
+## Genotypes
+
+Did you also genotype the people of your study? `--genotypes` finds the variants that raise or lower a protein. Such variants are called protein quantitative trait loci (pQTL).
+
+```bash
+--genotypes genotypes.vcf.gz --genotype_build GRCh38 --genotype_samples links.csv
+```
+
+| Parameter                | What it is                                                                                                                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--genotypes`            | One file with all chromosomes: `.pgen` or `.bed` of PLINK with its two other files next to it, or `.vcf`, `.vcf.gz` or `.bcf`. Imputed dosages (`DS`) of a VCF file are used                                                                          |
+| `--genotype_build`       | `GRCh37` or `GRCh38`. Ask who made the file. A wrong build puts the variants in the wrong place                                                                                                                                                       |
+| `--genotype_samples`     | Table with the columns `genotype_id` and `subject_id`. Only needed if the IDs in the file are not the `subject_id` of your sample table                                                                                                               |
+| `--genotype_covariates`  | Columns of the sample table whose effects are removed first, for example `age,reported_sex,bmi`. Without it, `age` and `reported_sex` are used if the table has them. Dataset, plate and ancestry are always included                                 |
+| `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network. Otherwise the positions come from the Human Protein Atlas                                                                                 |
+| `--variant_consequences` | Table with the columns `chromosome`, `position`, `ref`, `alt`, `gene` and `consequence`, for example made from the output of [Ensembl VEP](https://doi.org/10.1186/s13059-016-0974-4). It shows where a variant changes the protein and not its level |
+
+- **How many people?** At least 50. With fewer than 500, only strong variants near the gene can be found.
+- **Impute before.** The pipeline does not impute. Remove badly imputed variants yourself (often those with an R² below 0.3 to 0.8), because the pipeline does not read the quality of the imputation.
+- **Only autosomes and variants with two alleles** are tested. Split the other variants before, for example with `bcftools norm -m -any`.
+- **One sample for each person.** With several visits, the visit with the most people is used.
+- **Relatives can stay.** regenie accounts for them.
+
+**Data protection.** Genotypes identify a person, also without a name. The pipeline sends them nowhere, and it writes no genotype of a single person to the results folder. But copies are in the work folder. Run it only where these data may be stored, and delete the work folder afterwards (`nextflow clean -f`). Look at the consent and the rules of your study before you share the summary statistics.
+
+## Genetic support
+
+Does a protein cause the outcome, or does it only change along with it? Variants that people inherit can help to answer this. `--genetic_studies` compares a genetic study of proteins with a genetic study of an outcome. Only summary statistics are needed, no genotypes.
+
+```csv title="genetic_studies.csv"
+role,name,file,type,n,case_fraction,build,ancestry,people,model,source
+protein,plasma,pqtl.tsv.gz,quantitative,34000,,GRCh38,EUR,,,doi of the publication
+outcome,heart_failure,gwas.tsv.gz,binary,420000,0.08,GRCh38,EUR,separate,cases,doi of the publication
+```
+
+| Column          | What it means                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role`          | `protein` or `outcome`. Every protein study is compared with every outcome of the same build and ancestry                                                                         |
+| `file`          | Summary statistics with the column names of the [GWAS-SSF standard](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format). A relative path starts at the folder of the table |
+| `type`, `n`     | `binary` or `quantitative`, and the number of people                                                                                                                              |
+| `case_fraction` | Part of the people with the disease, only for binary outcomes                                                                                                                     |
+| `people`        | Are the people of the outcome study also in the protein study? `separate`, `shared` or `unknown`                                                                                  |
+| `model`         | Name of one of your models with the same outcome. Its results are then shown next to the genetic ones                                                                             |
+
+A protein study needs a column `uniprot`, and can have `protein`, `rsid`, `cis` (`yes` if the variant is near the gene of the protein) and `epitope` (`yes` if the variant changes the binding of the antibody or aptamer). Give all variants of a region and not only the significant ones, because the comparison of the regions needs them. The effects should be for one standard deviation of the protein.
+
+**These points must be true, and data alone cannot show them.** Confirm with `--confirm_genetic_assumptions` that they are reasonable for your studies:
+
+1. The variants change the protein in people like those of the outcome study.
+2. The variants are not linked to the outcome through ancestry, relatives or the choice of the people.
+3. The variants act on the outcome only through this protein.
+
+## Other data of the same people
+
+Did you also measure RNA, methylation or metabolites in the same people? `--omics` connects them with the proteins. The input are finished matrices of other pipelines, for example nf-core/rnaseq.
+
+```csv title="omics.csv"
+name,type,matrix,is_log_scale,sample_column
+blood_rna,rna,rna_counts_normalised.tsv.gz,false,rna_id
+metabolites,metabolite,metabolites.tsv,true,sample_id
+```
+
+- `type` is `rna`, `methylation`, `metabolite`, `lipid`, `protein_ms`, `microbiome` or `other`.
+- The matrix has one row for each feature and one column for each sample. The first column is the name of the feature. A column `gene` links other names to genes, for example of methylation sites. Without it, the first column is used.
+- `sample_column` is the column of your sample table with the names that the matrix uses (`subject_id` by default). Each name must belong to one sample. With several visits, use a column with one value for each sample.
+- Normalise the data before. Counts of RNA must at least be corrected for the number of reads.
+- Add the shares of the blood cells to the sample table as columns `cell_...`, for example `cell_neutrophils`. RNA and methylation in blood depend strongly on them.
+- At least 15 samples must have all kinds of data.
+- A binary model with `prediction: true` also asks if all data together separate the groups better than the best single one.
+- RNA is also tested with your models and the gene sets, and compared with the proteins, see [the output documentation](output.md#proteins-and-rna-side-by-side).
+- From RNA, the activity of cytokines, pathways and transcription factors is estimated, see [the output documentation](output.md#activity-from-rna). The genes must have symbols such as `IL6`. For this, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB. No information about your data is sent.
+
+| Parameter               | What it does                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `--activity_signatures` | Uses the file `activity_signatures.tsv.gz` of an earlier run, or your own. Nothing is downloaded then |
+| `--skip_activity`       | No activity from RNA                                                                                  |
+| `--skip_rna_models`     | Does not test the RNA with your models                                                                |
+
 ## Information about the proteins
 
-If models are given, the report also says what the most significant proteins do. For this the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB. No information about your data is sent.
+If models are given, the report also says what the most significant proteins do. For this the Human Protein Atlas, STRING and CellPhoneDB are downloaded in a fixed version, about 18 MB. No information about your data is sent.
 
 | Parameter              | What it does                                                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `--context_annotation` | Uses the file `interpretation/protein_context.tsv` of an earlier run with the same panel. Nothing is downloaded then |
 | `--skip_context`       | No information about the proteins                                                                                    |
+| `--drug_information`   | Adds the drugs that act on each protein, from Open Targets, about 16 MB more                                         |
 
 ## Several datasets
 

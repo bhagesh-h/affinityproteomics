@@ -70,9 +70,11 @@
                             "quant_type": "NPX"
                         },
                         [
+                            "quality_blocks_mqc.tsv:md5,cf0ab08cdf7dbd61afa90e17c87d7f61",
                             "quality_qc_attrition_mqc.tsv:md5,8bf68a4ba801610a865cb4bf8c7b3639",
                             "quality_qc_findings_mqc.tsv:md5,f8912788cb835a825994512215056869",
-                            "quality_qc_summary_mqc.tsv:md5,07b56b23e0e61a1d189472f29afc9c0c"
+                            "quality_qc_summary_mqc.tsv:md5,07b56b23e0e61a1d189472f29afc9c0c",
+                            "quality_samples_mqc.tsv:md5,e684151353f3cb42f992101348625bfc"
                         ]
                     ]
                 ],
@@ -123,7 +125,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-25T20:40:32.853355667",
+        "timestamp": "2026-12-26T17:24:00.27907646",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

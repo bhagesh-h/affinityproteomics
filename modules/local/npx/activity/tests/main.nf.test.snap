@@ -1,0 +1,329 @@
+{
+    "study - cytokines, pathways and transcription factors": {
+        "content": [
+            [
+                [
+                    "C100",
+                    "GENE100",
+                    "90",
+                    "agree"
+                ],
+                [
+                    "C101",
+                    "GENE101",
+                    "90",
+                    "agree"
+                ],
+                [
+                    "C102",
+                    "GENE102",
+                    "90",
+                    "agree"
+                ],
+                [
+                    "C103",
+                    "GENE103",
+                    "90",
+                    "agree"
+                ],
+                [
+                    "C104",
+                    "GENE104",
+                    "90",
+                    "agree"
+                ],
+                [
+                    "C105",
+                    "GENE105",
+                    "90",
+                    "agree"
+                ],
+                [
+                    "C106",
+                    "GENE106",
+                    "90",
+                    "not shown"
+                ],
+                [
+                    "C107",
+                    "GENE107",
+                    "90",
+                    "not shown"
+                ],
+                [
+                    "C108",
+                    "GENE108",
+                    "90",
+                    "not shown"
+                ],
+                [
+                    "C109",
+                    "GENE109",
+                    "90",
+                    "not shown"
+                ],
+                [
+                    "C110",
+                    "GENE110",
+                    "90",
+                    "not shown"
+                ],
+                [
+                    "C111",
+                    "GENE111",
+                    "90",
+                    "not shown"
+                ]
+            ],
+            [
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C100",
+                    "protein": "GENE100",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C101",
+                    "protein": "GENE101",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C102",
+                    "protein": "GENE102",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C103",
+                    "protein": "GENE103",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C104",
+                    "protein": "GENE104",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C105",
+                    "protein": "GENE105",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C106",
+                    "protein": "GENE106",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C107",
+                    "protein": "GENE107",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C108",
+                    "protein": "GENE108",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C109",
+                    "protein": "GENE109",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C110",
+                    "protein": "GENE110",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "cytokines",
+                    "signature": "C111",
+                    "protein": "GENE111",
+                    "measured": "300",
+                    "genes": "300",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "transcription_factors",
+                    "signature": "F1",
+                    "protein": "",
+                    "measured": "20",
+                    "genes": "20",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "transcription_factors",
+                    "signature": "F2",
+                    "protein": "",
+                    "measured": "20",
+                    "genes": "20",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "transcription_factors",
+                    "signature": "F3",
+                    "protein": "",
+                    "measured": "20",
+                    "genes": "20",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "transcription_factors",
+                    "signature": "F4",
+                    "protein": "",
+                    "measured": "20",
+                    "genes": "20",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "transcription_factors",
+                    "signature": "F5",
+                    "protein": "",
+                    "measured": "20",
+                    "genes": "20",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "transcription_factors",
+                    "signature": "F6",
+                    "protein": "",
+                    "measured": "0",
+                    "genes": "20",
+                    "used": "no, fewer than 5 genes or fewer than 50% of the genes are in the RNA"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "pathways",
+                    "signature": "P1",
+                    "protein": "",
+                    "measured": "60",
+                    "genes": "60",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "pathways",
+                    "signature": "P2",
+                    "protein": "",
+                    "measured": "60",
+                    "genes": "60",
+                    "used": "yes"
+                },
+                {
+                    "data": "blood_rna",
+                    "type": "pathways",
+                    "signature": "P3",
+                    "protein": "",
+                    "measured": "60",
+                    "genes": "60",
+                    "used": "yes"
+                }
+            ],
+            [
+                "The sample table has no columns with the shares of the blood cells (cell_...). The estimated activity also follows the mixture of cells",
+                "The activity is estimated from the RNA. It says how much a sample looks like cells after contact with a cytokine, not that this cytokine was there",
+                "Transcription factors with the same genes change together, so a list of several factors can have one common reason",
+                "Cytokines act near the cells that release them. The amount in plasma and the response of blood cells can differ, and both can be right"
+            ],
+            [
+                "versions.yml:md5,105d458d203d9ee47ccd3c0b43b463fe"
+            ]
+        ],
+        "timestamp": "2026-12-26T17:41:53.722015746",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "activity": [
+                    
+                ],
+                "cytokines": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_activity_cytokines.tsv:md5,6137cde4893c59f76f005a8123d8e8e6"
+                    ]
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_activity.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "npx": [
+                    
+                ],
+                "signatures": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_activity_signatures.tsv:md5,6137cde4893c59f76f005a8123d8e8e6"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,bdfb1411d5d05d36f43bd997ebbc5bae"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T17:36:14.648904086",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

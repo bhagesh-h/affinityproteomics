@@ -1,0 +1,94 @@
+nextflow_workflow {
+
+    name "Test Subworkflow GENOTYPES"
+    script "../main.nf"
+    workflow "GENOTYPES"
+    config "../../../../conf/modules.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "genotypes"
+    tag "npx/genotypes"
+    tag "npx/phenotypes"
+    tag "npx/positions"
+    tag "npx/pqtl"
+    tag "npx/pqtlscan"
+    tag "regenie/step1"
+
+    test("variants near the gene, far away, and a swapped sample") {
+        when {
+            workflow {
+                """
+                def cases = "${projectDir}/tests/data/cases"
+                input[0] = channel.of([[id: 'study'], file("\${cases}/study.parquet", checkIfExists: true)])
+                input[1] = channel.of([[id: 'study'], file("\${cases}/study_samples.tsv", checkIfExists: true)])
+                input[2] = channel.of([[id: 'study'], file("\${cases}/study_features.tsv", checkIfExists: true)])
+                input[3] = channel.value([
+                    files: [file("\${cases}/genotypes.vcf.gz", checkIfExists: true)],
+                    samples: file("\${cases}/genotype_samples.csv", checkIfExists: true),
+                    positions: file("\${cases}/gene_positions.csv", checkIfExists: true),
+                    consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def table = { file ->
+                def lines = path(file).readLines().collect { line -> line.split('\t', -1) }
+                lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            }
+            def regions = table.call(workflow.out.regions[0][1])
+            def near = regions.findAll { row -> row.type == 'cis' }.collect { row -> row.uniprot }
+            def planted = (100..124).collect { number -> "Q40${number}".toString() }
+            def swapped = table.call(workflow.out.swaps[0][1]).findAll { row -> row.status == 'probably swapped' }
+            assert workflow.success
+            assert near.intersect(planted).size() >= 23
+            assert (near - planted).size() <= 2
+            assert regions.findAll { row -> row.type == 'trans' }.collect { row -> [row.uniprot, row.variant] } == [['Q40130', '2:9010000:A:G']]
+            assert regions.find { row -> row.uniprot == 'Q40100' }.protein_changed == 'yes'
+            assert regions.count { row -> row.protein_changed == 'yes' } == 1
+            assert swapped.collect { row -> [row.subject_id, row.fits_genotypes_of] }.sort() == [['S011', 'S012'], ['S012', 'S011']]
+            assert snapshot(
+                regions.size(),
+                workflow.out.statistics.collect { meta, file -> [meta.id, path(file).linesGzip[0]] }
+            ).match()
+        }
+    }
+
+    test("variants near the gene - stub") {
+        options "-stub"
+        when {
+            workflow {
+                """
+                def cases = "${projectDir}/tests/data/cases"
+                input[0] = channel.of([[id: 'study'], file("\${cases}/study.parquet", checkIfExists: true)])
+                input[1] = channel.of([[id: 'study'], file("\${cases}/study_samples.tsv", checkIfExists: true)])
+                input[2] = channel.of([[id: 'study'], file("\${cases}/study_features.tsv", checkIfExists: true)])
+                input[3] = channel.value([files: [file("\${cases}/genotypes.vcf.gz", checkIfExists: true)], samples: [], positions: [], consequences: []])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(sanitizeOutput(workflow.out)).match()
+        }
+    }
+
+    test("no genotypes") {
+        when {
+            workflow {
+                """
+                def cases = "${projectDir}/tests/data/cases"
+                input[0] = channel.of([[id: 'study'], file("\${cases}/study.parquet", checkIfExists: true)])
+                input[1] = channel.of([[id: 'study'], file("\${cases}/study_samples.tsv", checkIfExists: true)])
+                input[2] = channel.of([[id: 'study'], file("\${cases}/study_features.tsv", checkIfExists: true)])
+                input[3] = channel.value([])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 0
+        }
+    }
+}

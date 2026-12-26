@@ -1,0 +1,54 @@
+name: npx_massspec
+description: One value for each protein and run from a table of peptides, with a model for missing peptides
+keywords:
+  - proteomics
+  - mass spectrometry
+  - quantification
+  - missing values
+tools:
+  - limpa:
+      description: Quantification of proteins with the detection probability of each peptide
+      homepage: https://bioconductor.org/packages/limpa
+      licence: ["GPL-3.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - peptides:
+        type: file
+        description: Main report of DIA-NN, or the table that quantms makes for MSstats
+        pattern: "*.{parquet,tsv,csv}"
+        ontologies: []
+output:
+  proteins:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}.parquet:
+          type: file
+          description: One row for each protein group and run
+          pattern: "*.parquet"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

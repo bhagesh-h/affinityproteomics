@@ -1,0 +1,99 @@
+name: npx_pqtlscan
+description: Tests every variant with a part of the proteins with the second step of regenie, and keeps the rows that matter
+keywords:
+  - proteomics
+  - genetics
+  - pqtl
+  - association
+tools:
+  - regenie:
+      description: Genetic association tests of many traits, with a model of the whole genome
+      homepage: https://rgcgithub.github.io/regenie/
+      doi: 10.1038/s41588-021-00870-7
+      licence:
+        - MIT
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the analysis
+          e.g. [ id:'study' ]
+    - pgen:
+        type: file
+        description: Genotypes in the format of PLINK 2
+        pattern: "*.pgen"
+        ontologies: []
+    - pvar:
+        type: file
+        description: Variants
+        pattern: "*.pvar"
+        ontologies: []
+    - psam:
+        type: file
+        description: People
+        pattern: "*.psam"
+        ontologies: []
+    - phenotypes:
+        type: file
+        description: Protein values for the genetic tests, one row for each person
+        pattern: "*_phenotypes.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - covariates:
+        type: file
+        description: Covariates and principal components, one row for each person
+        pattern: "*_covariates.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - predictions:
+        type: file
+        description: List of the models of the first step
+        pattern: "*_pred.list"
+        ontologies: []
+    - loco:
+        type: file
+        description: Models of the first step
+        pattern: "*.loco.gz"
+        ontologies: []
+    - proteins:
+        type: file
+        description: Proteins with the position of their gene
+        pattern: "*_pqtl_input.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - first:
+        type: integer
+        description: First protein of this part
+    - last:
+        type: integer
+        description: Last protein of this part
+output:
+  results:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - "*_kept.tsv.gz":
+          type: file
+          description: Variants near the gene, and variants with P below 1e-4
+          pattern: "*_kept.tsv.gz"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+      - "*_counts.tsv":
+          type: file
+          description: Number of variants in classes of the test statistic
+          pattern: "*_counts.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: versions.yml
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

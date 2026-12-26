@@ -4,6 +4,7 @@
 The problems are listed in quality_study() in tests/data/make_cases.py.
 """
 
+import io
 import json
 import math
 import re
@@ -13,6 +14,7 @@ import unittest
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
@@ -252,6 +254,24 @@ class Summary(Study):
 
     def by_rule(self, data, rule, column="sample_id"):
         return set(data.loc[data["excluded_by"] == rule, column])
+
+    def test_plate_layout(self):
+        """The samples in column 3 of the plates are 2 NPX higher. The test data have no wells, so they are added here."""
+        data = pq.read_table(self.work / "lod.parquet").to_pandas()
+        order = {sample: number for number, sample in enumerate(data["sample_uid"].unique())}
+        place = data["sample_uid"].map(order)
+        data["well_id"] = [f"{'ABCDEFGH'[number % 8]}{number // 8 % 12 + 1}" for number in place]
+        data.loc[data["well_id"].str.endswith("3") & (data["sample_type"] == "SAMPLE"), "value"] += 2
+        pq.write_table(pa.Table.from_pandas(data, schema=pq.read_schema(self.work / "lod.parquet"), preserve_index=False), self.work / "wells.parquet")
+        self.summary(npx="wells.parquet")
+        lines = [line for line in (self.work / "o_plate_layout_mqc.tsv").read_text().splitlines() if not line.startswith("#")]
+        table = pd.read_csv(io.StringIO("\n".join(lines)), sep="\t", index_col="Well")
+        self.assertEqual(list(table.columns), [f"col {number}" for number in range(1, 13)])
+        middle = table.median()
+        self.assertGreater(middle["col 3"], 1.5)
+        self.assertLess(middle.drop("col 3").abs().max(), 0.5)
+        blocks = pd.read_csv(self.work / "o_blocks_mqc.tsv", sep="\t", comment="#", index_col="Block")
+        self.assertEqual(blocks.loc["quality: Inflammation, block 2", ["PASS", "WARN", "FAIL"]].tolist(), [39, 0, 1])
 
     def test_default_actions(self):
         data, samples, assays, findings = self.summary()

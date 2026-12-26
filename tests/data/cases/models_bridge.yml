@@ -20,3 +20,19 @@
   subset:
     column: timepoint
     equals: V1
+- name: sex_predicted
+  question: Can the proteins tell women and men apart?
+  trait: reported_sex
+  trait_type: binary
+  reference: female
+  effect_label:
+    up: higher in men
+    down: lower in men
+  prediction: true
+  mediation:
+    outcome: group
+    outcome_type: binary
+    order: exploratory
+  subset:
+    column: timepoint
+    equals: V1

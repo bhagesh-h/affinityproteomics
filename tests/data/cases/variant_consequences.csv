@@ -1,0 +1,3 @@
+chromosome,position,ref,alt,gene,consequence
+2,4620000,A,G,GENE100,missense_variant
+2,4620000,A,G,OTHER,missense_variant

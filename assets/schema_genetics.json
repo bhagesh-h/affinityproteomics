@@ -1,0 +1,68 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_genetics.json",
+    "title": "bhagesh-h/affinityproteomics pipeline - params.genetic_studies schema",
+    "description": "Genetic studies with summary statistics, one row for each study.",
+    "type": "array",
+    "minItems": 2,
+    "items": {
+        "type": "object",
+        "properties": {
+            "role": {
+                "type": "string",
+                "enum": ["protein", "outcome"],
+                "errorMessage": "Column 'role' must be protein or outcome"
+            },
+            "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "errorMessage": "Column 'name' must be given and may only contain letters, digits and '_'"
+            },
+            "file": {
+                "type": "string",
+                "pattern": "^\\S+\\.(tsv|csv|txt)(\\.gz)?$",
+                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), without spaces in its path"
+            },
+            "type": {
+                "type": "string",
+                "enum": ["binary", "quantitative"],
+                "errorMessage": "Column 'type' must be binary or quantitative"
+            },
+            "n": {
+                "type": "integer",
+                "minimum": 100,
+                "errorMessage": "Column 'n' must be the number of people of the study"
+            },
+            "case_fraction": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1,
+                "errorMessage": "Column 'case_fraction' must be the part of the people with the disease, for example 0.3"
+            },
+            "build": {
+                "type": "string",
+                "enum": ["GRCh37", "GRCh38"],
+                "errorMessage": "Column 'build' must be GRCh37 or GRCh38"
+            },
+            "ancestry": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "Column 'ancestry' must be given, for example EUR"
+            },
+            "people": {
+                "type": "string",
+                "enum": ["separate", "shared", "unknown"],
+                "errorMessage": "Column 'people' must say if the people of an outcome study are also in the protein study: separate, shared or unknown"
+            },
+            "model": {
+                "type": "string"
+            },
+            "source": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "Column 'source' must be given: where the summary statistics come from"
+            }
+        },
+        "required": ["role", "name", "file", "type", "n", "build", "ancestry", "source"]
+    }
+}

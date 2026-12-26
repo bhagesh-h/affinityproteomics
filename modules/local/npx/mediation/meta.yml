@@ -1,0 +1,81 @@
+name: npx_mediation
+description: Estimates how much of the effect of an exposure on an outcome could run through each protein
+keywords:
+  - proteomics
+  - mediation
+  - causal analysis
+tools:
+  - arrow:
+      description: Reads Parquet files
+      homepage: https://arrow.apache.org/docs/r/
+      licence: ["Apache-2.0"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - npx:
+        type: file
+        description: Values with the column use, one or more datasets
+        pattern: "*.parquet"
+        ontologies: []
+    - model:
+        type: map
+        description: Model of the user as a map
+  - samples:
+      type: file
+      description: Matched sample tables
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+output:
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_mediation.json:
+          type: file
+          description: The result in words, with its limits
+          pattern: "*_mediation.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  mediation:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - model:
+          type: map
+          description: Model of the user as a map
+      - ${prefix}_mediation.tsv:
+          type: file
+          description: One row for each protein, with both steps and the indirect effect
+          pattern: "*_mediation.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"
