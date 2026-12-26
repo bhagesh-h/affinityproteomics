@@ -116,7 +116,7 @@ class Compare(unittest.TestCase):
         number = range(20)
         table = pd.DataFrame({"analysis": "study", "model": "a", "contrast": "x", "kind": "main", "feature_id": [f"O{n:02d}" for n in number], "uniprot": [f"P{n:02d}" for n in number], "assay": [f"G{n}" for n in number], "effect": [n - 9.5 for n in number], "fdr": 0.01, "significant": ["yes" if n in (0, 1, 19) else "no" for n in number], "percent_below_lod": 0})
         table.to_csv(self.work / "r.tsv", sep="\t", index=False)
-        pd.DataFrame({"protein_1": ["G0", "G0", "G0", "G5", "G0"], "protein_2": ["G1", "G19", "G5", "G6", "missing"], "score": 900}).to_csv(self.work / "links.tsv", sep="\t", index=False)
+        pd.DataFrame({"protein_1": ["G0", "G0", "G0", "G5", "G0"], "protein_2": ["G1", "G19", "G5", "G6", "missing"], "score": 900, "signal": ["G1", "", "", "", ""], "receptor": ["G0", "", "", "", ""]}).to_csv(self.work / "links.tsv", sep="\t", index=False)
         # P00 changes in 4 of 6 diseases, P01 in 1 of 6, and P19 was measured in 2 only
         rows = [(f"d{one}", f"P{n:02d}", (n - 9.5) * (-1 if one == 1 else 1), 0.01 if (n == 0 and one < 4) or (n == 1 and one == 2) else 0.5) for one in range(6) for n in number if n != 19 or one < 2]
         pd.DataFrame(rows, columns=["profile", "uniprot", "effect", "fdr"]).to_csv(self.work / "diseases.csv", index=False)
@@ -124,6 +124,7 @@ class Compare(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         pairs = pd.read_csv(self.work / "binding_pairs.tsv", sep="\t")
         self.assertEqual(pairs[["protein_1", "protein_2", "pattern"]].to_numpy().tolist(), [["G0", "G1", "same direction"], ["G0", "G19", "opposite direction"], ["G0", "G5", "only one is significant"]])
+        self.assertEqual(pairs[["signal", "receptor"]].fillna("").to_numpy().tolist(), [["G1", "G0"], ["", ""], ["", ""]])
         profiles = pd.read_csv(self.work / "disease_profiles.tsv", sep="\t").set_index("profile")
         self.assertEqual(profiles.loc[["d0", "d1", "d2"], ["shared_proteins", "correlation_of_effects", "significant", "same_direction_percent"]].to_numpy().tolist(), [[20, 1, 3, 100], [20, -1, 3, 0], [19, 1, 2, 100]])
         proteins = pd.read_csv(self.work / "disease_specificity.tsv", sep="\t")
@@ -353,12 +354,12 @@ class Context(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.work = Path(folder.name)
-        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specificity", "RNA blood cell specific nTPM", "Secretome location", "Chromosome", "Position"]
+        names = ["Gene", "Gene description", "Uniprot", "Protein class", "RNA tissue specificity", "RNA tissue specific nTPM", "RNA blood cell specificity", "RNA blood cell specific nTPM", "Secretome location", "Chromosome", "Position", "Ensembl"]
         rows = [
-            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "Not detected in immune cells", "", "Secreted to blood", "7", "100-900"],
-            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "Immune cell enriched", "T-cells: 5.0", "", "X", "50-60"],
-            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Tissue enhanced", "liver: 2.0", "Low immune cell specificity", "", "", "Unmapped", ""],
-            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Group enriched", "brain: 4.0;eye: 3.0;lung: 1.0;skin: 2.0", "Low immune cell specificity", "", "", "2", "5-9"],
+            ["AAA", "Protein a", "P1", "Plasma proteins, Predicted secreted proteins", "Tissue enriched", "kidney: 3.5;liver: 47.6", "Not detected in immune cells", "", "Secreted to blood", "7", "100-900", "E1"],
+            ["BBB", 'Protein "b"', "P2, P9", "FDA approved drug targets, Predicted membrane proteins", "Low tissue specificity", "", "Immune cell enriched", "T-cells: 5.0", "", "X", "50-60", "E2"],
+            ["CCC", "Protein c", "P3", "Predicted intracellular proteins", "Tissue enhanced", "liver: 2.0", "Low immune cell specificity", "", "", "Unmapped", "", "E3"],
+            ["DDD", "Protein d", "P4", "Predicted intracellular proteins", "Group enriched", "brain: 4.0;eye: 3.0;lung: 1.0;skin: 2.0", "Low immune cell specificity", "", "", "2", "5-9", "E4"],
         ]
         text = io.StringIO()
         writer = csv.writer(text, delimiter="\t", lineterminator="\n")
@@ -369,8 +370,16 @@ class Context(unittest.TestCase):
             handle.write("#id\tname\tsize\tannotation\n1\tAAA\t9\tProtein a; Carries things (By similarity). " + "Very long text. " * 30 + "\n2\tBBB\t9\tProtein b\n3\tCCC\t9\tProtein c; Short.\n4\tDDD\t9\tProtein d\n")
         with gzip.open(self.work / "links.gz", "wt") as handle:
             handle.write("protein1 protein2 combined_score\n1 2 900\n2 1 900\n1 4 950\n4 1 950\n1 3 699\n3 1 699\n")
-        files = {"human_protein_atlas": "atlas.zip", "string_proteins": "info.gz", "string_links": "links.gz"}
-        self.sources = {name: {"version": "1", "licence": "CC BY 4.0", "url": (self.work / file).as_uri(), "pause": 0} for name, file in files.items()}
+        # Protein 1 acts on the receptor of the proteins 2 and 5. Protein 7 blocks protein 2. Protein 4 stands for a small molecule
+        head = "partner_a,partner_b,is_ppi,directionality,modulatory_effect\n"
+        (self.work / "signals.csv").write_text(head + "P1,double,True,Ligand-Receptor,\nP7,P2,True,Ligand-Receptor,Inhibitory\nmolecule,P7,False,Ligand-Receptor,\nP2,P4,True,Adhesion-Adhesion,\n")
+        (self.work / "complexes.csv").write_text("complex_name,uniprot_1,uniprot_2,uniprot_3\ndouble,P2,P5,\nmolecule,P4,,\n")
+        drugs = [["D1", "E2", ["T1"]], ["D2", "E2", ["T2", "T1"]], ["D3", "E2", []], ["D4", "E2", []], ["D5", "E2", []], ["D1", "E1", [None]]]
+        pd.DataFrame([[drug, gene, "WITHDRAWAL", [one and {"diseaseId": one} for one in tested]] for drug, gene, tested in drugs], columns=["drugId", "targetId", "maxClinicalStage", "diseases"]).to_parquet(self.work / "drugs.parquet")
+        pd.DataFrame({"id": ["D1", "D2", "D3", "D4", "D5"], "name": ["AB-1", "GOODDRUG", "GOODDRUG SODIUM", "OTHER", "NOBODY KNOWS"], "parentId": [None, None, "D2", None, None], "maximumClinicalStage": ["PHASE_2", "APPROVAL", "PHASE_1", "PHASE_1", "UNKNOWN"]}).to_parquet(self.work / "molecules.parquet")
+        pd.DataFrame({"id": ["T1", "T2"], "name": ["asthma", "psoriasis"]}).to_parquet(self.work / "names.parquet")
+        files = {"human_protein_atlas": "atlas.zip", "string_proteins": "info.gz", "string_links": "links.gz", "cellphonedb_interactions": "signals.csv", "cellphonedb_complexes": "complexes.csv", "open_targets_drugs": "drugs.parquet", "open_targets_molecules": "molecules.parquet", "open_targets_diseases": "names.parquet"}
+        self.sources = {name: {"version": "1", "licence": "CC BY 4.0", "url": (self.work / file).as_uri(), "pause": 0, "optional": name.startswith("open_targets")} for name, file in files.items()}
         pd.DataFrame({"uniprot": ["P2", "P8_P1_P4", "P7"], "assay": ["BBB", "COMPLEX", "ZZZ"]}).to_csv(self.work / "features.tsv", sep="\t", index=False)
 
     def context(self, *extra):
@@ -386,14 +395,25 @@ class Context(unittest.TestCase):
         self.assertEqual(one[["name", "location", "tissues", "drug_target", "linked_to"]].tolist(), ["Protein a", "released into the blood", "liver, kidney", "no", "BBB"])
         self.assertTrue(one["function"].startswith("Carries things. Very long text."))
         self.assertLessEqual(len(one["function"]), 220)
-        self.assertEqual(table.loc["P2", ["name", "function", "location", "blood_cells", "drug_target", "linked_to"]].tolist(), ['Protein "b"', "", "in the membrane of cells", "T-cells", "yes", "COMPLEX"])
-        self.assertEqual("".join(table.loc["P7"].tolist()), "ZZZ")
-        self.assertEqual((self.work / "protein_links.tsv").read_text(), "protein_1\tprotein_2\tscore\nBBB\tCOMPLEX\t900\n")
+        self.assertEqual(table.loc["P2", ["name", "function", "location", "blood_cells", "drug_target", "linked_to"]].tolist(), ['Protein "b"', "", "in the membrane of cells", "T-cells", "yes", "COMPLEX, ZZZ"])
+        self.assertEqual("".join(table.loc["P7"].tolist()), "ZZZBBB")
+        self.assertEqual((self.work / "protein_links.tsv").read_text(), "protein_1\tprotein_2\tscore\tsignal\treceptor\tblocks_receptor\nBBB\tCOMPLEX\t900\tCOMPLEX\tBBB\tno\nBBB\tZZZ\t\tZZZ\tBBB\tyes\n")
+        self.assertFalse(table["drugs"].any())
+        self.assertNotIn("open_targets", (self.work / "protein_context_sources.tsv").read_text())
         # The table can be used again without a download
         (self.work / "protein_context.tsv").rename(self.work / "own.tsv")
         self.sources = {}
         self.assertEqual(self.context("--annotation", "own.tsv").returncode, 0)
         self.assertEqual((self.work / "protein_context.tsv").read_text(), (self.work / "own.tsv").read_text())
+
+    def test_drugs(self):
+        result = self.context("--drug_information")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        table = pd.read_csv(self.work / "protein_context.tsv", sep="\t", keep_default_na=False).set_index("uniprot")
+        # The salt is the same drug, and a drug without a known stage is left out
+        self.assertEqual(table.loc["P2", ["drugs", "drug_stage", "drug_diseases"]].tolist(), ["gooddrug (approved), AB-1 (phase 2), other (phase 1)", "approved", "psoriasis, asthma"])
+        self.assertEqual(table.loc["P8_P1_P4", ["drugs", "drug_stage", "drug_diseases"]].tolist(), ["AB-1 (phase 2)", "phase 2", ""])
+        self.assertEqual("".join(table.loc["P7", ["drugs", "drug_stage", "drug_diseases"]]), "")
 
     def test_tissues_as_gene_sets(self):
         atlas = {**self.sources["human_protein_atlas"], "format": "human_protein_atlas"}

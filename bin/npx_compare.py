@@ -93,8 +93,8 @@ def binding_pairs(tables, links):
             hits = [one["significant"] == "yes", other["significant"] == "yes"]
             if any(hits):
                 pattern = ("same direction" if np.sign(one["effect"]) == np.sign(other["effect"]) else "opposite direction") if all(hits) else "only one is significant"
-                rows.append([analysis, model, contrast, link.protein_1, link.protein_2, one["effect"], other["effect"], one["fdr"], other["fdr"], pattern, link.score])
-    names = ["analysis", "model", "contrast", "protein_1", "protein_2", "effect_1", "effect_2", "fdr_1", "fdr_2", "pattern", "score"]
+                rows.append([analysis, model, contrast, link.protein_1, link.protein_2, one["effect"], other["effect"], one["fdr"], other["fdr"], pattern, link.score, link.signal, link.receptor, link.blocks_receptor])
+    names = ["analysis", "model", "contrast", "protein_1", "protein_2", "effect_1", "effect_2", "fdr_1", "fdr_2", "pattern", "score", "signal", "receptor", "blocks_receptor"]
     return pd.DataFrame(rows, columns=names)
 
 
@@ -143,7 +143,9 @@ def main():
     write_tsv(models, "model_comparison.tsv")
     traits = compare_traits(pd.concat([read(path) for path in sorted(args.samples)], ignore_index=True), sorted(set(args.traits))) if args.samples else compare_traits(pd.DataFrame(), [])
     write_tsv(traits, "trait_links.tsv")
-    links = read(args.links) if args.links else pd.DataFrame(columns=["protein_1", "protein_2", "score"])
+    links = read(args.links) if args.links else pd.DataFrame(columns=["protein_1", "protein_2"])
+    # The pairs of an earlier version have no signal and receptor
+    links = links.reindex(columns=["protein_1", "protein_2", "score", "signal", "receptor", "blocks_receptor"])
     write_tsv(binding_pairs(tables, links), "binding_pairs.tsv")
     if args.profiles:
         profiles = pd.read_csv(args.profiles, sep=None, engine="python", dtype=str)

@@ -25,17 +25,17 @@
     "tsv - table of the user": {
         "content": [
             [
-                "uniprot\tassay\tname\tfunction\tlocation\ttissues\ttissue_specificity\tblood_cells\tdrug_target\tlinked_to",
-                "Q1\tOTHER\t\t\t\t\t\t\t\t",
-                "Q40006\tGENE6\tArtificial protein 6\tMade for a test.\treleased into the blood\tliver, kidney\tTissue enriched\t\tyes\tGENE13",
-                "Q40013_Q9\tGENE13\tArtificial protein 13\t\tinside cells\t\tLow tissue specificity\tneutrophil\tno\tGENE6"
+                "uniprot\tassay\tname\tfunction\tlocation\ttissues\ttissue_specificity\tblood_cells\tdrug_target\tlinked_to\tdrugs\tdrug_stage\tdrug_diseases",
+                "Q1\tOTHER\t\t\t\t\t\t\t\t\t\t\t",
+                "Q40006\tGENE6\tArtificial protein 6\tMade for a test.\treleased into the blood\tliver, kidney\tTissue enriched\t\tyes\tGENE13\t\t\t",
+                "Q40013_Q9\tGENE13\tArtificial protein 13\t\tinside cells\t\tLow tissue specificity\tneutrophil\tno\tGENE6\t\t\t"
             ],
             {
                 "context": [
-                    "protein_context.tsv:md5,e995247fabf3997cd82e60f95acf4a02"
+                    "protein_context.tsv:md5,578f7c12d1a848e3802d081062522f7a"
                 ],
                 "links": [
-                    "protein_links.tsv:md5,281ebffa1ca3f27da12e91a19eddf9c1"
+                    "protein_links.tsv:md5,00411696f37b37328e859255bd5a0b42"
                 ],
                 "sources": [
                     "protein_context_sources.tsv:md5,a4ef4cfed56ca9269c4670dca66f9dd8"
@@ -45,7 +45,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-26T09:28:14.592313094",
+        "timestamp": "2026-12-26T18:10:27.6283966",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

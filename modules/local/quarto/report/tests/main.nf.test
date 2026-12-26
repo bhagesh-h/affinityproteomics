@@ -245,6 +245,7 @@ nextflow_process {
             assert html =~ /Results agree \(1\):<\/strong> GENE0\./
             // Proteins that bind each other, and published diseases. GENE0 changes in all of them, GENE1 only in one
             assert html.contains("Do proteins that bind each other change together?")
+            assert html.contains("GENE1 acts on GENE0") && html.contains("GENE0 blocks GENE20")
             assert html.contains("opposite direction") && !html.contains("only one is significant")
             assert html.contains("Is the result specific for this question?")
             assert html =~ /not a marker of one disease: GENE0\./

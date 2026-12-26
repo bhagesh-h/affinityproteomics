@@ -14,3 +14,35 @@ string_links:
   licence: CC BY 4.0
   url: https://stringdb-downloads.org/download/protein.physical.links.v12.0/9606.protein.physical.links.v12.0.txt.gz
   sha256: 1ca87209a93cf7685e9c2997fbcfbfc69fedc6a803ccc1df917318a651df0823
+cellphonedb_interactions:
+  version: CellPhoneDB 5.0.0
+  licence: MIT
+  url: https://raw.githubusercontent.com/ventolab/cellphonedb-data/v5.0.0/data/interaction_input.csv
+  sha256: 3cf0ceace45dcb42478f0e6a7be9a50104794eac68d731f7c82d4c13325175ab
+cellphonedb_complexes:
+  version: CellPhoneDB 5.0.0, complexes
+  licence: MIT
+  url: https://raw.githubusercontent.com/ventolab/cellphonedb-data/v5.0.0/data/complex_input.csv
+  sha256: c761b75f5438d5b23f9fefa5ddaac84acb127fe5dd72fe931d5c07d8a557b362
+# Only with --drug_information. The server refuses many requests in a short time, so the pause between two attempts is longer
+open_targets_drugs:
+  version: Open Targets 26.12
+  licence: CC0 1.0
+  url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/clinical_target/00000000.parquet
+  sha256: 69a0d61e5a2725aa193d8aa29254b76362e07f6a66cbb5bd8166ddb218ce47e1
+  optional: true
+  pause: 60
+open_targets_molecules:
+  version: Open Targets 26.12, drugs from ChEMBL
+  licence: CC BY-SA 3.0
+  url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/drug_molecule/00000000.parquet
+  sha256: 79ebd0a8f1f96c06ad6216828b83482a3223212230d50066c38f2ceb543661ce
+  optional: true
+  pause: 60
+open_targets_diseases:
+  version: Open Targets 26.12, diseases
+  licence: CC0 1.0
+  url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/disease/00000000.parquet
+  sha256: 6407c138f1b239a842f56c52ff746481a72384efd2c66a8a491dd0f341f76310
+  optional: true
+  pause: 60

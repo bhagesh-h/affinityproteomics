@@ -499,13 +499,15 @@ strong <- do.call(rbind, lapply(graded, function(x) if ("evidence" %in% names(x)
 strong <- if (is.null(strong)) data.frame() else strong[order(strong$fdr), ]
 if (nrow(strong)) strong <- strong[!duplicated(strong$uniprot), ]
 if (!nrow(known)) say("This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
+    # The table of the user can lack a column
+    column <- function(row, name) if (is.null(row[[name]])) "" else row[[name]]
     say("The ", min(20, nrow(strong)), " most significant proteins without a grade D. The information describes the protein in healthy people. It does not say where a difference in this study comes from.")
     for (i in seq_len(min(20, nrow(strong)))) {
         one <- known[known$uniprot == strong$uniprot[i], ]
         if (!nrow(one)) next
         partners <- intersect(strsplit(one$linked_to, ", ")[[1]], strong$assay)
         parts <- c(one[["function"]], if (nzchar(one$location)) paste0("Usual place: ", one$location, "."), if (nzchar(one$tissues)) paste0("Highest gene activity: ", one$tissues, "."), if (nzchar(one$blood_cells)) paste0("Blood cells: ", one$blood_cells, "."),
-            if (one$drug_target == "yes") "Target of an approved drug.", if (length(partners)) paste0("Binds to, or forms a complex with, other significant proteins: ", paste(partners, collapse = ", "), "."))
+            if (one$drug_target == "yes") "Target of an approved drug.", if (nzchar(column(one, "drugs"))) paste0("Drugs: ", one$drugs, if (nzchar(one$drug_diseases)) paste0(", tested for ", one$drug_diseases), "."), if (length(partners)) paste0("Binds to, or forms a complex with, other significant proteins: ", paste(partners, collapse = ", "), "."))
         cat("- **", strong$assay[i], "**", if (nzchar(one$name)) paste0(" (", one$name, ")"), ", ", strong$direction[i], ". ", paste(parts[nzchar(parts)], collapse = " "), "\n", sep = "")
     }
     cat("\n")
@@ -521,9 +523,11 @@ binding <- if (length(binding)) read.delim(binding, quote = "") else data.frame(
 if (nrow(binding)) binding <- binding[binding$pattern != "only one is significant", ]
 if (nrow(binding)) {
     cat("## Do proteins that bind each other change together?\n\n")
-    say("Both proteins of each pair are significant. The table is a description, not a test: two proteins can change together without binding in these people. If a signal and its soluble receptor are both higher, less of the signal can be free to act.")
+    say("Both proteins of each pair are significant. The table is a description, not a test: two proteins can change together without binding in these people. A receptor in plasma is mostly a part that was cut off from the cells. It can catch its signal, so if both are higher, less of the signal can be free to act.")
     binding <- binding[order(pmax(binding$fdr_1, binding$fdr_2)), ]
-    print(knitr::kable(head(data.frame(Model = binding$model, Comparison = binding$contrast, `First protein` = binding$protein_1, Effect = binding$effect_1, `Second protein` = binding$protein_2, Effect = binding$effect_2, Pattern = binding$pattern, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
+    known <- !is.null(binding$signal) & !is.na(binding$signal) & nzchar(binding$signal)
+    binding$roles <- ifelse(known, paste0(binding$signal, ifelse(binding$blocks_receptor %in% "yes", " blocks ", " acts on "), binding$receptor), "")
+    print(knitr::kable(head(data.frame(Model = binding$model, Comparison = binding$contrast, `First protein` = binding$protein_1, Effect = binding$effect_1, `Second protein` = binding$protein_2, Effect = binding$effect_2, Pattern = binding$pattern, `Signal and receptor` = binding$roles, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
 }
 ```
 

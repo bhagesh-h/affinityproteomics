@@ -27,7 +27,6 @@
 %%metro grid: association | 2,1
 %%metro grid: enrichment | 1,1
 %%metro grid: groups | 0,1
-%%metro grid: integrate | 1,2
 %%metro grid: report | 0,2
 
 graph LR
@@ -123,6 +122,8 @@ graph LR
         organage[OrganAge]
         pac[PAC]
         string[STRING]
+        cellphonedb[CellPhoneDB]
+        opentargets[Open Targets]
         glmnet[glmnet]
         coloc[coloc]
 
@@ -130,7 +131,9 @@ graph LR
         organage -->|olink,separate,bridged| pac
         pac -->|olink,separate,bridged| string
         organage -->|other| string
-        string -->|olink,separate,bridged,other| glmnet
+        string -->|olink,separate,bridged,other| cellphonedb
+        cellphonedb -->|olink,separate,bridged,other| opentargets
+        opentargets -->|olink,separate,bridged,other| glmnet
         glmnet -->|olink,separate,bridged,other| coloc
     end
 
@@ -173,13 +176,6 @@ graph LR
         multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    subgraph integrate [Planned: more knowledge]
-        omnipath[OmniPath]
-        opentargets[Open Targets]
-
-        omnipath -->|olink,separate,bridged,other| opentargets
-    end
-
     pandas -->|olink,separate,bridged| lod
     pandas -->|other| assayqc
     sampleqc -->|olink,separate,bridged| within
@@ -189,4 +185,3 @@ graph LR
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
     coloc -->|olink,separate,bridged,other| plink
-    multiqc -->|olink,separate,bridged,other| omnipath

@@ -19,7 +19,7 @@
 
 > **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, tests how well the proteins predict a trait, looks for proteins between an exposure and an outcome, finds genetic variants that change a protein, compares genetic studies, connects other data of the same people, and explains the results in a report.
 
-Each station on the map is a tool or a data resource. Sections 1 to 7 work today. Section 8 is planned and not part of the pipeline yet. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
+Each station on the map is a tool or a data resource. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
 
 | Line                                     | What it means                                                                                                                                                                                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

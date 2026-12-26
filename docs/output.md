@@ -879,7 +879,7 @@ With `--replication`, the result table has three more columns: `replication_effe
 Three more files are in `interpretation/`:
 
 - `protein_context.tsv`: one row for each measured protein
-- `protein_links.tsv`: pairs of measured proteins that bind to each other or are parts of one complex, with a STRING score of 700 or more (of 1000)
+- `protein_links.tsv`: pairs of measured proteins that bind to each other or are parts of one complex, with a STRING score of 700 or more (of 1000), or that are a signal and its receptor in CellPhoneDB
 - `protein_context_sources.tsv`: version, licence and checksum of the sources
 
 | Column                   | Description                                                                                                                                                                                                 |
@@ -889,10 +889,15 @@ Three more files are in `interpretation/`:
 | `tissues`, `blood_cells` | Up to three tissues and blood cells with clearly higher gene activity than the others, the highest first ([Human Protein Atlas](https://www.proteinatlas.org)). Empty if the activity is similar everywhere |
 | `drug_target`            | `yes` if an approved drug acts on the protein                                                                                                                                                               |
 | `linked_to`              | Up to five measured proteins that bind to it or are in the same complex, the most reliable first                                                                                                            |
+| `drugs`                  | Up to three drugs that act on the protein, with their stage: `approved`, `before approval`, or `phase 1` to `phase 3` ([Open Targets](https://platform.opentargets.org)). Only with `--drug_information`    |
+| `drug_stage`             | Stage of the most advanced drug                                                                                                                                                                             |
+| `drug_diseases`          | Up to five diseases that the drugs in `drugs` were tested for. A test does not mean that the drug works                                                                                                     |
 
 This describes proteins in healthy people. It does not say where a difference in your study comes from.
 
-`binding_pairs.tsv` puts pairs from `protein_links.tsv` side by side, for example a signal and its receptor, if at least one of the two is significant. `pattern` is `same direction`, `opposite direction` or `only one is significant`. This is a description without a P value. Methods that calculate a communication between cells were made for the RNA of single cells and are not used here.
+`approved` means that a drug was approved for any disease. An approval can have been withdrawn later. Open Targets reads some of the links between a drug and a protein from texts by software, so check a link before you use it.
+
+`binding_pairs.tsv` puts pairs from `protein_links.tsv` side by side, for example a signal and its receptor, if at least one of the two is significant. `pattern` is `same direction`, `opposite direction` or `only one is significant`. `signal` and `receptor` say which of the two sends and which one receives ([CellPhoneDB](https://doi.org/10.1038/s41596-024-01137-1)). `blocks_receptor` is `yes` if the signal stops the receptor, for example IL1RN. A receptor in plasma is mostly a part that was cut off from the cells. It can catch its signal, so a higher receptor does not mean a stronger effect on the cells. This is a description without a P value. Methods that calculate a communication between cells were made for the RNA of single cells and are not used here.
 
 ### Is the result specific for this disease?
 

@@ -456,12 +456,13 @@ metabolites,metabolite,metabolites.tsv,true,sample_id
 
 ## Information about the proteins
 
-If models are given, the report also says what the most significant proteins do. For this the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB. No information about your data is sent.
+If models are given, the report also says what the most significant proteins do. For this the Human Protein Atlas, STRING and CellPhoneDB are downloaded in a fixed version, about 18 MB. No information about your data is sent.
 
 | Parameter              | What it does                                                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `--context_annotation` | Uses the file `interpretation/protein_context.tsv` of an earlier run with the same panel. Nothing is downloaded then |
 | `--skip_context`       | No information about the proteins                                                                                    |
+| `--drug_information`   | Adds the drugs that act on each protein, from Open Targets, about 16 MB more                                         |
 
 ## Several datasets
 

@@ -217,7 +217,7 @@ def main():
             fdr = 0.001 if assay == 0 or (number == 1 and assay < 30) or (number == 2 and 2 <= assay < 30) else 0.6
             lines.append(f"disease {number},Q{40000 + assay},{planted + disease.gauss(0, 0.1):.3f},{fdr}\n")
     write("disease_profiles.csv", "profile,uniprot,effect,fdr\n" + "".join(lines))
-    write("binding.tsv", "protein_1\tprotein_2\tscore\nGENE0\tGENE1\t900\nGENE0\tGENE20\t800\nGENE0\tGENE100\t750\nGENE100\tGENE101\t950\n")
+    write("binding.tsv", "protein_1\tprotein_2\tscore\tsignal\treceptor\tblocks_receptor\nGENE0\tGENE1\t900\tGENE1\tGENE0\tno\nGENE0\tGENE20\t800\tGENE0\tGENE20\tyes\nGENE0\tGENE100\t750\t\t\t\nGENE100\tGENE101\t950\t\t\t\n")
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")

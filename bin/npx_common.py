@@ -139,12 +139,12 @@ def read_atlas(raw, limit=3):
     table["tissues"] = [highest(text, limit) for text in table["RNA tissue specific nTPM"]]
     table["blood_cells"] = [highest(text, limit) for text in table["RNA blood cell specific nTPM"]]
     table["drug_target"] = ["yes" if "FDA approved drug targets" in kinds else "no" for kinds in table["Protein class"]]
-    table = table.rename(columns={"Gene": "gene", "Gene description": "name", "RNA tissue specificity": "tissue_specificity", "RNA blood cell specificity": "blood_cell_specificity", "Uniprot": "uniprot"})
+    table = table.rename(columns={"Gene": "gene", "Gene description": "name", "RNA tissue specificity": "tissue_specificity", "RNA blood cell specificity": "blood_cell_specificity", "Uniprot": "uniprot", "Ensembl": "ensembl"})
     table["uniprot"] = table["uniprot"].str.split(", ")
     # Genome build GRCh38
     table["chromosome"] = table["Chromosome"]
     table[["start", "end"]] = table["Position"].str.extract(r"^(\d+)-(\d+)$").fillna("")
-    return table[["uniprot", "gene", "name", "location", "tissues", "tissue_specificity", "blood_cells", "blood_cell_specificity", "drug_target", "chromosome", "start", "end"]].explode("uniprot", ignore_index=True)
+    return table[["uniprot", "gene", "name", "location", "tissues", "tissue_specificity", "blood_cells", "blood_cell_specificity", "drug_target", "chromosome", "start", "end", "ensembl"]].explode("uniprot", ignore_index=True)
 
 
 # --- opening files ---------------------------------------------------------------

@@ -557,7 +557,7 @@
                 "skip_context": {
                     "type": "boolean",
                     "description": "No information about the proteins in the report.",
-                    "help_text": "Without this option, the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB.",
+                    "help_text": "Without this option, the Human Protein Atlas, STRING and CellPhoneDB are downloaded in a fixed version, about 18 MB.",
                     "fa_icon": "fas fa-forward"
                 },
                 "context_annotation": {
@@ -568,6 +568,12 @@
                     "description": "Information about the proteins, used instead of a download.",
                     "help_text": "The file `protein_context.tsv` of an earlier run, or a table with the column `uniprot` and any of `name`, `function`, `location`, `tissues`, `blood_cells`, `drug_target` and `linked_to`.",
                     "fa_icon": "fas fa-book"
+                },
+                "drug_information": {
+                    "type": "boolean",
+                    "description": "Add the drugs that act on each protein, and the diseases they were tested for.",
+                    "help_text": "Downloads three tables of Open Targets in a fixed version, about 16 MB. Not used together with --context_annotation or --skip_context.",
+                    "fa_icon": "fas fa-pills"
                 }
             }
         },
