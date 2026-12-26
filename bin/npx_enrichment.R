@@ -19,6 +19,10 @@ MIN_SHARE <- number("min_coverage", 0.1)
 OVERLAP <- number("overlap", 0.5)
 FDR <- number("fdr", 0.05)
 MIN_PROTEINS <- number("min_proteins", 200)
+# How strongly the proteins of one set go together without any effect. The default of limma (0.01) was made for RNA. In three public
+# Olink datasets with people in random groups, it gave a false set in 23 to 74 of 100 runs, and these values in 0 to 11
+RELATED <- 0.05
+RELATED_CLOSELY <- 0.1 # proteins of one tissue or one complex
 write_tsv <- function(table, name) {
     numbers <- vapply(table, is.double, logical(1))
     table[numbers] <- lapply(table[numbers], function(x) ifelse(is.na(x), NA, formatC(x, digits = 6, format = "g", width = 1)))
@@ -34,6 +38,7 @@ parts <- strsplit(lines, "\t", fixed = TRUE)
 parts <- parts[lengths(parts) > 3]
 sets <- lapply(parts, function(x) unique(x[-(1:3)][nzchar(x[-(1:3)])]))
 collection <- vapply(parts, `[`, "", 1)
+related <- ifelse(collection %in% c("complexes", "tissue"), RELATED_CLOSELY, RELATED)
 names(sets) <- vapply(parts, `[`, "", 2)
 
 table <- read.delim(args[["results"]], quote = "")
@@ -61,8 +66,8 @@ for (name in unique(table[["contrast"]])) {
     if (!any(ok)) next
     # Test statistics on one scale, because the degrees of freedom differ between proteins
     z <- zscoreT(one[["statistic"]], ifelse(is.na(one[["df"]]), Inf, one[["df"]]))
-    main <- cameraPR(z, members[ok], inter.gene.cor = 0.01, sort = FALSE)
-    strict <- cameraPR(z, members[ok], inter.gene.cor = 0.05, sort = FALSE)
+    main <- cameraPR(z, members[ok], inter.gene.cor = related[ok], sort = FALSE)
+    strict <- cameraPR(z, members[ok], inter.gene.cor = 2 * related[ok], sort = FALSE)
     hits <- which(one[["significant"]] == "yes")
     over <- vapply(members[ok], function(x) if (length(hits)) phyper(length(intersect(x, hits)) - 1, length(hits), nrow(one) - length(hits), length(x), lower.tail = FALSE) else NA_real_, numeric(1))
     way <- ifelse(main[["Direction"]] == "Up", 1, -1)
@@ -71,7 +76,7 @@ for (name in unique(table[["contrast"]])) {
     alone <- vapply(seq_along(way), function(i) {
         x <- members[ok][[i]]
         less <- x[-which.max(z[x] * way[i])]
-        if (length(less) < 2) TRUE else cameraPR(z, less, inter.gene.cor = 0.01)[["PValue"]] > 0.05
+        if (length(less) < 2) TRUE else cameraPR(z, less, inter.gene.cor = related[ok][i])[["PValue"]] > 0.05
     }, logical(1))
     # Each collection asks its own question, so the correction is made within a collection
     correct <- function(p) ave(p, collection[ok], FUN = function(x) p.adjust(x, "BH"))

@@ -52,6 +52,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 
 ### `Fixed`
 
+- Gene sets were called significant too often, because the proteins of a set go together in blood more than the default of cameraPR expects. The pipeline now uses values that were tested with public Olink data
 - Concentrations (`quant_type` set to `QUANT`) were put on the log2 scale twice: once when they were read, and again in the quality control, the normalisation and the models. NPX values were not affected
 
 ### `Dependencies`
