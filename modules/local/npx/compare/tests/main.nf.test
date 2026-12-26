@@ -1,0 +1,65 @@
+nextflow_process {
+
+    name "Test Process NPX_COMPARE"
+    script "../main.nf"
+    process "NPX_COMPARE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/association"
+    tag "npx/compare"
+
+    setup {
+        run("NPX_ASSOCIATION") {
+            script "../../association/main.nf"
+            process {
+                """
+                def models = new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text)
+                input[0] = channel.fromList(models.findAll { model -> model.name in ['group_v1', 'group_all', 'age'] })
+                    .map { model -> [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), model] }
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+    }
+
+    test("study - three models") {
+        when {
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = ['group', 'age', 'reported_sex', 'stage', 'months']
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(
+                path(process.out.models[0]).readLines().collect { line -> line.split("\t", -1)[1, 2, 4, 5, 6, 7, 8, 9] },
+                path(process.out.traits[0]).readLines().collect { line -> line.split("\t", -1)[0, 1, 2, 4, 5] },
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_ASSOCIATION.out.results.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = []
+                input[2] = []
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

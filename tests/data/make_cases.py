@@ -140,6 +140,12 @@ def main():
     with open(FOLDER / "quality2.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(text(second).encode())
     write("bridge_samples.csv", "\n".join(",".join(row) for row in both) + "\n")
+    # Independent study for the artificial one: assays 0 to 59 except 5. Number 3 is lower instead of higher, number 7 hardly differs
+    other = random.Random(5)
+    lines = [("group_v1", f"Q{40000 + assay}", (-0.7 if assay == 3 else 0.1 if assay == 7 else 0.8 * (assay < 20) - 0.6 * (20 <= assay < 30)) + other.gauss(0, 0.05), 0.15) for assay in range(60) if assay != 5]
+    write("replication.csv", "model,uniprot,effect,se\n" + "".join(f"{model},{uniprot},{effect:.3f},{se}\n" for model, uniprot, effect, se in lines))
+    names = ["P00915", "P00918", "P04040", "P07288", "P32119", "P51460", "Q10000", "Q10001", "Q10002", "Q10003", "Q10005", "Q10006"]
+    write("replication_sex.csv", "model,uniprot,effect,se\n" + "".join(f"sex_all,{uniprot},{other.gauss(0, 0.3):.3f},0.2\n" for uniprot in names))
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")

@@ -31,6 +31,8 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - One R object (SummarizedExperiment) and plain tables with all values, samples and proteins
 - Principal components, the traits that they follow, and the share of the differences that each trait explains
 - Groups of proteins that rise and fall together with WGCNA, checked in random halves of the samples and tested with your models (`--skip_modules`, `--module_min_samples`)
+- Comparison with an independent study, for proteins that are found again (`--replication`)
+- Comparison of the models with each other and of their traits, to see which results are the same finding
 - Evidence grades with reasons, results as sentences, and a study report in one HTML file
 - `--qc_only` to stop after the quality control
 - Developer toolbox that runs all tools in Docker (`dev/nfdev`)

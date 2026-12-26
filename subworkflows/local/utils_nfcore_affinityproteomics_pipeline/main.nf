@@ -34,6 +34,7 @@ workflow PIPELINE_INITIALISATION {
     input                        //  string: Path to input samplesheet
     samples                      //  string: Path to the sample table (optional)
     models                       //  string: Path to the model definitions (optional)
+    replication                  //  string: Path to the results of an independent study (optional)
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
     within_normalisation         //  string: none or intensity
@@ -101,6 +102,9 @@ workflow PIPELINE_INITIALISATION {
     if (models && !samples) {
         error("--models needs --samples, the table with one row per sample.")
     }
+    if (replication && !models) {
+        error("--replication needs --models. The results of the independent study are compared with the results of the models.")
+    }
     if (lod_group && !samples) {
         error("--lod_group needs --samples, the table with one row per sample.")
     }
@@ -113,12 +117,16 @@ workflow PIPELINE_INITIALISATION {
     }
     def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
     def model_list = models ? validateModels(models, sample_rows) : []
+    if (replication) {
+        validateReplication(replication, model_list)
+    }
 
     emit:
     samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
     lod_files   = channel.fromList(sheet.lod_files)               // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
     samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
     models      = channel.value(model_list)                       // channel: value, list of the models as maps
+    replication = replication ? file(replication, checkIfExists: true) : [] //    path: results of an independent study, or []
     versions    = ch_versions
 }
 
@@ -331,6 +339,31 @@ def validateModels(models, sample_rows) {
     }
     log.info("Models: ${entries.size()} checked (${entries.collect { model -> model.name }.join(', ')})")
     return entries
+}
+
+//
+// Independent study: every row belongs to a model, and names it if there are several
+//
+def validateReplication(replication, model_list) {
+    def path = file(replication, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def names = model_list.collect { model -> model.name }
+    def problems = []
+    if (names.size() > 1 && rows.any { row -> !row.model }) {
+        problems << "there are several models, so the column 'model' must name one of them in every row: ${shortList(names)}"
+    }
+    def unknown = rows.collect { row -> row.model }.findAll { name -> name }.unique() - names
+    if (unknown) {
+        problems << "these models are not in --models: ${shortList(unknown)}"
+    }
+    def repeated = rows.countBy { row -> [row.model, row.contrast, row.uniprot] }.findAll { _key, n -> n > 1 }.keySet().collect { key -> key[2] }
+    if (repeated) {
+        problems << "these proteins have more than one row for the same model and comparison: ${shortList(repeated)}"
+    }
+    if (problems) {
+        error("Independent study:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Independent study: ${rows.size()} results")
 }
 
 //

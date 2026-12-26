@@ -1,0 +1,63 @@
+name: npx_compare
+description: Compares the results of all models with each other, and the traits of the models with each other
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - meta-analysis
+  - interpretation
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - results:
+      type: file
+      description: Results of all models
+      pattern: "*.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - samples:
+      type: file
+      description: Matched sample tables, or []
+      pattern: "*_samples.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - traits:
+      type: list
+      description: Names of the traits and covariates of the models
+output:
+  models:
+    - model_comparison.tsv:
+        type: file
+        description: One row for every two comparisons
+        pattern: "model_comparison.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  traits:
+    - trait_links.tsv:
+        type: file
+        description: How closely every two traits are related
+        pattern: "trait_links.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

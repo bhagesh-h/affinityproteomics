@@ -74,6 +74,12 @@ input:
       pattern: "*.yml"
       ontologies:
         - edam: http://edamontology.org/format_3750
+  - replication:
+      type: file
+      description: Results of an independent study, or []
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
 output:
   graded:
     - - meta:

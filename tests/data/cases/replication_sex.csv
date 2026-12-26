@@ -1,0 +1,13 @@
+model,uniprot,effect,se
+sex_all,P00915,-0.010,0.2
+sex_all,P00918,-0.001,0.2
+sex_all,P04040,-0.579,0.2
+sex_all,P07288,0.525,0.2
+sex_all,P32119,0.060,0.2
+sex_all,P51460,-0.263,0.2
+sex_all,Q10000,0.294,0.2
+sex_all,Q10001,0.093,0.2
+sex_all,Q10002,0.005,0.2
+sex_all,Q10003,0.314,0.2
+sex_all,Q10005,0.678,0.2
+sex_all,Q10006,0.166,0.2

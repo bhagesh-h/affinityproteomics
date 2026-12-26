@@ -1,0 +1,155 @@
+{
+    "study - three models": {
+        "content": [
+            [
+                [
+                    "model_1",
+                    "contrast_1",
+                    "model_2",
+                    "contrast_2",
+                    "tested_in_both",
+                    "significant_1",
+                    "significant_2",
+                    "significant_in_both"
+                ],
+                [
+                    "age",
+                    "age",
+                    "group_all",
+                    "case-control",
+                    "260",
+                    "11",
+                    "35",
+                    "0"
+                ],
+                [
+                    "age",
+                    "age",
+                    "group_v1",
+                    "case-control",
+                    "260",
+                    "11",
+                    "32",
+                    "0"
+                ],
+                [
+                    "group_all",
+                    "case-control",
+                    "group_v1",
+                    "case-control",
+                    "260",
+                    "35",
+                    "32",
+                    "32"
+                ]
+            ],
+            [
+                [
+                    "trait_1",
+                    "trait_2",
+                    "people",
+                    "measure",
+                    "related"
+                ],
+                [
+                    "age",
+                    "group",
+                    "90",
+                    "correlation ratio of ranks",
+                    "no"
+                ],
+                [
+                    "age",
+                    "months",
+                    "90",
+                    "rank correlation",
+                    "no"
+                ],
+                [
+                    "age",
+                    "reported_sex",
+                    "90",
+                    "correlation ratio of ranks",
+                    "no"
+                ],
+                [
+                    "age",
+                    "stage",
+                    "90",
+                    "correlation ratio of ranks",
+                    "no"
+                ],
+                [
+                    "group",
+                    "months",
+                    "90",
+                    "correlation ratio of ranks",
+                    "no"
+                ],
+                [
+                    "group",
+                    "reported_sex",
+                    "90",
+                    "Cramer's V",
+                    "no"
+                ],
+                [
+                    "group",
+                    "stage",
+                    "90",
+                    "Cramer's V",
+                    "no"
+                ],
+                [
+                    "months",
+                    "reported_sex",
+                    "90",
+                    "correlation ratio of ranks",
+                    "no"
+                ],
+                [
+                    "months",
+                    "stage",
+                    "90",
+                    "correlation ratio of ranks",
+                    "no"
+                ],
+                [
+                    "reported_sex",
+                    "stage",
+                    "90",
+                    "Cramer's V",
+                    "no"
+                ]
+            ],
+            [
+                "versions.yml:md5,f8fc148a2becbf841e1f1c5eb143c159"
+            ]
+        ],
+        "timestamp": "2026-12-25T23:28:01.660591229",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "models": [
+                    "model_comparison.tsv:md5,7d0bcd1e70f8787fdc35d4ad977ed83f"
+                ],
+                "traits": [
+                    "trait_links.tsv:md5,34521b52e686b2c5ba42e4da1b08951c"
+                ],
+                "versions": [
+                    "versions.yml:md5,eb0a69c43bd3ed868470a7fd45b2a1df"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-25T23:26:03.62031783",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

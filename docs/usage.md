@@ -212,6 +212,26 @@ If models are given, gene sets are tested with their results. By default Hallmar
 | `--set_overlap`             | Sets that share this part of their measured proteins are shown as one group. Default 0.5 |
 | `--skip_enrichment`         | No gene sets                                                                             |
 
+## Independent study
+
+Do you have results of another study with the same question, for example from a publication? Give them with `--replication`. Proteins that are found again can reach the evidence grade A, see [the output documentation](output.md#interpretation-and-report).
+
+```csv title="other_study.csv"
+model,uniprot,effect,se
+group,P05231,0.62,0.14
+group,P02741,1.10,0.30
+```
+
+| Column     | Description                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `uniprot`  | UniProt ID                                                                                                                    |
+| `effect`   | Difference in NPX, or the natural logarithm of the hazard ratio. The unit and the direction must be the same as in your model |
+| `se`       | Standard error of the effect. From a 95% interval: (upper limit - lower limit) / 3.92                                         |
+| `model`    | Name of the model in `--models`. Needed if there are several models                                                           |
+| `contrast` | Name of the comparison, as in the result table, for example `case-control`. Needed if the model has several comparisons       |
+
+The people of the other study must not be part of your study.
+
 ## Several datasets
 
 Datasets are only merged if some samples were measured in both, see [the output documentation](output.md#bridging). Give these samples the same `subject_id` and `timepoint` in the sample table. If a person has several samples and only some of them are the same material, mark the right ones with `is_bridge`.
