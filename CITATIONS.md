@@ -22,11 +22,19 @@
 
   > Nevola K, Sun J, Guess M, et al. OlinkAnalyze: Facilitate Analysis of Proteomic Data from Olink. R package. https://cran.r-project.org/package=OlinkAnalyze
 
+- [limpa](https://doi.org/10.1101/2025.04.28.651125), protein values from peptides with missing values
 - [limma](https://doi.org/10.1093/nar/gkv007)
 - [variancePartition and dream](https://doi.org/10.1093/bioinformatics/btaa687)
 - [variancePartition, shares of the differences](https://doi.org/10.1186/s12859-016-1323-z)
 - [SummarizedExperiment and Bioconductor](https://doi.org/10.1038/nmeth.3252)
 - [WGCNA](https://doi.org/10.1186/1471-2105-9-559)
+- [coloc](https://doi.org/10.1371/journal.pgen.1004383), only with `--genetic_studies`
+- [PLINK 2](https://doi.org/10.1186/s13742-015-0047-8), [regenie](https://doi.org/10.1038/s41588-021-00870-7) and [susieR](https://doi.org/10.1111/rssb.12388), only with `--genotypes`
+- [STROBE-MR statement](https://doi.org/10.1136/bmj.n2233), for the draft of the checklist with `--genetic_studies`
+- [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) and [DIABLO of mixOmics](https://doi.org/10.1093/bioinformatics/bty1054), only with `--omics`
+- [decoupleR](https://doi.org/10.1093/bioadv/vbac016), [CytoSig](https://doi.org/10.1038/s41592-021-01274-5), [PROGENy](https://doi.org/10.1038/s41467-017-02391-6) and [CollecTRI](https://doi.org/10.1093/nar/gkad841), only with RNA in `--omics`
+- Joint test of gene sets over proteins and RNA: own calculation with the method of Stouffer. The idea to give each kind of data its own background is from [ActivePathways](https://doi.org/10.1038/s41467-019-13983-9), which is not used itself
+- [glmnet](https://doi.org/10.18637/jss.v033.i01), only with `prediction: true`
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
 - [metafor](https://doi.org/10.18637/jss.v036.i03)
 - [CAMERA gene set test](https://doi.org/10.1093/nar/gks461)
@@ -36,8 +44,11 @@
 - [Proteomic aging clock PAC](https://doi.org/10.1111/acel.14195), only with `--aging_clocks`
 - [Organ age from Olink values](https://doi.org/10.1016/j.cmet.2024.10.005), only with `--aging_clocks`
 - [Organ age from SomaScan values](https://doi.org/10.1038/s41586-023-06802-1), only with `--aging_clocks`
+- [Complex Portal](https://doi.org/10.1093/nar/gkae1085), protein complexes as gene sets
 - [Human Protein Atlas](https://doi.org/10.1126/science.1260419) and its [blood atlas](https://doi.org/10.1126/science.aax9198)
 - [STRING](https://doi.org/10.1093/nar/gkac1000)
+- [CellPhoneDB](https://doi.org/10.1038/s41596-024-01137-1), signals and their receptors
+- [Open Targets](https://doi.org/10.1093/nar/gkae1128), only with `--drug_information`
 - [ashr](https://doi.org/10.1093/biostatistics/kxw041)
 - [Olink Explore and intensity normalisation](https://doi.org/10.1016/j.mcpro.2021.100168)
 

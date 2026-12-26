@@ -163,6 +163,23 @@ nextflow_pipeline {
         }
     }
 
+    test("genetic studies - assumptions that nobody has confirmed") {
+        when {
+            params {
+                input           = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples         = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models          = "$projectDir/tests/data/cases/models_bridge.yml"
+                genetic_studies = "$projectDir/tests/data/cases/genetic_studies.csv"
+                outdir          = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("the variants act on the outcome only through this protein")
+        }
+    }
+
     test("published scores - rows that do not fit together") {
         when {
             params {

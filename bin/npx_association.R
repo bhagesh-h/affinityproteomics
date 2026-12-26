@@ -78,8 +78,9 @@ if (!is.null(quality)) {
     samples[["red_cell_score"]] <- quality[["red_cell_score"]][at]
 }
 # A sample can be on several plates, one for each panel. The most frequent one is used
-plates <- unique(data[c("key", "plate_id", "feature_id")])
-plates <- aggregate(feature_id ~ key + plate_id, plates, length)
+plates <- unique(data[!is.na(data[["plate_id"]]), c("key", "plate_id", "feature_id")])
+# Some exports have no plate names
+plates <- if (nrow(plates)) aggregate(feature_id ~ key + plate_id, plates, length) else data.frame(key = character(), plate_id = character(), feature_id = integer())
 plates <- plates[order(plates[["key"]], -plates[["feature_id"]], plates[["plate_id"]]), ]
 samples[["plate_of_sample"]] <- paste(samples[["dataset"]], plates[["plate_id"]][match(samples[["key"]], plates[["key"]])])
 

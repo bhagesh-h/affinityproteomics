@@ -33,14 +33,28 @@ nextflow_process {
                 input[0] = NPX_ASSOCIATION.out.results.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = ['group', 'age', 'reported_sex', 'stage', 'months']
+                input[3] = file("${projectDir}/tests/data/cases/binding.tsv", checkIfExists: true)
+                input[4] = file("${projectDir}/tests/data/cases/disease_profiles.csv", checkIfExists: true)
                 """
             }
         }
         then {
+            def readTable = { name ->
+                def lines = path(process.out.profiles[0].find { file -> file.endsWith(name) }).readLines().collect { line -> line.split("\t", -1) }
+                lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            }
+            def groups = readTable.call("disease_profiles.tsv").findAll { row -> row.model == "group_all" }.collectEntries { row -> [row.profile, row.correlation_of_effects.toDouble()] }
+            def specific = readTable.call("disease_specificity.tsv").findAll { row -> row.model == "group_all" }.collectEntries { row -> [row.uniprot, row.specificity] }
             assert process.success
+            // Disease 1 has the effects of the study, disease 2 the opposite, the others are chance
+            assert groups["disease 1"] > 0.4 && groups["disease 2"] < -0.4
+            assert (3..6).every { number -> Math.abs(groups["disease ${number}".toString()]) < 0.3 }
+            assert specific["Q40000"] == "general" && specific["Q40001"] == "in some diseases"
             assert snapshot(
                 path(process.out.models[0]).readLines().collect { line -> line.split("\t", -1)[1, 2, 4, 5, 6, 7, 8, 9] },
                 path(process.out.traits[0]).readLines().collect { line -> line.split("\t", -1)[0, 1, 2, 4, 5] },
+                path(process.out.pairs[0]).readLines().collect { line -> line.split("\t", -1)[1, 2, 3, 4, 9, 10] },
+                process.out.profiles[0].collect { table -> path(table).readLines().size() },
                 process.out.versions
             ).match()
         }
@@ -54,6 +68,8 @@ nextflow_process {
                 input[0] = NPX_ASSOCIATION.out.results.map { _meta, _model, table -> table }.toSortedList { a, b -> a.name <=> b.name }
                 input[1] = []
                 input[2] = []
+                input[3] = []
+                input[4] = []
                 """
             }
         }

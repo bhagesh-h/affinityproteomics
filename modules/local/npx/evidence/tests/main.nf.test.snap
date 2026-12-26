@@ -1,0 +1,60 @@
+{
+    "made-up results": {
+        "content": [
+            {
+                "0": [
+                    "causal_evidence.tsv:md5,da292ec500208dd0b3d513bd4a21844f"
+                ],
+                "1": [
+                    "causal_assumptions.tsv:md5,58bbf5c0ff568bb00c05d8d06083659d"
+                ],
+                "2": [
+                    "strobe_mr.md:md5,3d01b6cda0e5bd644a686fc9f75f3386"
+                ],
+                "3": [
+                    "versions.yml:md5,e3442c25c5e2fec44f508f3026b49c48"
+                ],
+                "assumptions": [
+                    "causal_assumptions.tsv:md5,58bbf5c0ff568bb00c05d8d06083659d"
+                ],
+                "checklist": [
+                    "strobe_mr.md:md5,3d01b6cda0e5bd644a686fc9f75f3386"
+                ],
+                "evidence": [
+                    "causal_evidence.tsv:md5,da292ec500208dd0b3d513bd4a21844f"
+                ],
+                "versions": [
+                    "versions.yml:md5,e3442c25c5e2fec44f508f3026b49c48"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T16:20:59.100077018",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "stub": {
+        "content": [
+            {
+                "assumptions": [
+                    "causal_assumptions.tsv:md5,aea41042443364bda7365db17f116497"
+                ],
+                "checklist": [
+                    "strobe_mr.md:md5,ee15f1d1d985f401236ba0752751de6f"
+                ],
+                "evidence": [
+                    "causal_evidence.tsv:md5,aea41042443364bda7365db17f116497"
+                ],
+                "versions": [
+                    "versions.yml:md5,f296e5b530abfe7d50603a0a5fbcb5eb"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T16:21:02.9682482",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

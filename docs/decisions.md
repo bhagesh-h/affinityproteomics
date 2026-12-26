@@ -27,6 +27,13 @@ The most important decisions are made before the first sample is measured. Ask t
 - **Repeated measurements of a sample** are used for the precision. Only the best one is used in the models, because counting a sample twice makes the results look too certain.
 - **Missing values are not filled in.** Each protein is tested with the samples that have a value.
 
+## Mass spectrometry
+
+- **limpa makes the protein values.** It uses the fact that low peptides are missing more often. Filling the gaps with a small number, as is often done, makes differences between groups look too large or too certain. [DEqMS](https://doi.org/10.1074/mcp.TIR119.001646) uses the number of peptides for the precision, but it does not model missing values.
+- **A protein without any peptide in a sample is below the limit of detection.** The checks for such values then work as for the other platforms.
+- **The precision of each protein value is not used in the models.** limpa has its own test, which gives values from few peptides less weight. In simulated studies without any difference, the models of this pipeline gave P below 0.05 for 5 to 6% of the proteins, as they should. The test of limpa gave up to 10% for proteins with missing peptides, and both found about the same number of planted differences. The number of peptides is in the column `count`.
+- **Only peptides with a q value of 0.01 or less are used:** `Q.Value` with `Lib.Q.Value` and `Lib.PG.Q.Value`, as limpa does. If DIA-NN searched only once, the library values are 0, and `Global.Q.Value` and `Global.PG.Q.Value` are used.
+
 ## Several datasets
 
 - **With bridge samples:** the median of the differences between the pairs, for each assay, as in OlinkAnalyze.
@@ -39,6 +46,13 @@ The most important decisions are made before the first sample is measured. Ask t
 - **One main method for each question, chosen before the results are known.** Other methods only support a result or weaken it. Trying several methods and reporting the best one leads to false findings.
 - **[limma](https://doi.org/10.1093/nar/gkv007)** is reliable in small studies, because each protein borrows information from the others. **[dream](https://doi.org/10.1093/bioinformatics/btaa687)** does the same for repeated samples of one person.
 - **A smallest relevant effect is part of the test** ([TREAT](https://doi.org/10.1093/bioinformatics/btp053)), if you set `min_effect`. A separate filter on the size after the test does not control the error.
+
+## Genotypes
+
+- **Each protein is put on a normal scale by its ranks**, after age, sex, dataset and plate were removed. One extreme value can then not create a result. Large studies such as [UK Biobank](https://doi.org/10.1038/s41586-023-06592-6) do the same.
+- **The limit is 5e-8 divided by the number of proteins.** Every protein is a scan of the whole genome of its own. Near the gene, a weaker limit is right, because far fewer variants are tested there.
+- **Results of all variants are not saved.** For 3000 proteins and 10 million variants they need terabytes. Saved are the variants near the genes, and the area around each found place.
+- **A variant that changes the protein is marked, not removed.** The result can still be true. Another platform or the RNA can show it.
 
 ## Gene sets
 

@@ -19,6 +19,13 @@ MIN_SHARE <- number("min_coverage", 0.1)
 OVERLAP <- number("overlap", 0.5)
 FDR <- number("fdr", 0.05)
 MIN_PROTEINS <- number("min_proteins", 200)
+# A complex has few members, so it has its own limits
+COMPLEX_MIN_SET <- 2
+COMPLEX_MIN_SHARE <- 0.5
+# How strongly the proteins of one set go together without any effect. The default of limma (0.01) was made for RNA. In three public
+# Olink datasets with people in random groups, it gave a false set in 23 to 74 of 100 runs, and these values in 0 to 11
+RELATED <- 0.05
+RELATED_CLOSELY <- 0.1 # proteins of one tissue or one complex
 write_tsv <- function(table, name) {
     numbers <- vapply(table, is.double, logical(1))
     table[numbers] <- lapply(table[numbers], function(x) ifelse(is.na(x), NA, formatC(x, digits = 6, format = "g", width = 1)))
@@ -34,6 +41,9 @@ parts <- strsplit(lines, "\t", fixed = TRUE)
 parts <- parts[lengths(parts) > 3]
 sets <- lapply(parts, function(x) unique(x[-(1:3)][nzchar(x[-(1:3)])]))
 collection <- vapply(parts, `[`, "", 1)
+min_set <- ifelse(collection == "complexes", COMPLEX_MIN_SET, MIN_SET)
+min_share <- ifelse(collection == "complexes", COMPLEX_MIN_SHARE, MIN_SHARE)
+related <- ifelse(collection %in% c("complexes", "tissue"), RELATED_CLOSELY, RELATED)
 names(sets) <- vapply(parts, `[`, "", 2)
 
 table <- read.delim(args[["results"]], quote = "")
@@ -50,19 +60,19 @@ for (name in unique(table[["contrast"]])) {
     # Gene sets can use gene names or UniProt IDs. A protein complex counts once
     genes <- strsplit(one[["assay"]], "[_;, ]+")
     proteins <- strsplit(one[["uniprot"]], "[_;, ]+")
-    ids <- if (length(intersect(unlist(proteins), unlist(sets))) > length(intersect(unlist(genes), unlist(sets)))) proteins else genes
-    lookup <- data.frame(id = unlist(ids), row = rep(seq_len(nrow(one)), lengths(ids)))
+    lookup <- data.frame(id = c(unlist(genes), unlist(proteins)), row = c(rep(seq_len(nrow(one)), lengths(genes)), rep(seq_len(nrow(one)), lengths(proteins))))
     members <- lapply(sets, function(x) sort(unique(lookup[["row"]][lookup[["id"]] %in% x])))
     measured <- lengths(members)
     total <- lengths(sets)
-    ok <- measured >= MIN_SET & total <= MAX_SET & measured / total >= MIN_SHARE & measured < nrow(one)
+    ok <- measured >= min_set & total <= MAX_SET & measured / total >= min_share & measured < nrow(one)
     for (from in unique(collection)) note(name, paste0(from, ": ", sum(ok & collection == from), " of ", sum(collection == from), " gene sets were tested"))
     note(name, paste0("The other gene sets have fewer than ", MIN_SET, " measured members, less than ", 100 * MIN_SHARE, "% of the members measured, or more than ", MAX_SET, " members"))
+    if ("complexes" %in% collection) note(name, paste0("Protein complexes have their own limits: at least ", COMPLEX_MIN_SET, " measured members and ", 100 * COMPLEX_MIN_SHARE, "% of the members"))
     if (!any(ok)) next
     # Test statistics on one scale, because the degrees of freedom differ between proteins
     z <- zscoreT(one[["statistic"]], ifelse(is.na(one[["df"]]), Inf, one[["df"]]))
-    main <- cameraPR(z, members[ok], inter.gene.cor = 0.01, sort = FALSE)
-    strict <- cameraPR(z, members[ok], inter.gene.cor = 0.05, sort = FALSE)
+    main <- cameraPR(z, members[ok], inter.gene.cor = related[ok], sort = FALSE)
+    strict <- cameraPR(z, members[ok], inter.gene.cor = 2 * related[ok], sort = FALSE)
     hits <- which(one[["significant"]] == "yes")
     over <- vapply(members[ok], function(x) if (length(hits)) phyper(length(intersect(x, hits)) - 1, length(hits), nrow(one) - length(hits), length(x), lower.tail = FALSE) else NA_real_, numeric(1))
     way <- ifelse(main[["Direction"]] == "Up", 1, -1)
@@ -71,7 +81,7 @@ for (name in unique(table[["contrast"]])) {
     alone <- vapply(seq_along(way), function(i) {
         x <- members[ok][[i]]
         less <- x[-which.max(z[x] * way[i])]
-        if (length(less) < 2) TRUE else cameraPR(z, less, inter.gene.cor = 0.01)[["PValue"]] > 0.05
+        if (length(less) < 2) TRUE else cameraPR(z, less, inter.gene.cor = related[ok][i])[["PValue"]] > 0.05
     }, logical(1))
     # Each collection asks its own question, so the correction is made within a collection
     correct <- function(p) ave(p, collection[ok], FUN = function(x) p.adjust(x, "BH"))

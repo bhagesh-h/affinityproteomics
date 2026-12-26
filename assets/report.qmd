@@ -200,6 +200,329 @@ for (path in found) {
 }
 ```
 
+## Can the proteins predict it?
+
+```{r}
+#| results: asis
+#| fig-height: 4
+found <- files("_prediction.json")
+if (!length(found)) say("No model has `prediction: true`.")
+if (length(found)) say("Proteins that differ between groups do not always predict well who belongs to which group. Here everybody was predicted by a model that was made without them. The question is whether the proteins add something to the clinical variables.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path)
+    table <- function(name) read(sub("_prediction.json$", paste0("_", name, ".tsv"), path))
+    say("### ", one$question, if (length(found) > 1) paste0(" (", one$analysis, ")"))
+    if (one$status != "done") {
+        say("No prediction: ", one$reason, ".")
+        next
+    }
+    say(paste(one$sentences, collapse = " "))
+    quality <- table("performance")
+    quality$validation <- factor(quality$validation, unique(quality$validation))
+    gain <- quality$uses == "Gain from the proteins"
+    print(ggplot(quality[!gain, ], aes(value, uses)) + geom_vline(xintercept = if (one$measure == "R2") 0 else 0.5, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = ci_low, xmax = ci_high), colour = "#0072B2") + facet_wrap(~validation, ncol = 1) + labs(x = one$measure, y = NULL) + theme_minimal(base_size = 12))
+    cat("\n\n")
+    right <- table("calibration")
+    right <- right[!is.na(right$predicted), ]
+    if (nrow(right)) {
+        say("**Are the predicted values right?** Each point is one fifth of the people. Points on the line are right.")
+        print(ggplot(right, aes(predicted, observed)) + geom_abline(linetype = 2, colour = "grey60") + geom_point(size = 2.5, colour = "#0072B2") + facet_wrap(~uses) + labs(x = "Predicted", y = "Observed") + theme_minimal(base_size = 12))
+        cat("\n\n")
+    }
+    benefit <- table("decisions")
+    if (nrow(benefit)) {
+        say("**Would the prediction help to decide?** A useful model lies above the lines for treating everybody and nobody. The threshold is the probability from which one would act.")
+        print(ggplot(benefit, aes(threshold, net_benefit, colour = uses, linetype = uses)) + geom_line(linewidth = 0.8) + coord_cartesian(ylim = c(-0.05, max(benefit$net_benefit))) + scale_colour_manual(values = c(Everybody = "grey50", Nobody = "black", `Clinical variables` = "#E69F00", Proteins = "#009E73", `Clinical variables and proteins` = "#0072B2")) + labs(x = "Threshold", y = "Net benefit", colour = NULL, linetype = NULL) + theme_minimal(base_size = 12))
+        cat("\n\n")
+    }
+    chosen <- head(table("proteins"), 15)
+    if (nrow(chosen)) say("Proteins that were chosen most often in ", one$folds * one$repeats, " repetitions: ", paste0(chosen$assay, " (", round(chosen$chosen_percent), "%)", collapse = ", "), ". Proteins that rise and fall together can replace each other, so a protein that was not chosen can be just as important.")
+    small <- table("panels")
+    if (nrow(small)) {
+        say("**How few proteins are enough?** The prediction was repeated with only the first proteins that were chosen. The dashed line is the prediction with all proteins. More proteins can make a small panel worse, because they add noise.")
+        all <- small$value[is.na(small$proteins)]
+        few <- small[!is.na(small$proteins), ]
+        print(ggplot(few, aes(factor(proteins), value)) + geom_hline(yintercept = all, linetype = 2, colour = "grey40") + geom_pointrange(aes(ymin = ci_low, ymax = ci_high), colour = "#0072B2") + labs(x = "Proteins in the panel", y = one$measure) + theme_minimal(base_size = 12))
+        cat("\n\n")
+        panel <- table("small_panel")
+        if (nrow(panel)) say("The small panel: ", paste0(panel$assay, " (", round(panel$chosen_percent), "%)", collapse = ", "), ". The number says how often the protein was also in a panel of this size when a part of the people was left out. Below about 80%, other proteins could take its place.")
+    }
+    parts <- table("subgroups")
+    if (nrow(parts)) print(knitr::kable(parts[c("group", "people", "measure", "value", "ci_low", "ci_high")], digits = 2, row.names = FALSE, col.names = c("Group", "People", "Measure", "Value", "95% interval from", "to")))
+    cat("\n\n**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")
+}
+```
+
+## Do other data of the same people agree?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- setdiff(files("_omics.json"), files("_summary.json"))
+if (!length(found)) say("No other data were given (`--omics`).")
+for (path in found) {
+    one <- jsonlite::fromJSON(path)
+    name <- sub("_omics.json$", "", basename(path))
+    table <- function(end) read.delim(file.path(params$folder, paste0(name, end)), quote = "")
+    say("### ", name)
+    if (one$status != "done") {
+        say("Not connected: ", one$reason, ".")
+        next
+    }
+    people <- table("_omics_people.tsv")
+    say(one$samples, " samples have all kinds of data (", paste0(people$data, ": ", people$samples, " samples and ", people$features, " features", collapse = "; "), "). ", one$sentence)
+    pairs <- table("_omics_pairs.tsv")
+    pairs <- head(pairs[pairs$agreement %in% c("rise and fall together", "opposite"), ], 20)
+    if (nrow(pairs)) {
+        pairs$label <- reorder(factor(paste0(pairs$protein, " (", pairs$data, ")")), pairs$correlation)
+        print(ggplot(pairs, aes(correlation, label, colour = agreement)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_point(size = 2.5) + scale_colour_manual(values = c("rise and fall together" = "#0072B2", opposite = "#D55E00")) + labs(x = "Correlation of the protein with the same gene in the other data", y = NULL, colour = NULL) + theme_minimal(base_size = 12))
+        cat("\n\n")
+    }
+    swaps <- table("_omics_swaps.tsv")
+    if (nrow(swaps)) {
+        bad <- swaps[swaps$status == "probably swapped", ]
+        if (nrow(bad)) say("**Probably swapped samples:** ", paste0(bad$sample, " fits to ", bad$best_match, collapse = "; "), ".")
+        odd <- swaps[swaps$status == "does not fit", ]
+        if (nrow(odd)) say("**Samples whose RNA fits much better to somebody else:** ", paste0(odd$sample, " to ", odd$best_match, collapse = "; "), ".")
+    }
+    if (file.exists(file.path(params$folder, paste0(name, "_pattern_variance.tsv")))) {
+        parts <- table("_pattern_variance.tsv")
+        if (nrow(parts)) {
+            together <- unique(parts$pattern[parts$shared == "yes"])
+            say("**Patterns in the data.** ", length(together), " of ", length(unique(parts$pattern)), " patterns are shared by several kinds of data", if (length(together)) paste0(" (", paste(together, collapse = ", "), ")"), ". They were found without looking at the groups. A dark field means that the pattern is strong in this kind of data.")
+            print(ggplot(parts, aes(data, factor(pattern, rev(unique(pattern))), fill = percent_explained)) + geom_tile() + geom_text(aes(label = round(percent_explained))) + scale_fill_gradient(low = "white", high = "#56B4E9") + labs(x = NULL, y = NULL, fill = "Percent explained") + theme_minimal(base_size = 12))
+            cat("\n\n")
+            related <- table("_pattern_traits.tsv")
+            related <- related[!is.na(related$fdr) & related$fdr < 0.05, ]
+            if (nrow(related)) cat(paste0("- ", related$pattern, " follows ", related$variable, " (", related$kind, ", ", round(related$percent_explained), "% explained)\n"), "\n", sep = "")
+        }
+        say(paste(jsonlite::fromJSON(file.path(params$folder, paste0(name, "_patterns.json")))$notes, collapse = ". "))
+    }
+    for (group in list.files(params$folder, pattern = paste0("^", name, "_.*_omics_groups.json$"), full.names = TRUE)) {
+        result <- jsonlite::fromJSON(group)
+        say("**", result$question, "** ", if (result$status == "done") result$sentence else paste0("Not tested with all data: ", result$reason, "."))
+    }
+    cat("**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")
+}
+```
+
+## Do the RNA and the proteins show the same?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_joint.json")
+if (!length(found)) say("No RNA of the same people was given, or `--skip_rna_models` was used.")
+if (length(found)) say("The RNA was tested with the same models and gene sets as the proteins, each against the genes that it measured. Then both results were compared.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
+    say("### ", one$model, ", ", one$data, if (length(unique(vapply(found, function(p) jsonlite::fromJSON(p)$analysis, ""))) > 1) paste0(" (", one$analysis, ")"))
+    if (!length(one$results)) say("There is no result to compare.")
+    table <- function(end) read.delim(sub("_joint.json$", end, path), quote = "")
+    genes <- table("_joint_genes.tsv")
+    sets <- table("_joint_sets.tsv")
+    for (result in one$results) {
+        say("**", result$contrast, ".** ", result$sentence)
+        own <- genes[genes$contrast == result$contrast & genes$agreement %in% c("same direction", "opposite direction"), ]
+        for (kind in unique(own$agreement)) cat("- Both differ, ", kind, ": ", paste(head(own$protein[own$agreement == kind], 20), collapse = ", "), if (sum(own$agreement == kind) > 20) " and others", "\n", sep = "")
+        cat("\n")
+        shown <- head(sets[sets$contrast == result$contrast & sets$supported_by != "not shown", ], 15)
+        if (nrow(shown)) {
+            signed <- function(p, direction) -log10(pmax(p, 1e-300)) * ifelse(direction == "higher", 1, -1)
+            both <- data.frame(set = factor(shown$set, rev(shown$set)), value = c(signed(shown$protein_p, shown$protein_direction), signed(shown$rna_p, shown$rna_direction)), data = rep(c("Proteins", "RNA"), each = nrow(shown)))
+            print(ggplot(both, aes(value, set, colour = data, shape = data)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_line(aes(group = set), colour = "grey70") + geom_point(size = 3) + scale_colour_manual(values = c(Proteins = "#0072B2", RNA = "#E69F00")) + labs(x = "Lower in the comparison   <   -log10(P)   >   Higher", y = NULL, colour = NULL, shape = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom"))
+            cat("\n\n")
+            print(knitr::kable(data.frame(`Gene set` = shown$set, `Supported by` = shown$supported_by, `Joint FDR` = signif(shown$fdr_joint, 2), `Proteins measured` = shown$protein_measured, `Genes in the RNA` = shown$rna_measured, check.names = FALSE), format = "pipe", row.names = FALSE))
+            cat("\n\n")
+        }
+    }
+    cat("**Limits:**\n\n", paste0("- ", unlist(one$notes), "\n"), "\n", sep = "")
+}
+```
+
+## What does the RNA say about cytokines and pathways?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_activity.json")
+if (!length(found)) say("No RNA of the same people was given, or `--skip_activity` was used.")
+if (length(found)) say("Cells change their RNA after contact with a cytokine. The activity is estimated from these published responses, and only from the RNA, never from the proteins in plasma.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
+    name <- sub("_activity.json$", "", basename(path))
+    say("### ", name)
+    if (one$status != "done") say("Not estimated: ", one$reason, ".")
+    pairs <- read.delim(file.path(params$folder, paste0(name, "_activity_cytokines.tsv")), quote = "")
+    for (result in one$results) {
+        say("**", result$data, "** (", result$samples, " samples). ", result$sentence)
+        own <- pairs[pairs$data == result$data & !is.na(pairs$correlation), ]
+        if (nrow(own)) {
+            own <- head(own, 25)
+            own$label <- reorder(factor(paste0(own$protein, ifelse(own$protein == own$cytokine, "", paste0(" (", own$cytokine, ")")))), own$correlation)
+            own$agreement <- factor(own$agreement, c("agree", "agree, but other responses fit better", "opposite", "not shown"))
+            print(ggplot(own, aes(correlation, label, colour = agreement)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_point(size = 2.5) + scale_colour_manual(values = c(agree = "#0072B2", "agree, but other responses fit better" = "#56B4E9", opposite = "#D55E00", "not shown" = "grey60")) + guides(colour = guide_legend(nrow = 2)) + labs(x = "Correlation of the cytokine in plasma with the response of the cells", y = NULL, colour = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom"))
+            cat("\n\n")
+        }
+        tables <- files("_activity_results.tsv")
+        for (table in tables[startsWith(basename(tables), paste0(name, "_", result$data, "_"))]) {
+            tested <- read(table)
+            if (!("fdr" %in% names(tested)) || !nrow(tested)) next
+            for (contrast in unique(tested$contrast)) {
+                part <- tested[tested$contrast == contrast, ]
+                changed <- head(part[part$significant == "yes", ], 10)
+                cat("- ", part$model[1], ", ", part$panel[1], " (", contrast, "): ", sum(part$significant == "yes"), " of ", nrow(part), " differ", if (nrow(changed)) paste0(". ", paste0(changed$assay, " (", changed$direction, ", FDR ", signif(changed$fdr, 2), ")", collapse = "; ")), "\n", sep = "")
+            }
+        }
+        cat("\n")
+    }
+    cat("**Limits:**\n\n", paste0("- ", unlist(one$notes), "\n"), "\n", sep = "")
+}
+```
+
+## Which proteins could lie in between?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_mediation.json")
+if (!length(found)) say("No model has `mediation`.")
+if (length(found)) say("If an exposure changes a protein and the protein changes the outcome, a part of the effect may run through the protein. The numbers show what would fit to this idea. They cannot prove it.")
+for (path in found) {
+    one <- jsonlite::fromJSON(path)
+    say("### ", one$question, if (length(found) > 1) paste0(" (", one$analysis, ")"))
+    if (one$status != "done") {
+        say("No result: ", one$reason, ".")
+        next
+    }
+    if (one$order != "in_time") say("**Exploratory.** The order in time is not confirmed.")
+    say(one$sentence)
+    table <- read.delim(sub("[.]json$", ".tsv", path), quote = "")
+    table <- head(table[!is.na(table$indirect_effect), ], 20)
+    if (nrow(table)) {
+        table$assay <- reorder(factor(table$assay), table$indirect_effect)
+        print(ggplot(table, aes(indirect_effect, assay)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = indirect_low, xmax = indirect_high), colour = "#0072B2") + labs(x = paste0("Change of ", one$outcome, " through the protein, for ", one$step), y = NULL) + theme_minimal(base_size = 12))
+        cat("\n\n")
+        print(knitr::kable(table[order(table$p), c("assay", "fdr", "indirect_effect", "total_effect", "percent_through_protein", "e_value_of_interval")], digits = 3, row.names = FALSE, col.names = c("Protein", "FDR", "Through the protein", "Whole effect", "Percent through the protein", "E-value")))
+        cat("\n\n")
+    }
+    cat("**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")
+}
+```
+
+## Which genetic variants change a protein?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_genotypes.json")
+declined <- Filter(function(path) jsonlite::fromJSON(path)$status != "done", c(files("_phenotypes.json"), found))
+if (!length(files("_phenotypes.json"))) say("No genotypes were given (`--genotypes`).")
+for (path in declined) say("Not tested for ", sub("_(phenotypes|genotypes).json$", "", basename(path)), ": ", jsonlite::fromJSON(path)$sentence)
+if (length(files("_pqtl.json"))) say("Many people carry variants that raise or lower the level of a protein. A variant near the gene of the protein (cis) usually acts on this protein alone. A variant far away (trans) acts through something else. Such variants show which proteins are under genetic control. They say nothing about a disease yet.")
+for (path in files("_pqtl.json")) {
+    name <- sub("_pqtl.json$", "", basename(path))
+    one <- jsonlite::fromJSON(path)
+    if (length(files("_pqtl.json")) > 1) say("### ", name)
+    say("**", one$sentence, "** ", one$people, " people were tested.")
+    table <- read.delim(sub("[.]json$", "_regions.tsv", path), quote = "", colClasses = c(chromosome = "character"))
+    places <- read.delim(sub("[.]json$", "_proteins.tsv", path), quote = "", colClasses = c(chromosome = "character"))
+    if (nrow(table)) {
+        # Position of the variant against the position of the gene. Near variants lie on the diagonal
+        table$gene_chromosome <- places$chromosome[match(table$feature_id, places$feature_id)]
+        table$gene_start <- places$start[match(table$feature_id, places$feature_id)]
+        drawn <- table[!is.na(table$gene_start) & table$gene_chromosome %in% 1:22, ]
+        if (nrow(drawn)) {
+            ends <- vapply(1:22, function(k) max(0, drawn$position[drawn$chromosome == k], drawn$gene_start[drawn$gene_chromosome == k]), 0)
+            offset <- c(0, cumsum(ends + 1e7 * (ends > 0)))
+            used <- which(ends > 0)
+            drawn$x <- offset[as.integer(drawn$chromosome)] + drawn$position
+            drawn$y <- offset[as.integer(drawn$gene_chromosome)] + drawn$gene_start
+            middle <- offset[used] + ends[used] / 2
+            all <- c(0, max(offset))
+            print(ggplot(drawn, aes(x, y, colour = type, shape = type)) + geom_point(size = 2) + scale_colour_manual(values = c(cis = "#0072B2", trans = "#D55E00")) + scale_x_continuous(breaks = middle, labels = used, limits = all) + scale_y_continuous(breaks = middle, labels = used, limits = all) + labs(x = "Chromosome of the variant", y = "Chromosome of the gene of the protein", colour = NULL, shape = NULL))
+            cat("\n\n")
+        }
+        print(knitr::kable(head(table[c("assay", "variant", "type", "beta", "log10p", "percent_explained", "variants_in_set", "protein_changed", "proteins_here")], 20), digits = 2, row.names = FALSE, col.names = c("Protein", "Best variant", "Place", "Effect (SD)", "-log10 P", "Explains (%)", "Probable variants", "Changes the protein itself", "Proteins changed here")))
+        cat("\n\n")
+        changed <- unique(table$assay[table$protein_changed == "yes"])
+        if (length(changed)) say("**Be careful with ", paste(head(changed, 20), collapse = ", "), if (length(changed) > 20) " and others", ".** The variant changes the protein itself. The antibody can bind worse, although the amount is the same. Look for support from another platform or from gene expression.")
+    }
+    swaps <- sub("[.]json$", "_swaps.tsv", path)
+    if (file.exists(swaps)) {
+        swaps <- read.delim(swaps, quote = "", colClasses = "character")
+        swaps <- swaps[swaps$status != "no sign of a swap", ]
+        if (nrow(swaps)) {
+            say("**These samples fit the genotypes of somebody else better:**")
+            print(knitr::kable(swaps[c("sample", "subject_id", "fits_genotypes_of", "status")], row.names = FALSE, col.names = c("Sample", "Person", "Fits the genotypes of", "Result")))
+            cat("\n\n")
+        }
+    }
+    steps <- unlist(lapply(c("_phenotypes.json", "_genotypes.json"), function(end) jsonlite::fromJSON(file.path(params$folder, paste0(name, end)))$notes))
+    cat("**Limits and steps:**\n\n", paste0("- ", c(one$notes, steps), "\n"), "\n", sep = "")
+}
+```
+
+## Does genetics support a cause?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_genetics.tsv")
+if (!length(found)) say("No genetic studies were given (`--genetic_studies`).")
+if (length(found)) say("People inherit variants that raise or lower a protein for their whole life. If these variants also change the risk of an outcome, the protein may be one of its causes. This holds only if the variants act on the outcome through this protein alone, which cannot be proven. A result is called supported if both studies also share the same variant.")
+for (path in found) {
+    table <- read.delim(path, quote = "", colClasses = c(uniprot = "character"))
+    if (!nrow(table)) next
+    say("### ", table$protein_study[1], " and ", table$outcome[1])
+    count <- table(factor(table$support, c("supported", "weak", "no effect found", "not tested")))
+    say(paste0(names(count), ": ", count, collapse = ", "), ".")
+    shown <- head(table[table$support %in% c("supported", "weak"), ], 25)
+    if (!nrow(shown)) next
+    shown$name <- factor(ifelse(is.na(shown$protein) | shown$protein == "", shown$uniprot, shown$protein))
+    shown$name <- reorder(shown$name, shown$effect)
+    print(ggplot(shown, aes(effect, name, colour = support, shape = support)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = ci_low, xmax = ci_high)) + scale_colour_manual(values = c(supported = "#009E73", weak = "#E69F00")) + labs(x = "Effect of one standard deviation more of the protein on the outcome", y = NULL, colour = NULL, shape = NULL) + theme_minimal(base_size = 12))
+    cat("\n\n")
+    weak <- shown[shown$reason != "", ]
+    if (nrow(weak)) cat(paste0("- **", weak$name, "**, ", weak$support, ": ", weak$reason, "\n"), "\n", sep = "")
+}
+```
+
+## What do all results say together about a cause?
+
+```{r}
+#| results: asis
+found <- files("causal_evidence.tsv")
+if (!length(found)) say("This needs genetic studies (`--genetic_studies`).")
+if (length(found)) {
+    table <- read.delim(found, quote = "", colClasses = c(uniprot = "character"))
+    say("For each outcome of the genetic studies, the difference between the people of this study is shown next to the genetics and the mediation. Results that disagree come first. No line of evidence proves a cause.")
+    if (!nrow(table)) say("No protein has evidence for one of the outcomes.")
+    for (outcome in unique(table$outcome)) for (study in unique(table$protein_study[table$outcome == outcome])) {
+        part <- table[table$outcome == outcome & table$protein_study == study, ]
+        say("### ", outcome, ", proteins of ", study)
+        for (name in unique(part$conclusion)) {
+            these <- part$assay[part$conclusion == name]
+            cat("- **", toupper(substr(name, 1, 1)), substring(name, 2), " (", length(these), "):** ", paste(head(these, 15), collapse = ", "), if (length(these) > 15) " and others", ". ", part$sentence[part$conclusion == name][1], "\n", sep = "")
+        }
+        cat("\n")
+        shown <- part[part$genetic_support %in% c("supported", "weak"), ]
+        if (!nrow(shown)) next
+        shown <- head(shown, 25)
+        drug <- c(yes = "yes", no = "no")[shown$drug_target]
+        print(knitr::kable(data.frame(Protein = shown$assay, Conclusion = shown$conclusion, `This study` = ifelse(shown$observed_grade %in% c(NA, ""), "not found", paste0(shown$observed_direction, " (", shown$observed_grade, ")")), Genetics = shown$genetic_support, `Same direction` = shown$same_direction, `Drug target` = ifelse(is.na(drug), "not known", drug), Passed = shown$passed, Failed = shown$failed, `Cannot be tested` = shown$cannot_be_tested, check.names = FALSE), format = "pipe", row.names = FALSE))
+        cat("\n\n")
+    }
+    assumed <- read.delim(files("causal_assumptions.tsv"), quote = "", colClasses = "character")
+    if (nrow(assumed)) {
+        say("**What has to be true.** The last three columns count these assumptions. The table shows for how many proteins each one was tested. Every assumption of each protein is in `causal_assumptions.tsv`.")
+        count <- table(factor(assumed$assumption, unique(assumed$assumption)), factor(assumed$state, c("passed", "failed", "cannot be tested")))
+        print(knitr::kable(data.frame(Assumption = rownames(count), Passed = count[, 1], Failed = count[, 2], `Cannot be tested` = count[, 3], check.names = FALSE), format = "pipe", row.names = FALSE))
+        cat("\n\n")
+    }
+}
+```
+
 ## What is known about these proteins?
 
 ```{r}
@@ -210,18 +533,53 @@ strong <- do.call(rbind, lapply(graded, function(x) if ("evidence" %in% names(x)
 strong <- if (is.null(strong)) data.frame() else strong[order(strong$fdr), ]
 if (nrow(strong)) strong <- strong[!duplicated(strong$uniprot), ]
 if (!nrow(known)) say("This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
+    # The table of the user can lack a column
+    column <- function(row, name) if (is.null(row[[name]])) "" else row[[name]]
     say("The ", min(20, nrow(strong)), " most significant proteins without a grade D. The information describes the protein in healthy people. It does not say where a difference in this study comes from.")
     for (i in seq_len(min(20, nrow(strong)))) {
         one <- known[known$uniprot == strong$uniprot[i], ]
         if (!nrow(one)) next
         partners <- intersect(strsplit(one$linked_to, ", ")[[1]], strong$assay)
         parts <- c(one[["function"]], if (nzchar(one$location)) paste0("Usual place: ", one$location, "."), if (nzchar(one$tissues)) paste0("Highest gene activity: ", one$tissues, "."), if (nzchar(one$blood_cells)) paste0("Blood cells: ", one$blood_cells, "."),
-            if (one$drug_target == "yes") "Target of an approved drug.", if (length(partners)) paste0("Binds to, or forms a complex with, other significant proteins: ", paste(partners, collapse = ", "), "."))
+            if (one$drug_target == "yes") "Target of an approved drug.", if (nzchar(column(one, "drugs"))) paste0("Drugs: ", one$drugs, if (nzchar(one$drug_diseases)) paste0(", tested for ", one$drug_diseases), "."), if (length(partners)) paste0("Binds to, or forms a complex with, other significant proteins: ", paste(partners, collapse = ", "), "."))
         cat("- **", strong$assay[i], "**", if (nzchar(one$name)) paste0(" (", one$name, ")"), ", ", strong$direction[i], ". ", paste(parts[nzchar(parts)], collapse = " "), "\n", sep = "")
     }
     cat("\n")
     origin <- read.delim(files("protein_context_sources.tsv"), quote = "")
     say("Sources: ", paste0(origin$version, " (", origin$licence, ")", collapse = ", "), ".")
+}
+```
+
+```{r}
+#| results: asis
+binding <- files("binding_pairs.tsv")
+binding <- if (length(binding)) read.delim(binding, quote = "") else data.frame()
+if (nrow(binding)) binding <- binding[binding$pattern != "only one is significant", ]
+if (nrow(binding)) {
+    cat("## Do proteins that bind each other change together?\n\n")
+    say("Both proteins of each pair are significant. The table is a description, not a test: two proteins can change together without binding in these people. A receptor in plasma is mostly a part that was cut off from the cells. It can catch its signal, so if both are higher, less of the signal can be free to act.")
+    binding <- binding[order(pmax(binding$fdr_1, binding$fdr_2)), ]
+    known <- !is.null(binding$signal) & !is.na(binding$signal) & nzchar(binding$signal)
+    binding$roles <- ifelse(known, paste0(binding$signal, ifelse(binding$blocks_receptor %in% "yes", " blocks ", " acts on "), binding$receptor), "")
+    print(knitr::kable(head(data.frame(Model = binding$model, Comparison = binding$contrast, `First protein` = binding$protein_1, Effect = binding$effect_1, `Second protein` = binding$protein_2, Effect = binding$effect_2, Pattern = binding$pattern, `Signal and receptor` = binding$roles, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
+}
+```
+
+```{r}
+#| results: asis
+profiles <- files("disease_profiles.tsv")
+profiles <- if (length(profiles)) read.delim(profiles, quote = "") else data.frame()
+if (length(files("disease_profiles.tsv"))) cat("## Is the result specific for this question?\n\n")
+if (length(files("disease_profiles.tsv")) && !nrow(profiles)) say("Too few proteins are both in the published profiles and in this study.")
+if (nrow(profiles)) {
+    say("The effects of this study were compared with published effects of diseases. A high correlation means that the same proteins change in the same direction. It does not mean that the people of this study have that disease. Published diseases that used the same healthy group look more similar than they are.")
+    profiles <- profiles[order(-abs(profiles$correlation_of_effects)), ]
+    print(knitr::kable(head(data.frame(Model = profiles$model, Comparison = profiles$contrast, Disease = profiles$profile, `Shared proteins` = profiles$shared_proteins, `Correlation of effects` = profiles$correlation_of_effects, `Significant here` = profiles$significant, `Same direction (%)` = profiles$same_direction_percent, check.names = FALSE), 20), format = "pipe", digits = 2, row.names = FALSE))
+    specific <- read.delim(files("disease_specificity.tsv"), quote = "")
+    general <- specific[specific$specificity == "general", ]
+    if (nrow(general)) say("These proteins change in at least half of the published diseases. They are a general sign of illness, not a marker of one disease: ", paste(head(unique(general$assay), 30), collapse = ", "), ".")
+    few <- sum(specific$specificity == "too few profiles")
+    if (few) say("For ", few, " significant results, fewer than 5 diseases had the protein. That is too few to say if a protein is specific.")
 }
 ```
 

@@ -27,6 +27,18 @@ input:
   - traits:
       type: list
       description: Names of the traits and covariates of the models
+  - links:
+      type: file
+      description: Pairs of measured proteins that bind each other, or []
+      pattern: "protein_links.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
+  - profiles:
+      type: file
+      description: Published effects of diseases with the columns profile, uniprot, effect and fdr, or []
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
 output:
   models:
     - model_comparison.tsv:
@@ -40,6 +52,20 @@ output:
         type: file
         description: How closely every two traits are related
         pattern: "trait_links.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  pairs:
+    - binding_pairs.tsv:
+        type: file
+        description: Measured proteins that bind each other, with the effects of both
+        pattern: "binding_pairs.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  profiles:
+    - disease_*.tsv:
+        type: file
+        description: Correlation with each published disease, and the number of diseases for each significant protein
+        pattern: "disease_*.tsv"
         ontologies:
           - edam: http://edamontology.org/format_3475
   versions:

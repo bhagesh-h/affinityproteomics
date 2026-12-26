@@ -1,0 +1,79 @@
+{
+    "study - stub": {
+        "content": [
+            {
+                "features": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pattern_features.tsv:md5,f1adf7c2df0758fc149936ea34b9e8ec"
+                    ]
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_patterns.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "patterns": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_patterns.tsv:md5,f1adf7c2df0758fc149936ea34b9e8ec"
+                    ]
+                ],
+                "traits": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pattern_traits.tsv:md5,f1adf7c2df0758fc149936ea34b9e8ec"
+                    ]
+                ],
+                "variance": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pattern_variance.tsv:md5,f1adf7c2df0758fc149936ea34b9e8ec"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,4d9e9f27c10e3f4b2bd9605727205239"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T14:07:37.616461581",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - patterns of three kinds of data": {
+        "content": [
+            {
+                "analysis": "study",
+                "patterns": 3,
+                "shared": 1,
+                "runs": 5,
+                "samples": 130,
+                "notes": [
+                    "7 of 10 patterns did not come back in parts of the people and are left out",
+                    "Patterns are compared with the traits in one sample of each person"
+                ]
+            },
+            [
+                "versions.yml:md5,0c4e90b61de3b14fec27bfc90294d3d0"
+            ]
+        ],
+        "timestamp": "2026-12-26T14:10:49.022232782",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

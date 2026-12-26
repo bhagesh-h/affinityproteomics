@@ -1,0 +1,78 @@
+nextflow_process {
+
+    name "Test Process NPX_CLASSIFY"
+    script "../main.nf"
+    process "NPX_CLASSIFY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/classify"
+    tag "npx/explore"
+    tag "npx/omics"
+
+    setup {
+        run("NPX_EXPLORE") {
+            script "../../explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age']
+                """
+            }
+        }
+        run("NPX_OMICS") {
+            script "../../omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[
+                    file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)
+                ], [
+                    [name: 'blood_rna', type: 'rna', is_log_scale: false, sample_column: 'sample_id', file: 'omics_rna.tsv.gz'],
+                    [name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id', file: 'omics_metabolites.tsv.gz']
+                ]] }
+                """
+            }
+        }
+    }
+
+    test("study - groups that only the proteins separate") {
+        when {
+            process {
+                """
+                input[0] = NPX_OMICS.out.blocks.map { entry -> entry + [[name: 'cases', question: 'Can cases be told apart from controls?', trait: 'group', trait_type: 'binary', reference: 'control', prediction: true, subset: [column: 'timepoint', equals: 'V1']]] }
+                """
+            }
+        }
+        then {
+            assert process.success
+            def table = { path -> def lines = file(path).readLines().collect { line -> line.split('\t', -1).toList() }; lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() } }
+            def performance = table(process.out.performance[0][2]).collectEntries { row -> [row.uses, row.value.toDouble()] }
+            assert performance.proteins > 0.9
+            // Nothing is planted in the metabolites, and the combination is not better than the proteins
+            assert performance.plasma_metabolites < 0.7
+            def json = path(process.out.json[0][2]).json
+            assert json.best_single == 'proteins'
+            assert json.sentence.contains('It is not shown that the combination is better')
+            assert snapshot(json.people, process.out.versions).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true), [name: 'cases', question: 'Can cases be told apart from controls?', trait: 'group', trait_type: 'binary', reference: 'control', prediction: true, subset: [column: 'timepoint', equals: 'V1']]]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

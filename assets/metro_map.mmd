@@ -4,7 +4,7 @@
 %%metro file: models_in | YAML
 %%metro file: check_out | TSV
 %%metro file: norm_out | RDS
-%%metro file: genotypes_in | GWAS
+%%metro file: genotypes_in | VCF
 %%metro file: omics_in | TSV
 %%metro file: stats_out | TSV
 %%metro file: report_out | HTML
@@ -14,7 +14,7 @@
 %%metro line: olink | Olink, one dataset | #0072B2
 %%metro line: separate | Olink, datasets without shared samples | #009E73
 %%metro line: bridged | Olink, datasets joined by shared samples | #E69F00
-%%metro line: other | SomaScan or NULISA, one dataset | #CC79A7
+%%metro line: other | SomaScan, NULISA or mass spectrometry | #CC79A7
 %%metro legend: bl
 %%metro font_scale: 1.6
 %%metro stroke_scale: 1.3
@@ -27,7 +27,6 @@
 %%metro grid: association | 2,1
 %%metro grid: enrichment | 1,1
 %%metro grid: groups | 0,1
-%%metro grid: integrate | 1,2
 %%metro grid: report | 0,2
 
 graph LR
@@ -37,6 +36,7 @@ graph LR
         openpyxl[openpyxl]
         arrow[PyArrow]
         checknpx[OlinkAnalyze]
+        limpa[limpa]
         pandas[pandas]
         check_out[ ]
         samples_in[ ]
@@ -47,7 +47,8 @@ graph LR
         arrow -->|olink,separate,bridged| checknpx
         checknpx -->|olink,separate,bridged| pandas
         pandas -->|olink,separate,bridged,other| check_out
-        arrow -->|other| pandas
+        arrow -->|other| limpa
+        limpa -->|other| pandas
         samples_in -->|olink,separate,bridged,other| schema
     end
 
@@ -102,6 +103,7 @@ graph LR
         wikipathways[WikiPathways]
         kegg[KEGG]
         go[Gene Ontology]
+        complexportal[Complex Portal]
         hpa[Human Protein Atlas]
         camera[cameraPR]
 
@@ -109,65 +111,69 @@ graph LR
         reactome -->|olink,separate,bridged,other| wikipathways
         wikipathways -->|olink,separate,bridged,other| kegg
         kegg -->|olink,separate,bridged,other| go
-        go -->|olink,separate,bridged,other| hpa
+        go -->|olink,separate,bridged,other| complexportal
+        complexportal -->|olink,separate,bridged,other| hpa
         hpa -->|olink,separate,bridged,other| camera
     end
 
-    subgraph groups [Networks and scores]
+    subgraph groups [Networks, scores, prediction and genetics]
         %%metro direction: RL
         wgcna[WGCNA]
         organage[OrganAge]
         pac[PAC]
         string[STRING]
+        cellphonedb[CellPhoneDB]
+        opentargets[Open Targets]
+        glmnet[glmnet]
+        coloc[coloc]
 
         wgcna -->|olink,separate,bridged,other| organage
         organage -->|olink,separate,bridged| pac
         pac -->|olink,separate,bridged| string
         organage -->|other| string
+        string -->|olink,separate,bridged,other| cellphonedb
+        cellphonedb -->|olink,separate,bridged,other| opentargets
+        opentargets -->|olink,separate,bridged,other| glmnet
+        glmnet -->|olink,separate,bridged,other| coloc
     end
 
-    subgraph report [Report]
+    subgraph report [Genotypes, other data and report]
+        genotypes_in[ ]
+        plink[PLINK 2]
+        regenie[regenie]
+        susie[susieR]
+        omics_in[ ]
+        cytosig[CytoSig]
+        progeny[PROGENy]
+        collectri[CollecTRI]
+        decoupler[decoupleR]
+        mofa[MOFA2]
+        mixomics[mixOmics]
         context_in[ ]
         ggplot[ggplot2]
+        knitr[knitr]
         quarto[Quarto]
         report_out[ ]
         multiqc[MultiQC]
         multiqc_out[ ]
 
+        genotypes_in -->|olink,separate,bridged,other| plink
+        plink -->|olink,separate,bridged,other| regenie
+        regenie -->|olink,separate,bridged,other| susie
+        susie -->|olink,separate,bridged,other| cytosig
+        omics_in -->|olink,separate,bridged,other| cytosig
+        cytosig -->|olink,separate,bridged,other| progeny
+        progeny -->|olink,separate,bridged,other| collectri
+        collectri -->|olink,separate,bridged,other| decoupler
+        decoupler -->|olink,separate,bridged,other| mofa
+        mofa -->|olink,separate,bridged,other| mixomics
+        mixomics -->|olink,separate,bridged,other| ggplot
         context_in -->|olink,separate,bridged,other| ggplot
-        ggplot -->|olink,separate,bridged,other| quarto
+        ggplot -->|olink,separate,bridged,other| knitr
+        knitr -->|olink,separate,bridged,other| quarto
         quarto -->|olink,separate,bridged,other| report_out
         quarto -->|olink,separate,bridged,other| multiqc
         multiqc -->|olink,separate,bridged,other| multiqc_out
-    end
-
-    subgraph integrate [Planned: mass spectrometry, prediction, genetics, multi-omics]
-        limpa[limpa]
-        glmnet[glmnet]
-        plink[PLINK 2]
-        regenie[regenie]
-        susie[susieR]
-        coloc[coloc]
-        mofa[MOFA2]
-        mixomics[mixOmics]
-        decoupler[decoupleR]
-        complexportal[Complex Portal]
-        opentargets[Open Targets]
-        genotypes_in[ ]
-        omics_in[ ]
-
-        limpa -->|olink,separate,bridged,other| glmnet
-        glmnet -->|olink,separate,bridged,other| plink
-        plink -->|olink,separate,bridged,other| regenie
-        regenie -->|olink,separate,bridged,other| susie
-        susie -->|olink,separate,bridged,other| coloc
-        coloc -->|olink,separate,bridged,other| mofa
-        mofa -->|olink,separate,bridged,other| mixomics
-        mixomics -->|olink,separate,bridged,other| decoupler
-        decoupler -->|olink,separate,bridged,other| complexportal
-        complexportal -->|olink,separate,bridged,other| opentargets
-        genotypes_in -->|olink,separate,bridged,other| plink
-        omics_in -->|olink,separate,bridged,other| mofa
     end
 
     pandas -->|olink,separate,bridged| lod
@@ -178,5 +184,4 @@ graph LR
     survival -->|olink,bridged,other| msigdb
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
-    string -->|olink,separate,bridged,other| ggplot
-    multiqc -->|olink,separate,bridged,other| limpa
+    coloc -->|olink,separate,bridged,other| plink

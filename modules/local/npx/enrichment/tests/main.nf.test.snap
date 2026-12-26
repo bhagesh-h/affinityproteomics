@@ -141,5 +141,46 @@
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
         }
+    },
+    "study - complexes have their own limits": {
+        "content": [
+            [
+                [
+                    "THREE_OF_THREE",
+                    "higher",
+                    "yes",
+                    "3",
+                    "3",
+                    "no"
+                ],
+                [
+                    "HALF",
+                    "higher",
+                    "yes",
+                    "2",
+                    "4",
+                    "yes"
+                ],
+                [
+                    "UNCHANGED",
+                    "higher",
+                    "no",
+                    "2",
+                    "2",
+                    "yes"
+                ]
+            ],
+            [
+                "contrast\tnote",
+                "case-control\tcomplexes: 3 of 5 gene sets were tested",
+                "case-control\tThe other gene sets have fewer than 5 measured members, less than 10% of the members measured, or more than 500 members",
+                "case-control\tProtein complexes have their own limits: at least 2 measured members and 50% of the members"
+            ]
+        ],
+        "timestamp": "2026-12-26T14:40:53.265322867",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
     }
 }

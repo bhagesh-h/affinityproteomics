@@ -1,0 +1,3 @@
+role,name,file,type,n,case_fraction,build,ancestry,people,model,source
+protein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up
+outcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up

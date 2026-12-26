@@ -33,6 +33,9 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     samples     //    path: sample table, or []
     models      // channel: value, list of the models as maps
     replication //    path: results of an independent study, or []
+    genetics    // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
+    genotypes   // channel: value, map with the files of the genotypes, empty without genotypes
+    omics       // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
 
     main:
 
@@ -60,8 +63,15 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.score_models ? file(params.score_models, checkIfExists: true) : [],
         params.aging_clocks,
         replication,
+        genetics,
+        genotypes,
+        omics,
+        params.skip_activity,
+        params.activity_signatures ? file(params.activity_signatures, checkIfExists: true) : [],
+        params.skip_rna_models,
         params.skip_context,
         params.context_annotation ? file(params.context_annotation, checkIfExists: true) : [],
+        params.disease_profiles ? file(params.disease_profiles, checkIfExists: true) : [],
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -92,9 +102,19 @@ workflow {
         params.samples,
         params.models,
         params.replication,
+        params.disease_profiles,
         params.score_models,
         params.aging_clocks,
         params.accept_noncommercial_clocks,
+        params.genetic_studies,
+        params.confirm_genetic_assumptions,
+        params.genotypes,
+        params.genotype_build,
+        params.genotype_samples,
+        params.genotype_covariates,
+        params.gene_positions,
+        params.variant_consequences,
+        params.omics,
         params.lod_method,
         params.lod_group,
         params.within_normalisation,
@@ -112,7 +132,10 @@ workflow {
         PIPELINE_INITIALISATION.out.lod_files,
         PIPELINE_INITIALISATION.out.samples,
         PIPELINE_INITIALISATION.out.models,
-        PIPELINE_INITIALISATION.out.replication
+        PIPELINE_INITIALISATION.out.replication,
+        PIPELINE_INITIALISATION.out.genetics,
+        PIPELINE_INITIALISATION.out.genotypes,
+        PIPELINE_INITIALISATION.out.omics
     )
     //
     // SUBWORKFLOW: Run completion tasks

@@ -10,7 +10,16 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 ### `Added`
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
+- Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`)
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
+- Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
+- The same models and gene sets for the RNA, and a joint test of each gene set over proteins and RNA that respects the background of both
+- Activity of cytokines, pathways and transcription factors from the RNA of the same people, with your models, and a comparison of the cytokines in plasma with the response of the cells (decoupleR, CytoSig, PROGENy, CollecTRI)
+- Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
+- Genetic variants that change the level of a protein (`--genotypes`), with PLINK 2, regenie and susieR: near the gene and far away, the variants that could be the reason, variants that change the protein itself, and swapped samples
+- Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`)
+- All evidence for a cause side by side: your model, genetics, mediation and own genotypes, with the assumptions that passed, failed or cannot be tested, and a draft for the STROBE-MR checklist
+- Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with calibration, net benefit, datasets that are kept back, and the smallest panel of proteins that is good enough
 - Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)
 - Published aging clocks for Olink Explore 3072 and SomaScan, for the whole body and for single organs (`--aging_clocks`)
 - Comparison of different products that measured the same people, protein by protein
@@ -21,7 +30,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Template of the sample table with the IDs filled in, if `--samples` is not given
 - Profile `cohort25` with the stricter filters of published cohort studies
 - `--check_only` to list all findings without stopping
-- MultiQC tables of the datasets and the findings
+- MultiQC tables of the datasets, the findings and the samples, the status of each block, and a picture of the plates
 - Limit of detection from negative controls, a fixed LOD file or the export (`--lod_method`), with the share of samples below it for each assay
 - Precision, vendor warnings and agreement between assays of the same protein for each assay (`--max_intra_cv`, `--max_inter_cv`)
 - Unusual samples by spread, median, principal components and internal controls, with the vendor status of each block (`--outlier_sd`, `--max_control_deviation`)
@@ -33,13 +42,15 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Bridging of datasets that share samples, with OlinkAnalyze within a product and median centring between products, tested with samples that were not used for the calculation (`--min_bridges`, `--bridge_reference`, `--skip_bridging`)
 - Models for groups, numbers, ordered levels, repeated measurements, subgroups and survival, with limma, variancePartition and survival, and meta-analysis with metafor (`--fdr`, `--skip_differential`)
 - Checks of the study design, of values below the limit of detection, and of the robustness of significant proteins (`--skip_robustness`)
-- Gene sets with cameraPR and the measured proteins as background, from Hallmark, Reactome, WikiPathways, KEGG MEDICUS, Gene Ontology, the tissues and blood cells of the Human Protein Atlas, or your own file (`--gene_sets`, `--gene_set_collections`, `--enrichment_min_set`, `--enrichment_max_set`, `--enrichment_min_coverage`, `--enrichment_min_proteins`, `--set_overlap`, `--skip_enrichment`)
+- Gene sets with cameraPR and the measured proteins as background, from Hallmark, Reactome, WikiPathways, KEGG MEDICUS, Gene Ontology, the complexes of Complex Portal, the tissues and blood cells of the Human Protein Atlas, or your own file (`--gene_sets`, `--gene_set_collections`, `--enrichment_min_set`, `--enrichment_max_set`, `--enrichment_min_coverage`, `--enrichment_min_proteins`, `--set_overlap`, `--skip_enrichment`)
 - One R object (SummarizedExperiment) and plain tables with all values, samples and proteins
 - Principal components, the traits that they follow, and the share of the differences that each trait explains
 - Groups of proteins that rise and fall together with WGCNA, checked in random halves of the samples and tested with your models (`--skip_modules`, `--module_min_samples`)
 - Comparison with an independent study, for proteins that are found again (`--replication`)
 - Comparison of the models with each other and of their traits, to see which results are the same finding
+- Comparison with published diseases, to see if a protein is specific or a general sign of illness (`--disease_profiles`), and proteins that bind each other side by side
 - Function, usual place, tissues, blood cells, drug targets and binding partners of the significant proteins, from the Human Protein Atlas and STRING (`--skip_context`, `--context_annotation`)
+- Which protein of a binding pair is the signal and which one the receptor (CellPhoneDB), and on request the drugs that act on each protein (Open Targets, `--drug_information`)
 - One score per sample for each gene set, tested with the models if you chose the sets before (`--score_sets`)
 - Evidence grades with reasons, results as sentences, and a study report in one HTML file
 - `--qc_only` to stop after the quality control
@@ -48,6 +59,9 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 
 ### `Fixed`
 
+- The genetic support had no address of its Singularity image, so it only worked with Docker and Conda
+- Files without plate names stopped the exploration and the models with an error
+- Gene sets were called significant too often, because the proteins of a set go together in blood more than the default of cameraPR expects. The pipeline now uses values that were tested with public Olink data
 - Concentrations (`quant_type` set to `QUANT`) were put on the log2 scale twice: once when they were read, and again in the quality control, the normalisation and the models. NPX values were not affected
 
 ### `Dependencies`

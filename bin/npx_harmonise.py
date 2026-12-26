@@ -18,7 +18,7 @@ from npx_common import (
 )  # fmt: skip
 
 SAMPLE_TYPES = {"SAMPLE", "SAMPLE_CONTROL", "PLATE_CONTROL", "NEGATIVE_CONTROL"}
-VALUE_COLUMNS = {"npx": "NPX", "quantified": "QUANT", "npq": "NPQ", "rfu": "RFU"}
+VALUE_COLUMNS = {"npx": "NPX", "quantified": "QUANT", "npq": "NPQ", "rfu": "RFU", "log2_intensity": "log2 intensity"}
 QC_VALUES = {"pass": "PASS", "passed": "PASS", "warn": "WARN", "warning": "WARN", "flag": "WARN", "fail": "FAIL", "failed": "FAIL"}
 ASSAY_TYPES = {"assay", "ext_ctrl", "inc_ctrl", "amp_ctrl", "det_ctrl", "hyb_ctrl", "other"}
 
@@ -215,6 +215,12 @@ def main():
     if info["layout"] == "wide":
         log.add("file", "layout", 1, "wide export changed to a long table with OlinkAnalyze")
         frame = read_long(args.input, inspect_export(args.input))
+    elif info["layout"] == "peptides":
+        made = inspect_export(args.input)
+        log.add("file", "layout", 1, f"peptides of {info['software']} changed to one value for each protein with limpa")
+        for note in filter(None, made["metadata"].get("notes", "").split("\n")):
+            log.add("file", "peptides", 1, note)
+        frame = read_long(args.input, made)
     else:
         frame = read_long(args.input, info)
     if info["line_ends"] not in (None, "LF", "CRLF", "none"):

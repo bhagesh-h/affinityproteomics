@@ -8,6 +8,7 @@ well_id	AUTO_WELLPOSITION	2
 feature_id	OlinkID	1
 feature_id	SeqId	2
 feature_id	AlamarTargetID	3
+feature_id	ProteinGroup	4
 uniprot	UniProt	1
 uniprot	UniprotID	2
 assay	Assay	1
@@ -23,6 +24,7 @@ data_analysis_ref_id	DataAnalysisRefID	1
 npx	NPX	1
 npq	NPQ	1
 rfu	RFU	1
+log2_intensity	Log2Intensity	1
 quantified	Quantified_value	1
 unit	Unit	1
 unit	Quantified_unit	2

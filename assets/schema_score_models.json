@@ -15,8 +15,8 @@
             },
             "platform": {
                 "type": "string",
-                "pattern": "^(olink|somascan|nulisa)(, *(olink|somascan|nulisa))*$",
-                "errorMessage": "Column 'platform' must name the platform the score was made for: olink, somascan or nulisa"
+                "pattern": "^(olink|somascan|nulisa|massspec)(, *(olink|somascan|nulisa|massspec))*$",
+                "errorMessage": "Column 'platform' must name the platform the score was made for: olink, somascan, nulisa or massspec"
             },
             "product": {
                 "type": "string"

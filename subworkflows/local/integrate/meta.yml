@@ -1,0 +1,94 @@
+name: integrate
+description: Connects the proteins with other data of the same people
+keywords:
+  - proteomics
+  - multi-omics
+  - integration
+components:
+  - npx/activity
+  - npx/association
+  - npx/classify
+  - npx/enrichment
+  - npx/factors
+  - npx/joint
+  - npx/omics
+  - npx/rna
+  - npx/signatures
+input:
+  - ch_values:
+      type: file
+      description: |
+        Values, assays and samples of each analysis
+        Structure: [ val(meta), path(matrix), path(features), path(samples) ]
+  - omics:
+      type: list
+      description: |
+        Matrix of each kind of data
+        Structure: [ val(meta), path(matrix) ]
+  - models:
+      type: list
+      description: |
+        Models of the user as a list of maps
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables
+        Structure: [ val(meta), path(tsv) ]
+  - ch_sample_qc:
+      type: file
+      description: |
+        Quality of the samples
+        Structure: [ val(meta), path(tsv) ]
+  - skip_activity:
+      type: boolean
+      description: |
+        Do not estimate the activity of cytokines, pathways and transcription factors
+  - signatures:
+      type: file
+      description: |
+        Published responses of an earlier run, or an empty list to download them
+        Structure: path(tsv.gz)
+  - skip_rna_models:
+      type: boolean
+      description: |
+        Do not test the RNA with the models
+  - ch_results:
+      type: file
+      description: |
+        Results of the models for the proteins
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_gene_sets:
+      type: file
+      description: |
+        Gene sets of the proteins
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_collections:
+      type: file
+      description: |
+        Gene sets in the GMT format, can be an empty list
+        Structure: path(gmt)
+output:
+  - activity:
+      type: file
+      description: |
+        Results of the models for the activity
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - pairs:
+      type: file
+      description: |
+        Protein and another value of the same gene
+        Structure: [ val(meta), path(tsv) ]
+  - patterns:
+      type: file
+      description: |
+        Patterns that the data share, one value for each sample
+        Structure: [ val(meta), path(tsv) ]
+  - tables:
+      type: file
+      description: |
+        All tables for the report
+        Structure: [ val(meta), path(table) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

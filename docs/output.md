@@ -125,29 +125,29 @@ Only with `--samples`. One row per sample of the NPX files. Rows of the sample t
 
 Read it with `pandas.read_parquet()` in Python or `arrow::read_parquet()` in R. An empty cell means that the export does not contain the information.
 
-| Column                       | Description                                                                                                                                                                                                                                                                              |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataset`                    | Name of the dataset                                                                                                                                                                                                                                                                      |
-| `sample_id`                  | ID in the export, as text                                                                                                                                                                                                                                                                |
-| `sample_uid`                 | Unique name of the measured sample: dataset, ID and plate, for some controls also the well                                                                                                                                                                                               |
-| `sample_type`                | `SAMPLE`, `NEGATIVE_CONTROL`, `PLATE_CONTROL` or `SAMPLE_CONTROL`                                                                                                                                                                                                                        |
-| `plate_id`, `well_id`        | Position in the laboratory                                                                                                                                                                                                                                                               |
-| `platform`                   | `olink`, `somascan` or `nulisa`                                                                                                                                                                                                                                                          |
-| `feature_id`                 | Assay (`OlinkID`, `SeqId` or `AlamarTargetID`). Use this column to tell assays apart, because some proteins have several assays                                                                                                                                                          |
-| `uniprot`                    | Protein. Several IDs separated by `;` mean one value for several proteins                                                                                                                                                                                                                |
-| `assay`                      | Name of the assay                                                                                                                                                                                                                                                                        |
-| `assay_type`                 | `assay`, or the kind of internal control                                                                                                                                                                                                                                                 |
-| `panel`, `block`             | Panel and dilution block                                                                                                                                                                                                                                                                 |
-| `panel_version`              | Version or lot of the panel                                                                                                                                                                                                                                                              |
-| `data_analysis_ref_id`       | Reference of the vendor for the data analysis                                                                                                                                                                                                                                            |
-| `value`                      | The measured value                                                                                                                                                                                                                                                                       |
-| `unit`                       | Unit of `value`. `NPX` is relative and on a log2 scale: one unit more is about twice the amount. Do not compare NPX between different proteins. Concentrations are changed to the same scale, for example `log2 pg/mL`. SomaScan values have the unit `log2 RFU` and NULISA values `NPQ` |
-| `pc_npx`, `ext_npx`, `count` | NPX normalised with the plate controls, NPX before plate normalisation, and the sequencing count                                                                                                                                                                                         |
-| `lod_imported`               | Limit of detection written in the export                                                                                                                                                                                                                                                 |
-| `sample_qc`, `assay_qc`      | Quality status of the vendor. `NOT_AVAILABLE` means that the export has no status, not that it passed                                                                                                                                                                                    |
-| `normalization`              | How the vendor normalised the values                                                                                                                                                                                                                                                     |
-| `software_version`           | Version of the vendor software                                                                                                                                                                                                                                                           |
-| `source_file`, `source_row`  | Where the value comes from                                                                                                                                                                                                                                                               |
+| Column                       | Description                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataset`                    | Name of the dataset                                                                                                                                                                                                                                                                                                          |
+| `sample_id`                  | ID in the export, as text                                                                                                                                                                                                                                                                                                    |
+| `sample_uid`                 | Unique name of the measured sample: dataset, ID and plate, for some controls also the well                                                                                                                                                                                                                                   |
+| `sample_type`                | `SAMPLE`, `NEGATIVE_CONTROL`, `PLATE_CONTROL` or `SAMPLE_CONTROL`                                                                                                                                                                                                                                                            |
+| `plate_id`, `well_id`        | Position in the laboratory                                                                                                                                                                                                                                                                                                   |
+| `platform`                   | `olink`, `somascan`, `nulisa` or `massspec`                                                                                                                                                                                                                                                                                  |
+| `feature_id`                 | Assay (`OlinkID`, `SeqId` or `AlamarTargetID`). Use this column to tell assays apart, because some proteins have several assays                                                                                                                                                                                              |
+| `uniprot`                    | Protein. Several IDs separated by `;` mean one value for several proteins                                                                                                                                                                                                                                                    |
+| `assay`                      | Name of the assay                                                                                                                                                                                                                                                                                                            |
+| `assay_type`                 | `assay`, or the kind of internal control                                                                                                                                                                                                                                                                                     |
+| `panel`, `block`             | Panel and dilution block                                                                                                                                                                                                                                                                                                     |
+| `panel_version`              | Version or lot of the panel                                                                                                                                                                                                                                                                                                  |
+| `data_analysis_ref_id`       | Reference of the vendor for the data analysis                                                                                                                                                                                                                                                                                |
+| `value`                      | The measured value                                                                                                                                                                                                                                                                                                           |
+| `unit`                       | Unit of `value`. `NPX` is relative and on a log2 scale: one unit more is about twice the amount. Do not compare NPX between different proteins. Concentrations are changed to the same scale, for example `log2 pg/mL`. SomaScan values have the unit `log2 RFU`, NULISA values `NPQ` and mass spectrometry `log2 intensity` |
+| `pc_npx`, `ext_npx`, `count` | NPX normalised with the plate controls, NPX before plate normalisation, and the sequencing count                                                                                                                                                                                                                             |
+| `lod_imported`               | Limit of detection written in the export                                                                                                                                                                                                                                                                                     |
+| `sample_qc`, `assay_qc`      | Quality status of the vendor. `NOT_AVAILABLE` means that the export has no status, not that it passed                                                                                                                                                                                                                        |
+| `normalization`              | How the vendor normalised the values                                                                                                                                                                                                                                                                                         |
+| `software_version`           | Version of the vendor software                                                                                                                                                                                                                                                                                               |
+| `source_file`, `source_row`  | Where the value comes from                                                                                                                                                                                                                                                                                                   |
 
 ## Limit of detection
 
@@ -558,6 +558,227 @@ The most significant proteins (up to 200) are tested again under other condition
 
 The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. A strong link between the groups and the plates is reported as `serious` or `warning`. No calculation can repair it.
 
+## Prediction
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `prediction/`, only for models with `prediction: true`
+  - `<analysis>_<model>_prediction.json`: the result in words, with its limits
+  - `<analysis>_<model>_performance.tsv`: how good each prediction is, with a 95% interval
+  - `<analysis>_<model>_calibration.tsv`: predicted and observed values in five groups of people
+  - `<analysis>_<model>_decisions.tsv`: net benefit for each threshold, only for two groups
+  - `<analysis>_<model>_subgroups.tsv`: how good the prediction is by sex and age
+  - `<analysis>_<model>_proteins.tsv`: how often each protein was chosen, and its weight in the final model
+  - `<analysis>_<model>_panels.tsv`: how good the prediction is with only 1, 2, 3, 5, 10, 20 or 50 proteins
+  - `<analysis>_<model>_small_panel.tsv`: the proteins of the smallest panel that is good enough, with their weights
+  - `<analysis>_<model>_people.tsv`: the prediction for each person
+  - `<analysis>_<model>_final.tsv`: the final model, fitted to all people
+  - `<analysis>_<model>_score_model.tsv`: the proteins alone and the small panel, as a table for `--score_models` in another study
+
+</details>
+
+Three predictions are compared: the clinical variables alone, the proteins alone, and both together. The method is the elastic net of [glmnet](https://doi.org/10.18637/jss.v033.i01), which chooses a small number of proteins. The clinical variables are always kept in the model.
+
+- **`validation`**: `cross-validation` leaves out a fifth of the people, five times, and repeats this five times. `dataset ... predicted by the others` leaves out a whole dataset. `kept back` are the datasets of `validate_on`.
+- **`value`**: AUC for two groups and C-index for survival (0.5 is chance, 1 is perfect), R2 for numbers (0 is no better than the mean).
+- **`Gain from the proteins`**: the difference between both together and the clinical variables alone. If its interval contains 0, it is not shown that the proteins add something.
+- **`slope`** of the calibration: 1 is ideal. Below 1, the predicted values are too extreme, which is common in small studies.
+- **`chosen_percent`**: in how many repetitions a protein was chosen. Proteins that rise and fall together can replace each other, so a low number does not mean that a protein is not related to the trait.
+- **`loss`** of the panels: how much worse a small panel is than all proteins. The smallest panel that loses at most 0.01 is reported. In each repetition, its proteins are chosen again without the people who are predicted. If the proteins add nothing, no panel is reported.
+- The table of the final model has the weight for one standard deviation. `center` and `spread` are the mean and the standard deviation of the study.
+
+The interval describes the people who were drawn, not the choice of the study. A prediction is usually worse in another hospital or population.
+
+## Other data
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `multiomics/`, only with `--omics`
+  - `<analysis>_omics_people.tsv`: samples and features of each kind of data
+  - `<analysis>_omics_pairs.tsv`: each protein with the values of the same gene in the other data
+  - `<analysis>_omics_swaps.tsv`: does the RNA of each sample fit to its proteins?
+  - `<analysis>_omics.json`: the result in words, with its limits
+  - `<analysis>_patterns.tsv`: one value for each sample and shared pattern
+  - `<analysis>_pattern_variance.tsv`: how strong each pattern is in each kind of data
+  - `<analysis>_pattern_features.tsv`: the features with the largest weight
+  - `<analysis>_pattern_traits.tsv`: technical variables and traits that a pattern follows
+  - `<analysis>_<model>_omics_performance.tsv`, `_omics_features.tsv`, `_omics_groups.json`: all data together against each single one
+
+</details>
+
+- **Pairs.** The correlation of ranks after age, sex and the shares of the blood cells were taken out. With several visits, the first sample of each person is used. Proteins in plasma come from many tissues, and RNA from blood cells only. No agreement does not mean that one of the values is wrong.
+- **Swapped samples.** The pairs that agree best are used as a fingerprint. Two samples are `probably swapped` if each fits best to the other one, and if this is 100 times more likely than no swap, after counting how many swaps are possible. `evidence` is the logarithm (base 10) of this ratio. `does not fit` means that a sample fits much better to somebody else, but not the other way round. With few or weak pairs a swap can stay unnoticed. Nothing is changed.
+- **Shared patterns.** [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) finds them without the groups. The analysis is repeated five times with 80% of the people, and only patterns that come back in at least half of them are kept (`came_back`). `shared` is `yes` if the pattern explains at least 2% of the differences in two or more kinds of data. The others belong to one kind of data only. When a pattern is compared with a trait, each person counts once. A pattern that mainly follows the plate or the dataset is technical.
+- **Groups.** [DIABLO](https://doi.org/10.1093/bioinformatics/bty1054) chooses a few features of each kind of data. All choices are made without the people who are predicted. If the interval of the gain contains 0, the best single kind of data is enough.
+
+The 2,000 features with the largest differences between people are used for the patterns and groups, so that a kind of data does not win only because it has more features.
+
+### Proteins and RNA side by side
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `multiomics/`, only with data of the type `rna` in `--omics`
+  - `<analysis>_<data>_<model>_joint_genes.tsv`: effect of each protein and of the RNA of the same gene
+  - `<analysis>_<data>_<model>_joint_sets.tsv`: gene sets with the results of the proteins, of the RNA, and of both together
+  - `<analysis>_<data>_<model>_joint.json`: the result in words, with its limits
+  - `rna/<analysis>_<data>_<model>_rna_results.tsv`, `_rna_gene_sets.tsv`: your model and the gene sets for the RNA alone
+
+</details>
+
+The RNA is tested with the same models and gene sets as the proteins. A plasma panel measures a small and special part of all genes, so each kind of data is compared with its own background: the genes that it measured. Only then the results of each gene set are joined.
+
+- **Joint P value.** Both results become normal scores with a sign for the direction, and their sum is tested (Stouffer). Two results with the same direction support each other, and opposite ones cancel. The data come from the same people and are not independent, so the dependence is estimated from the gene sets that are clear in neither, plus one standard error (`dependence`). With fewer than 30 such gene sets, a careful value of 0.5 is used.
+- **`supported_by`.** `proteins and RNA`: significant in both, with the same direction. `only both together`: too weak in each one alone. `opposite directions`, `proteins only` and `RNA only` are also results, not mistakes.
+- **Names.** RNA has gene symbols only. Gene sets with UniProt IDs, for example the collection `complexes`, cannot be tested in the RNA. Panels with fewer proteins than `--enrichment_min_proteins` have no gene set tests, so only the genes are compared.
+- The plates in your model are the plates of the proteins, not the batches of the RNA. Correct the RNA for its own batches first.
+- The RNA needs the log scale and a correction for the number of reads. For a study of the RNA itself, use a pipeline that was made for it.
+
+### Activity from RNA
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `multiomics/activity/`, only with data of the type `rna` in `--omics`
+  - `<analysis>_<data>_activity.tsv.gz`: one value for each sample and signature
+  - `<analysis>_activity_signatures.tsv`: how many genes of each signature are in the RNA, and if it was used
+  - `<analysis>_activity_cytokines.tsv`: cytokines in plasma against the response of the cells to them
+  - `<analysis>_<data>_<kind>_<model>_activity_results.tsv`: your models for the activity
+  - `<analysis>_activity.json`: the result in words, with its limits
+  - `activity_signatures.tsv.gz`, `activity_sources.tsv`: the published responses, with version, licence and checksum
+
+</details>
+
+Cells change their RNA after contact with a cytokine, when a pathway is active, or when a transcription factor works. These published responses are used:
+
+| Kind                    | Source                                                | Method                                                            |
+| ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `cytokines`             | [CytoSig](https://doi.org/10.1038/s41592-021-01274-5) | Ridge regression of all cytokines together, as in the publication |
+| `pathways`              | [PROGENy](https://doi.org/10.1038/s41467-017-02391-6) | `run_mlm` of [decoupleR](https://doi.org/10.1093/bioadv/vbac016)  |
+| `transcription_factors` | [CollecTRI](https://doi.org/10.1093/nar/gkad841)      | `run_ulm` of decoupleR                                            |
+
+- **Only RNA.** Proteins in plasma come from many tissues. The same calculation with them would give numbers without a meaning, so the pipeline does not offer it.
+- **Relative values.** Each gene is compared with its mean in this study. A value of 0 is the average sample, not a missing activity.
+- **Too few genes.** A signature is used if at least 5 genes and half of its genes are in the RNA.
+- **Cytokines in plasma.** The correlation of ranks after age, sex and the shares of the blood cells were taken out, with one sample for each person. `place_of_own_response` is 1 if the measured cytokine fits best to its own response, compared with the responses to all other cytokines. `agree` needs a place up to 3. Many responses look alike, for example those to the interferons.
+- **All cytokines together.** With five or more measured cytokines, the mean agreement is compared with 10,000 random pairs of a cytokine and a response (`chance`). Look at this number first. If it is not below 0.05, single agreements can have a common cause, for example the mixture of blood cells.
+- **Different kinds.** Cytokines, pathways and transcription factors are corrected for many tests one by one.
+- **Shared genes.** Many transcription factors act on the same genes, and each factor is calculated alone. If one of them changes, the others with the same genes change as well. Read a list of factors as a hint to one process, not as separate findings.
+
+The activity says how much a sample looks like cells after contact with a cytokine. It does not prove that this cytokine was there. Cytokines act near the cells that release them, so the plasma and the cells can differ, and both can be right.
+
+## Mediation
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `mediation/`, only for models with `mediation`
+  - `<analysis>_<model>_mediation.tsv`: one row for each protein
+  - `<analysis>_<model>_mediation.json`: the result in words, with its limits
+
+</details>
+
+| Column                                      | Meaning                                                                                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exposure_to_protein`, `protein_to_outcome` | Both steps, for one standard deviation of the protein                                                                                                                                           |
+| `p`, `fdr`                                  | The larger P value of both steps. Both must be there                                                                                                                                            |
+| `on_the_way`                                | `possible` or `not shown`                                                                                                                                                                       |
+| `indirect_effect`                           | Change of the outcome through the protein. For a binary outcome, the change of the probability                                                                                                  |
+| `direct_effect`, `total_effect`             | Change that does not run through the protein, and the whole change                                                                                                                              |
+| `percent_through_protein`                   | Never more than 100. Empty if the whole effect is not clear                                                                                                                                     |
+| `e_value`, `e_value_of_interval`            | How strong an unknown common cause of protein and outcome must be to explain the [result](https://doi.org/10.7326/M16-2607), and the end of its interval. Close to 1 means a weak one is enough |
+
+The effects are for one standard deviation of a continuous exposure, or for the group instead of the reference. The model allows that the protein acts differently at different levels of the exposure. The size is calculated for up to 50 proteins.
+
+## Genotypes
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `pqtl/`, only with `--genotypes`
+  - `<analysis>_pqtl_regions.tsv`: one row for each protein and each place in the genome that changes its level
+  - `<analysis>_pqtl_causal_variants.tsv`: the variants of these places that could be the reason
+  - `<analysis>_pqtl_proteins.tsv`: one row for each tested protein
+  - `<analysis>_pqtl_swaps.tsv`: do the proteins of a person fit to the genotypes of the same person?
+  - `<analysis>_pqtl_summary_statistics.tsv.gz`: results of single variants
+  - `<analysis>_pqtl.json`: the numbers of the report
+
+</details>
+
+PLINK 2 checks the genotypes, [regenie](https://doi.org/10.1038/s41588-021-00870-7) tests the variants, and [susieR](https://doi.org/10.1111/rssb.12388) looks for the variants that could be the reason.
+
+Columns of the regions:
+
+| Column                                | Meaning                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`                             | The variant with the strongest link: chromosome, position and both alleles                                                                                                                  |
+| `beta`, `se`                          | Change of the protein for each copy of the `effect_allele`, in standard deviations, and its standard error                                                                                  |
+| `log10p`                              | P value as -log10. 8 means P = 0.00000001                                                                                                                                                   |
+| `percent_explained`                   | Share of the differences between people that the variant explains. In small studies it is too high                                                                                          |
+| `type`                                | `cis`: up to 1 million base pairs from the gene of the protein. `trans`: further away. `gene position not known`: for example complexes of several genes                                    |
+| `evidence`                            | `genome-wide`: P below 5e-8 divided by the number of proteins. `near the gene only`: found among the variants near the gene, after correction for the number of variants and proteins (FDR) |
+| `signals`                             | Number of separate variants in this place, from susieR                                                                                                                                      |
+| `variants_in_set`, `best_probability` | How many variants could be the reason, and the probability of the best one. One variant with a probability near 1 is the clearest result                                                    |
+| `protein_changed`                     | `yes` if a probable variant changes the protein itself. The antibody can then bind better or worse, although the amount is the same. `not checked` without `--variant_consequences`         |
+| `proteins_here`                       | Number of proteins that this place changes. Many proteins mean that it acts on blood cells or the immune system, not on one protein                                                         |
+| `known_region`                        | `HLA` or `ABO`. These regions change many proteins, and their variants are hard to tell apart                                                                                               |
+| `inflation`                           | 1 is right. Clearly above 1, for example 1.1, relatives or ancestry may still disturb the test                                                                                              |
+
+The summary statistics have the column names of the GWAS-SSF standard, so the file can be used as a protein study in `--genetic_studies`. It has all variants near the gene of each protein. Of the other variants, it has only those with P below 0.0001 around a found place, so it is not complete there.
+
+In the table of the swaps, `probably swapped` means that two people fit to the genotypes of each other, and `fits somebody else` that only one does. `swaps_can_be_found` in the JSON file is `false` if the variants explain too little to see every swap. Nothing is corrected.
+
+## Genetics
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `genetics/`, only with `--genetic_studies`
+  - `<protein study>_<outcome>_genetics.tsv`: one row for each protein of the genetic study
+
+</details>
+
+| Column                                          | Meaning                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `support`                                       | `supported`, `weak`, `no effect found` or `not tested`, with the `reason`                                                       |
+| `effect`, `ci_low`, `ci_high`                   | Change of the outcome for one standard deviation more of the protein. For a disease, the logarithm of the odds ratio            |
+| `method`, `variants`                            | With one variant, the ratio of its two effects. With several, their weighted mean                                               |
+| `cis`                                           | `yes` if only variants near the gene of the protein were used. They are preferred                                               |
+| `smallest_f`                                    | Strength of the weakest variant. Below 10, the result is not reliable                                                           |
+| `right_direction`                               | `yes` if the variants explain more of the protein than of the outcome                                                           |
+| `same_variant`                                  | Probability that both studies share the same variant in this region, from [coloc](https://doi.org/10.1371/journal.pgen.1004383) |
+| `same_variant_low`, `same_variant_high`         | The same, if shared variants are ten times less or more common than usually assumed                                             |
+| `different_variants`                            | Probability that two different variants act, which are only neighbours                                                          |
+| `weighted_median`, `without_one`                | From three variants on: a second method, and whether the direction stays if one variant is left out                             |
+| `egger_effect`, `egger_intercept_p`             | From ten variants on: a method that allows other ways of action. A small P value of the intercept is a warning                  |
+| `observed_effect`, `same_direction_as_observed` | Result of your model for the same protein                                                                                       |
+
+`supported` needs a significant effect, the right direction, and a probability of at least 0.8 that both studies share the variant. In a large comparison, [about one third](https://doi.org/10.1038/s41588-020-0682-6) of the significant results had no shared variant.
+
+Only the best variant of each region is used (1 million base pairs), because the relation between neighbouring variants is not in summary statistics. Regions with several independent variants are therefore simplified. A supported result makes a cause more likely and does not prove it.
+
+### All evidence together
+
+With `--genetic_studies`, the folder `interpretation/` also has:
+
+- `causal_evidence.tsv`: one row for each protein and outcome, with the result of your model, the genetics, the mediation and your own genotypes next to each other
+- `causal_assumptions.tsv`: what has to be true for each genetic result
+- `strobe_mr.md`: a draft for the [STROBE-MR checklist](https://doi.org/10.1136/bmj.n2233), with what the pipeline knows and a list of what you have to write
+
+| `conclusion`                | Meaning                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `results disagree`          | The people of your study and the genetics show opposite directions. The outcome or its treatment may have changed the protein |
+| `results agree`             | Your model and the genetics show the same direction, and the genetics are supported                                           |
+| `genetics only`             | The genetics are supported. Your study found no clear difference, or did not test it                                          |
+| `weak genetics`             | The genetic result has a weakness, for example no shared variant                                                              |
+| `not supported by genetics` | Your model found a difference, and the genetics did not                                                                       |
+| `genetics not available`    | Your model found a difference, and the genetic study has no usable variant for this protein                                   |
+| `mediation only`            | Only the mediation names the protein, for an exposure (`on_the_way_from`) and an outcome that is the trait of the model       |
+
+An assumption is `passed`, `failed` or `cannot be tested`. A passed test only means that no problem was found. Whether ancestry or the choice of the people play a role can never be tested with summary statistics, so no result has only passed assumptions. The column `own_variants` says if your own genotypes have a variant near the gene (`cis`) or far away (`trans`) that changes the protein.
+
 ## Protein groups
 
 <details markdown="1">
@@ -596,6 +817,8 @@ A gene set is a list of proteins with something in common, for example a pathway
 
 The test is `cameraPR` of limma. It uses the results of all proteins, not only of the significant ones, and allows for the fact that proteins of a set are related ([Wu and Smyth 2012](https://doi.org/10.1093/nar/gks461)). A protein with several assays counts once, with the assay that has the fewest values below the LOD.
 
+Proteins in blood rise and fall together more than the default of `cameraPR` expects (a correlation of 0.01). The pipeline uses 0.05, and 0.1 for `tissue` and `complexes`. This was tested with three public Olink datasets, in which people were put into two random groups, so that every result is false. In 100 repetitions, the default gave a false set in 10 to 74 runs, depending on the dataset and the collection, and the values of the pipeline in 0 to 11.
+
 The collections `tissue` and `blood_cells` come from the Human Protein Atlas: genes with at least four times the activity in one tissue (or a small group) compared with the others. Each tissue has two sets, because they mean different things. Proteins that are **released** reach the blood on purpose. Proteins **from inside or the surface of cells** reach it mostly when cells are damaged or renewed. A result says where the proteins are usually made. It does not say that this organ is ill.
 
 Without enough measured members a set is not tested. Panels with fewer than 200 tested proteins are too narrow for gene sets, and the notes say so.
@@ -605,7 +828,7 @@ Without enough measured members a set is not tested. Panels with fewer than 200 
 | `direction`, `mean_effect` | Whether the proteins of the set are higher or lower on average                                                     |
 | `measured`, `total`        | Members with a result, and all members of the set                                                                  |
 | `fdr`, `significant`       | Result after correction for the number of sets of the collection                                                   |
-| `fdr_strict`               | The same if the proteins of a set are more strongly related (correlation 0.05 instead of 0.01)                     |
+| `fdr_strict`               | The same if the proteins of a set are twice as strongly related (correlation 0.1 or 0.2)                           |
 | `carried_by`               | The five proteins with the strongest signal                                                                        |
 | `rests_on_one_protein`     | `yes` if nothing is left without the strongest protein                                                             |
 | `over_represented_fdr`     | Second test: are there more significant proteins in the set than expected                                          |
@@ -644,6 +867,8 @@ A score is the mean of the measured proteins of a set, after each protein was pu
   - `<analysis>_<model>_summary.md` and `_summary.json`: the answer to the question of the model in sentences
   - `model_comparison.tsv`: how similar the results of the models are
   - `trait_links.tsv`: how closely the traits of the models are related
+  - `binding_pairs.tsv`: proteins that bind each other, with the effects of both
+  - `disease_profiles.tsv`, `disease_specificity.tsv`: comparison with published diseases, only with `--disease_profiles`
   - `platform_agreement.tsv`: how well different products agree, only if they measured the same people
 
 </details>
@@ -675,7 +900,7 @@ With `--replication`, the result table has three more columns: `replication_effe
 Three more files are in `interpretation/`:
 
 - `protein_context.tsv`: one row for each measured protein
-- `protein_links.tsv`: pairs of measured proteins that bind to each other or are parts of one complex, with a STRING score of 700 or more (of 1000)
+- `protein_links.tsv`: pairs of measured proteins that bind to each other or are parts of one complex, with a STRING score of 700 or more (of 1000), or that are a signal and its receptor in CellPhoneDB
 - `protein_context_sources.tsv`: version, licence and checksum of the sources
 
 | Column                   | Description                                                                                                                                                                                                 |
@@ -685,8 +910,31 @@ Three more files are in `interpretation/`:
 | `tissues`, `blood_cells` | Up to three tissues and blood cells with clearly higher gene activity than the others, the highest first ([Human Protein Atlas](https://www.proteinatlas.org)). Empty if the activity is similar everywhere |
 | `drug_target`            | `yes` if an approved drug acts on the protein                                                                                                                                                               |
 | `linked_to`              | Up to five measured proteins that bind to it or are in the same complex, the most reliable first                                                                                                            |
+| `drugs`                  | Up to three drugs that act on the protein, with their stage: `approved`, `before approval`, or `phase 1` to `phase 3` ([Open Targets](https://platform.opentargets.org)). Only with `--drug_information`    |
+| `drug_stage`             | Stage of the most advanced drug                                                                                                                                                                             |
+| `drug_diseases`          | Up to five diseases that the drugs in `drugs` were tested for. A test does not mean that the drug works                                                                                                     |
 
 This describes proteins in healthy people. It does not say where a difference in your study comes from.
+
+`approved` means that a drug was approved for any disease. An approval can have been withdrawn later. Open Targets reads some of the links between a drug and a protein from texts by software, so check a link before you use it.
+
+`binding_pairs.tsv` puts pairs from `protein_links.tsv` side by side, for example a signal and its receptor, if at least one of the two is significant. `pattern` is `same direction`, `opposite direction` or `only one is significant`. `signal` and `receptor` say which of the two sends and which one receives ([CellPhoneDB](https://doi.org/10.1038/s41596-024-01137-1)). `blocks_receptor` is `yes` if the signal stops the receptor, for example IL1RN. A receptor in plasma is mostly a part that was cut off from the cells. It can catch its signal, so a higher receptor does not mean a stronger effect on the cells. This is a description without a P value. Methods that calculate a communication between cells were made for the RNA of single cells and are not used here.
+
+### Is the result specific for this disease?
+
+With `--disease_profiles`, two more tables are written:
+
+- `disease_profiles.tsv`: for every comparison and published disease the number of shared proteins (at least 10), the rank correlation of the effects, and how many significant proteins have the same direction
+- `disease_specificity.tsv`: for every significant protein the number of diseases that measured it (`profiles_with_protein`) and in which it changed with an FDR below 0.05 (`profiles_changed`)
+
+| `specificity`      | Meaning                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `general`          | Changed in at least half of the diseases. It is a sign of illness, not of one disease |
+| `in some diseases` | Changed in less than half                                                             |
+| `in no profile`    | Not changed in any of them                                                            |
+| `too few profiles` | Fewer than 5 diseases measured it                                                     |
+
+A high correlation does not mean that the people of your study have that disease. Published diseases that were compared with the same healthy people look more similar than they are.
 
 ### Are the results separate findings?
 
@@ -709,6 +957,11 @@ If two models use the same people, similar effects are expected, also without an
   - `multiqc_plots/`: images of the report
 
 </details>
+
+The first table has one row for each sample. These parts help to find technical problems:
+
+- **Status of the laboratory for each block**: many failed samples in one block point to a problem with this block. Failed blocks spread over many samples are normal in small numbers.
+- **Plate layout**: each field is a well, and its number says how far the sample lies above or below the others. A row, a column or a corner of one colour is a sign of a problem with the pipetting or the temperature. Single strong fields can be people who really differ. The picture needs the column `WellID` in the export. With more than 24 plates, only those with the largest differences are shown.
 
 ## Pipeline information
 

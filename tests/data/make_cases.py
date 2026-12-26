@@ -208,9 +208,27 @@ def main():
     write("score_models.csv", head + "small_score,olink,explore384,KLK3,1.5,,,0,other,artificial,MIT\nsmall_score,olink,explore384,INSL3,-0.5,,,0,other,artificial,MIT\n")
     wrong = ["nameless,olink,,,1,,,,,artificial,MIT", "twice,olink,,KLK3,1,,,,,artificial,MIT", "twice,olink,,KLK3,2,,,,,artificial,MIT", "changing,olink,,KLK3,1,,,,,artificial,MIT", "changing,olink,,FST,1,,,,,other,MIT"]
     write("score_models_wrong.csv", head + "\n".join(wrong) + "\n")
+    # Made-up diseases: number 1 is like the artificial study, number 2 is the opposite, the others are chance. Protein 0 changes in all of them, protein 1 only in number 1
+    disease = random.Random(97)
+    lines = []
+    for number in range(1, 7):
+        for assay in range(100):
+            planted = {1: 1, 2: -1}.get(number, 0) * (0.8 * (assay < 20) - 0.6 * (20 <= assay < 30))
+            fdr = 0.001 if assay == 0 or (number == 1 and assay < 30) or (number == 2 and 2 <= assay < 30) else 0.6
+            lines.append(f"disease {number},Q{40000 + assay},{planted + disease.gauss(0, 0.1):.3f},{fdr}\n")
+    write("disease_profiles.csv", "profile,uniprot,effect,fdr\n" + "".join(lines))
+    write("binding.tsv", "protein_1\tprotein_2\tsignal\treceptor\tblocks_receptor\tscore\nGENE0\tGENE1\tGENE1\tGENE0\tno\t900\nGENE0\tGENE20\tGENE0\tGENE20\tyes\t800\nGENE0\tGENE100\t\t\t\t750\nGENE100\tGENE101\t\t\t\t950\n")
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")
+    omics(data, people)
+    activity(data, people)
+    joint_rna(people)
+    # Mediation: higher age raises protein 30, and protein 30 raises the outcome. Age itself does nothing to the outcome
+    later = random.Random(83)
+    protein = data[data["assay"] == "GENE30"].set_index("sample_id")["value"]
+    pressure = [round(120 + 8 * (protein[sample] - protein.mean()) + later.gauss(0, 3), 1) for sample in people["sample_id"]]
+    people.assign(pressure=pressure, high=[int(value > 120) for value in pressure]).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)
@@ -392,4 +410,226 @@ def effect_study():
     return data, pd.DataFrame(samples)
 
 
+
+def omics(data, people):
+    """RNA and metabolites of the first visits of the study, one column for each sample.
+
+    Planted: the RNA of the genes 40 to 59 follows the protein. The metabolites 1 to 15 follow the same pattern as the
+    proteins 40 to 69. RNA of the genes 200 to 229 is unrelated. Two people are swapped in the RNA.
+    """
+    numbers = random.Random(97)
+    first = people[people["timepoint"] == "V1"]
+    values = data.pivot(index="assay", columns="sample_id", values="value")[first["sample_id"]]
+    pattern = values.loc[[f"GENE{index}" for index in range(40, 70)]]
+    pattern = (pattern.sub(pattern.mean(axis=1), axis=0)).mean()
+    names = list(first["sample_id"])
+    columns = names[:]
+    columns[4], columns[9] = columns[9], columns[4]
+    rna = [["gene", *columns]]
+    for index in [*range(40, 60), *range(200, 230), *range(1000, 1040)]:
+        gene = f"GENE{index}"
+        related = index < 60
+        base = values.loc[gene] - values.loc[gene].mean() if index < 260 else None
+        rna.append([gene, *(f"{2 ** (6 + (float(base[sample]) if related else 0) + numbers.gauss(0, 0.4)):.2f}" for sample in first["sample_id"])])
+    metabolites = [["metabolite", *names]]
+    for index in range(1, 61):
+        metabolites.append([f"M{index}", *(f"{8 + (0.8 * float(pattern[sample]) if index <= 15 else 0) + numbers.gauss(0, 0.6):.3f}" for sample in first["sample_id"])])
+    for name, table in (("omics_rna.tsv.gz", rna), ("omics_metabolites.tsv.gz", metabolites)):
+        (FOLDER / name).write_bytes(gzip.compress("".join("\t".join(row) + "\n" for row in table).encode(), mtime=0))
+    write("omics.csv", "name,type,matrix,is_log_scale,sample_column\nblood_rna,rna,omics_rna.tsv.gz,false,sample_id\nplasma_metabolites,metabolite,omics_metabolites.tsv.gz,true,sample_id\n")
+
+
+def activity(data, people):
+    """RNA of the first visits, and published responses for it. All names are made up.
+
+    Planted: the cells respond to the cytokines C100 to C105 as much as there is in plasma. The responses to C106 to C111 have
+    nothing to do with the plasma. The factor F1 is more active in the cases, F2 to F5 are not. Each factor has genes of its own,
+    because a factor that shares genes with F1 would change as well.
+    """
+    numbers = random.Random(101)
+    first = people[people["timepoint"] == "V1"]
+    names = list(first["sample_id"])
+    values = data.pivot(index="assay", columns="sample_id", values="value")[names]
+    genes = [f"R{index}" for index in range(1, 401)]
+    signatures = [["type", "signature", "protein", "gene", "weight"]]
+    level, weight = {}, {}
+    for index in range(100, 112):
+        name = f"C{index}"
+        own = values.loc[f"GENE{index}"]
+        level[name] = [float((own[sample] - own.mean()) / own.std()) + numbers.gauss(0, 0.5) if index < 106 else numbers.gauss(0, 1) for sample in names]
+        weight[name] = {gene: round(numbers.gauss(0, 1), 3) for gene in genes[:300]}
+        signatures += [["cytokines", name, f"GENE{index}", gene, value] for gene, value in weight[name].items()]
+    for index in range(1, 6):
+        name = f"F{index}"
+        chance = [numbers.gauss(0, 1) for _ in names]
+        # Without the difference that the groups have by chance
+        mean = {group: sum(one for one, own in zip(chance, first["group"], strict=True) if own == group) / list(first["group"]).count(group) for group in ("case", "control")}
+        level[name] = [one - mean[group] + (1.5 if index == 1 and group == "case" else 0) for one, group in zip(chance, first["group"], strict=True)]
+        weight[name] = {gene: 1 if numbers.random() < 0.8 else -1 for gene in genes[280 + 20 * index : 300 + 20 * index]}
+        signatures += [["transcription_factors", name, "", gene, value] for gene, value in weight[name].items()]
+    for index in range(1, 4):
+        signatures += [["pathways", f"P{index}", "", gene, round(numbers.gauss(0, 2), 3)] for gene in numbers.sample(genes, 60)]
+    # A signature whose genes are not in the RNA
+    signatures += [["transcription_factors", "F6", "", f"X{index}", 1] for index in range(20)]
+    rna = [["gene", *names]]
+    for gene in genes:
+        rna.append([gene, *(f"{7 + sum(0.35 * level[name][at] * weight[name].get(gene, 0) for name in level) + numbers.gauss(0, 0.7):.2f}" for at in range(len(names)))])
+    for name, table in (("activity_rna.tsv.gz", rna), ("activity_signatures.tsv.gz", signatures)):
+        (FOLDER / name).write_bytes(gzip.compress("".join("\t".join(map(str, row)) + "\n" for row in table).encode(), mtime=0))
+
+
+def joint_rna(people):
+    """RNA of the first visits for the genes of the study and 200 others, to compare the results of proteins and RNA.
+
+    Planted: genes 0 to 14 are higher in the cases like their proteins, genes 20 to 28 are higher although the proteins are
+    lower, and genes 1000 to 1019 are higher and have no protein.
+    """
+    numbers = random.Random(103)
+    first = people[people["timepoint"] == "V1"]
+    rows = [["gene", *first["sample_id"]]]
+    for index in [*range(260), *range(1000, 1200)]:
+        effect = 0.6 if index < 15 or 20 <= index < 29 or 1000 <= index < 1020 else 0
+        rows.append([f"GENE{index}", *(f"{7 + effect * (group == 'case') + numbers.gauss(0, 0.6):.2f}" for group in first["group"])])
+    (FOLDER / "joint_rna.tsv.gz").write_bytes(gzip.compress("".join("\t".join(row) + "\n" for row in rows).encode(), mtime=0))
+    sets = {"BOTH_UP": range(15), "OPPOSITE": range(20, 29), "RNA_ONLY": [*range(100, 108), *range(1000, 1020)], "PROTEINS_ONLY": range(15, 20), "NO_CHANGE": range(120, 140), "NO_PROTEIN": range(1100, 1120)}
+    write("gene_sets_genes.gmt", "".join("\t".join([name, "artificial", *(f"GENE{index}" for index in members)]) + "\n" for name, members in sets.items()))
+
+
+def genetics():
+    """Summary statistics of one protein study and one outcome study, with what is planted for each protein.
+
+    Neighbouring variants are related: 0.9 between two neighbours, less with the distance. The z values of a region
+    follow from the variant that acts, plus noise with the same relation. So no genotypes are needed.
+    """
+    numbers = random.Random(61)
+    proteins, outcomes = [], []
+    head = ["chromosome", "base_pair_location", "effect_allele", "other_allele", "effect_allele_frequency", "beta", "standard_error", "p_value"]
+
+    def noise(count):
+        values = [numbers.gauss(0, 1)]
+        while len(values) < count:
+            values.append(0.9 * values[-1] + math.sqrt(1 - 0.81) * numbers.gauss(0, 1))
+        return values
+
+    def region(uniprot, name, chromosome, place, acts, strength, out_acts, out_strength, cis="yes", epitope="no", count=80):
+        first, second = noise(count), noise(count)
+        for index in range(count):
+            effect, other = numbers.choice(["AG", "CT", "AC", "GT", "GA", "TC"])
+            frequency = round(numbers.uniform(0.15, 0.85), 3)
+            position = place + index * 2000
+            row = []
+            for people, z in ((10000, first[index] + strength * 0.9 ** abs(index - acts)), (50000, second[index] + out_strength * 0.9 ** abs(index - out_acts))):
+                error = 1 / math.sqrt(2 * frequency * (1 - frequency) * people)
+                row.append((z * error, error, math.erfc(abs(z) / math.sqrt(2))))
+            (beta, error, p), (out_beta, out_error, out_p) = row
+            proteins.append([uniprot, name, f"rs{chromosome}{position}", chromosome, position, effect, other, frequency, f"{beta:.6f}", f"{error:.6f}", f"{p:.3e}", cis, epitope if index == acts else "no"])
+            # Every third variant is given for the other allele, as in real files
+            if index % 3 == 0:
+                effect, other, frequency, out_beta = other, effect, round(1 - frequency, 3), -out_beta
+            outcomes.append([f"chr{chromosome}", position, effect, other, frequency, f"{out_beta:.6f}", f"{out_error:.6f}", f"{out_p:.3e}"])
+
+    region("Q60001", "SHARED", 1, 1000000, 40, 20, 40, 9)
+    region("Q60002", "NEIGHBOUR", 2, 1000000, 30, 20, 42, 15)
+    region("Q60003", "NOTHING", 3, 1000000, 40, 20, 40, 0)
+    region("Q60004", "TOO_WEAK", 4, 1000000, 40, 3, 40, 9)
+    region("Q60005", "REVERSED", 5, 1000000, 40, 8, 40, 30)
+    region("Q60006", "BINDING", 6, 1000000, 40, 20, 40, 9, epitope="yes")
+    for chromosome in (7, 8, 9, 10):
+        region("Q60007", "FOUR_REGIONS", chromosome, 1000000, 40, 15, 40, 8, cis="no", count=60)
+    sheets = (("genetics_proteins.tsv.gz", ["uniprot", "protein", "rsid", *head, "cis", "epitope"], proteins), ("genetics_outcome.tsv.gz", head, outcomes))
+    for name, columns, rows in sheets:
+        text = "".join("\t".join(map(str, row)) + "\n" for row in [columns, *rows])
+        (FOLDER / name).write_bytes(gzip.compress(text.encode(), mtime=0))
+    write("genetic_studies.csv", "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\nprotein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
+
+
+def genotypes():
+    """Made-up genotypes of the 90 people of the study: 1,500 variants on 3 chromosomes, not of real people.
+
+    The genotypes are made from the protein values, because the values of the study already exist. What is planted:
+      proteins 100 to 124   a variant 20,000 bases from the start of the gene
+      protein 130           a variant on another chromosome
+      G011 and G012         their genotypes are swapped
+    """
+    draw = random.Random(83)
+    data, samples = effect_study()
+    first = samples[samples["timepoint"] == "V1"].set_index("sample_id")["subject_id"]
+    values = data[data["sample_id"].isin(first.index)].assign(person=lambda table: table["sample_id"].map(first)).pivot(index="person", columns="uniprot", values="value")
+    people = list(values.index)
+    place = {f"Q{40000 + number}": (1 + number % 3, 2_000_000 + 80_000 * (number // 3)) for number in range(260)}
+    write("gene_positions.csv", "uniprot,chromosome,start,end\n" + "".join(f"{name},{one},{start},{start + 9000}\n" for name, (one, start) in place.items()))
+    planted = {(one, start - 20_000): name for name, (one, start) in place.items() if 40100 <= int(name[1:]) <= 40124}
+    planted[2, 9_010_000] = "Q40130"
+    lines = ["##fileformat=VCFv4.2", *(f"##contig=<ID={one}>" for one in (1, 2, 3)), '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">']
+    lines.append("\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT", *(f"G{person[1:]}" for person in people)]))
+    for one in (1, 2, 3):
+        for position in sorted({1_990_000 + 20_000 * number for number in range(500)} | {spot for chromosome, spot in planted if chromosome == one}):
+            protein = planted.get((one, position))
+            if protein:
+                own = values[protein]
+                score = {person: 0.85 * (own[person] - own.mean()) / own.std() + draw.gauss(0, 0.5) for person in people}
+                order = sorted(people, key=score.get)
+                copies = {person: 0 if rank < 24 else 1 if rank < 68 else 2 for rank, person in enumerate(order)}
+                copies["S011"], copies["S012"] = copies["S012"], copies["S011"]
+            else:
+                share = draw.uniform(0.15, 0.5)
+                copies = {person: (draw.random() < share) + (draw.random() < share) for person in people}
+            lines.append("\t".join([str(one), str(position), ".", "A", "G", ".", "PASS", ".", "GT", *(("0/0", "0/1", "1/1")[copies[person]] for person in people)]))
+    (FOLDER / "genotypes.vcf.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0))
+    write("study_features.tsv", "feature_id\tuniprot\tassay\n" + "".join(f"OID4{number:04d}\tQ{40000 + number}\tGENE{number}\n" for number in range(260)))
+    write("genotype_samples.csv", "genotype_id,subject_id\n" + "".join(f"G{person[1:]},{person}\n" for person in people))
+    one, start = place["Q40100"]
+    write("variant_consequences.csv", f"chromosome,position,ref,alt,gene,consequence\n{one},{start - 20_000},A,G,GENE100,missense_variant\n{one},{start - 20_000},A,G,OTHER,missense_variant\n")
+
+
+def mass_spectrometry():
+    """DIA-NN report and quantms table of one artificial study: 24 people, 80 proteins, 1 to 6 peptides for each.
+
+    A peptide is seen with a chance that falls with its intensity, as in real data. What is planted, by the number of the protein:
+      0 to 7     1.5 higher in cases (log2)
+      8          a group of two proteins that cannot be told apart
+      79         a contaminant
+    One peptide of protein 9 is a wrong identification with a high q value.
+    """
+    numbers = random.Random(29)
+    people = [(f"run_{index + 1:02d}", "case" if index % 2 else "control", numbers.randrange(35, 75), "female" if index % 4 < 2 else "male") for index in range(24)]
+    report, msstats = [], []
+    amounts = {(run, protein): numbers.gauss(0, 0.4) + 1.5 * (group == "case") * (protein < 8) for run, group, _, _ in people for protein in range(80)}
+    for protein in range(80):
+        name = "P70008;P70108" if protein == 8 else "Cont_P79" if protein == 79 else f"P7{protein:04d}"[:6]
+        level = numbers.uniform(17, 27)
+        for peptide in range(1 + protein % 6):
+            own = level + numbers.gauss(0, 1)
+            sequence, charge = f"PEPTIDE{chr(65 + protein // 26)}{chr(65 + protein % 26)}{'AGLVK'[:1 + peptide % 5]}{'S' * (peptide // 5)}R", 2 + peptide % 2
+            for run, _, _, _ in people:
+                value = own + amounts[run, protein] + numbers.gauss(0, 0.2)
+                if numbers.random() > 1 / (1 + math.exp(-0.9 * (value - 19))):
+                    continue
+                q = 0.03 if protein == 9 and peptide == 0 else 0.001
+                report.append([run, f"{sequence}{charge}", name, f"MS{protein}", f"{2**value:.2f}", q, q, q, 0.001])
+                msstats.append([";".join(f"sp|{one}|NAME_HUMAN" for one in name.split(";")) if protein != 79 else name, sequence, charge, "NA", 0, "L", "all", run, run, f"{2**value:.2f}"])
+    for name, separator, head, rows in (
+        ("diann_report.tsv", "\t", ["Run", "Precursor.Id", "Protein.Group", "Genes", "Precursor.Normalised", "Q.Value", "Global.Q.Value", "Lib.Q.Value", "PG.Q.Value"], report),
+        ("quantms_msstats.csv", ",", ["ProteinName", "PeptideSequence", "PrecursorCharge", "FragmentIon", "ProductCharge", "IsotopeLabelType", "Condition", "BioReplicate", "Run", "Intensity"], msstats),
+    ):
+        write(name, "".join(separator.join(map(str, row)) + "\n" for row in [head, *rows]))
+    head, *lines = (FOLDER / "diann_report.tsv").read_text().splitlines()
+    write("diann_few_runs.tsv", "\n".join([head, *(line for line in lines if line[:6] in ("run_01", "run_02"))]) + "\n")
+    write("samplesheet_massspec.csv", "dataset,npx_file,product,matrix\nspectra,diann_report.tsv,massspec,plasma_edta\n")
+    write("massspec_samples.csv", "dataset,sample_id,subject_id,group,age,reported_sex\n" + "".join(f"spectra,{run},S{run[4:]},{group},{age},{sex}\n" for run, group, age, sex in people))
+    write("models_massspec.yml", """- name: group
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+""")
+
+
+genetics()
+mass_spectrometry()
+genotypes()
 main()

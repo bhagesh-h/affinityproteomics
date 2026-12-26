@@ -11,6 +11,7 @@ limit of detection is counted in the samples that are really used.
 """
 
 import argparse
+import re
 import sys
 
 import numpy as np
@@ -23,6 +24,7 @@ from npx_common import InputError, examples, run, write_parquet, write_tsv
 ORDER = {"FAIL": 0, "WARN": 1, "PASS": 2, "NOT_AVAILABLE": 3}
 OUTLIERS = ["unusual_spread", "unusual_median", "pca_outlier"]
 IDENTITY = ["sex_disagrees", "matches_another_person"]
+MOST_PLATES = 24  # in the picture of the plates
 
 
 class Selection:
@@ -108,6 +110,57 @@ def status_of(table, judged):
     status = np.select([table["used"] == "no", (table["findings"] != "") | (table["used"] == "partly"), ~judged], ["FAIL", "FLAG", "NOT_AVAILABLE"], "PASS")
     table.insert(table.columns.get_loc("used"), "status", status)
     return table
+
+
+def samples_and_plates(prefix, dataset, samples, base):
+    """For MultiQC: numbers of each sample, status of the laboratory for each block, and the plates as they were pipetted."""
+
+    def save(name, header, table, first):
+        with open(f"{prefix}_{name}_mqc.tsv", "w", encoding="utf-8") as handle:
+            handle.write("".join(f"# {line}\n" for line in header) + "\t".join([first, *map(str, table.columns)]) + "\n")
+            table.to_csv(handle, sep="\t", header=False, float_format="%.4g", lineterminator="\n")
+
+    # Numbers from one place, so that a sample can be found in all other tables
+    table = samples.set_index(dataset + ": " + samples["sample_id"])[["status", "percent_detected", "failed_blocks", "warned_blocks", "values_used"]]
+    save("samples", [
+        "id: 'npx_samples'", "plot_type: 'generalstats'", "headers:",
+        "    - status:", "        title: 'Quality'", "        color: '#0072B2'", "        description: 'PASS, FLAG (with a finding), FAIL (not used) or NOT_AVAILABLE'",
+        "    - percent_detected:", "        title: '% Detected'", "        color: '#0072B2'", "        description: 'Assays above the limit of detection'", "        min: 0", "        max: 100", "        scale: 'RdYlGn'", "        format: '{:,.1f}'",
+        "    - failed_blocks:", "        title: 'Failed blocks'", "        color: '#0072B2'", "        description: 'Blocks that the laboratory software rejected'", "        format: '{:,.0f}'", "        scale: 'Reds'",
+        "    - warned_blocks:", "        title: 'Warned blocks'", "        color: '#0072B2'", "        description: 'Blocks with a warning of the laboratory software'", "        format: '{:,.0f}'", "        scale: 'Oranges'",
+        "    - values_used:", "        title: 'Values used'", "        color: '#0072B2'", "        description: 'Values that are used in the analysis'", "        format: '{:,.0f}'", "        scale: false",
+    ], table, "Sample")  # fmt: skip
+
+    status = base.assign(place=dataset + ": " + base["panel"].fillna("no panel").astype("str") + ", block " + base["block"].fillna("not given").astype("str"), sample_qc=base["sample_qc"].fillna("NOT_AVAILABLE"))
+    status = worst(status["sample_qc"], [status["place"], status["sample_id"]])
+    counts = status.groupby([status.index.get_level_values(0), status]).size().unstack(fill_value=0).reindex(columns=["PASS", "WARN", "FAIL", "NOT_AVAILABLE"], fill_value=0)
+    save("blocks", [
+        "id: 'npx_blocks'", "section_name: 'Status of the laboratory for each block'",
+        "description: 'Samples of each block of a panel by the status of the laboratory software. One block with many failed samples points to a problem with this block, and not with the samples.'",
+        "plot_type: 'bargraph'", "pconfig:", "    id: 'npx_blocks_plot'", "    title: 'Samples by status and block'", "    ylab: 'Samples'",
+        "categories:", *(line for name, colour in (("PASS", "#009E73"), ("WARN", "#E69F00"), ("FAIL", "#D55E00"), ("NOT_AVAILABLE", "#999999")) for line in (f"    {name}:", f"        name: '{name}'", f"        color: '{colour}'")),
+    ], counts, "Block")  # fmt: skip
+
+    # How far a sample lies above or below the others, averaged over its assays. A corner or a row of one colour is a technical problem
+    placed = base[base["well_id"].notna() & base["value"].notna()]
+    well = placed["well_id"].astype("str").str.extract(r"^([A-Pa-p])0*([1-9][0-9]?)$")
+    placed = placed.assign(row=well[0].str.upper(), column=pd.to_numeric(well[1]))[well[0].notna()]
+    if placed.empty:
+        return
+    shift = (placed["value"] - placed.groupby("feature_id")["value"].transform("median")).groupby([placed["plate_id"].fillna("no plate").astype("str"), placed["row"], placed["column"]]).mean()
+    widest = shift.abs().groupby(level=0).max().sort_values(ascending=False, kind="stable").index
+    shift = shift[shift.index.get_level_values(0).isin(widest[:MOST_PLATES])].unstack()
+    shift = shift.reindex(columns=range(1, (12 if shift.columns.max() <= 12 else 24) + 1)).sort_index()
+    shift.index = [f"{plate}, {row}" for plate, row in shift.index]
+    # MultiQC puts names that are numbers in the wrong place
+    shift.columns = [f"col {number}" for number in shift.columns]
+    more = f" Only the {MOST_PLATES} plates with the largest differences are shown." if len(widest) > MOST_PLATES else ""
+    save("plate_layout", [
+        f"id: 'npx_plate_layout_{re.sub('[^A-Za-z0-9]+', '_', dataset)}'", f"section_name: 'Plate layout: {dataset}'",
+        f"description: 'Each field is a well. The number says how far the sample lies above or below the others, as the mean over its assays. A row, a column or a corner with one colour is a sign of a technical problem. Empty fields are controls or empty wells.{more}'",
+        "plot_type: 'heatmap'", "pconfig:", f"    id: 'npx_plate_layout_{re.sub('[^A-Za-z0-9]+', '_', dataset)}_plot'", f"    title: 'Difference from the other samples: {dataset}'", "    ylab: 'Plate and row'", "    square: false", "    xcats_samples: false", "    ycats_samples: false", "    cluster_rows: false", "    cluster_cols: false",
+        "    colstops: [[0, '#0072B2'], [0.5, '#FFFFFF'], [1, '#D55E00']]", f"    min: {-max(0.5, shift.abs().max().max()):.3g}", f"    max: {max(0.5, shift.abs().max().max()):.3g}",
+    ], shift, "Well")  # fmt: skip
 
 
 def multiqc(prefix, dataset, attrition, findings, summary):
@@ -292,6 +345,7 @@ def main():
         summary["Samples, vendor default"] = None if pd.isna(vendor["samples"]) else int(vendor["samples"])
         summary["Assays, vendor default"] = None if pd.isna(vendor["assays"]) else int(vendor["assays"])
     multiqc(args.prefix, args.dataset, attrition.drop(columns="dataset"), findings, summary)
+    samples_and_plates(args.prefix, args.dataset, samples, base)
     print(f"{args.dataset}: {last['samples']} samples, {last['assays']} assays and {last['values']} values in use. Rules that removed values: {examples(set(actions) - {'control', 'not_measured'}, 20) or 'none'}", file=sys.stderr)
 
 

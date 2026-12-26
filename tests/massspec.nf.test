@@ -1,0 +1,42 @@
+nextflow_pipeline {
+
+    name "Test mass spectrometry data"
+    script "../main.nf"
+    tag "pipeline"
+    tag "massspec"
+
+    test("peptides of DIA-NN to a report") {
+
+        when {
+            params {
+                input           = "$projectDir/tests/data/cases/samplesheet_massspec.csv"
+                samples         = "$projectDir/tests/data/cases/massspec_samples.csv"
+                models          = "$projectDir/tests/data/cases/models_massspec.yml"
+                skip_enrichment = true
+                skip_context    = true
+                outdir          = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The 8 planted proteins are higher in cases, by about 1.5
+            def rows = path("$outputDir/association/spectra_group_results.tsv").readLines().collect { line -> line.split('\t', -1).toList() }
+            def column = { name -> rows[0].indexOf(name) }
+            def planted = rows.findAll { row -> row[column('uniprot')] in (0..7).collect { number -> "P7000${number}".toString() } }
+            assert planted.size() == 8
+            assert planted.every { row -> row[column('significant')] == 'yes' && ((row[column('effect')] as Double) - 1.5).abs() < 0.8 }
+            assert rows.drop(1).count { row -> row[column('significant')] == 'yes' } <= 10
+            assert !rows.any { row -> row[column('uniprot')] == 'Cont_P79' }
+            // What limpa did is in the log
+            assert path("$outputDir/checks/files/spectra_1_npx_harmonise_log.tsv").text.contains("Chance of detection: slope")
+            assertAll(
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                    getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),
+                    path("$outputDir/checks/spectra_check.tsv").readLines().collect { line -> line.split('\t').take(5).join('\t') }
+                ).match() }
+            )
+        }
+    }
+}

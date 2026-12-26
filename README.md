@@ -11,22 +11,22 @@
 
 ## Introduction
 
-**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA.
+**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA, and peptide tables of mass spectrometry.
 
 - **What you need:** the NPX export that the laboratory sends you, in the long format, and optionally a table that describes your samples.
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, and explains the results in a report. Prediction, genetics, multi-omics and mass spectrometry are planned.
+> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, tests how well the proteins predict a trait, looks for proteins between an exposure and an outcome, finds genetic variants that change a protein, compares genetic studies, connects other data of the same people, and explains the results in a report.
 
-Each station on the map is a tool or a data resource. Sections 1 to 7 work today. Section 8 is planned and not part of the pipeline yet. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
+Each station on the map is a tool or a data resource. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
 
 | Line                                     | What it means                                                                                                                                                                                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Olink, one dataset                       | One or more export files of one product and one sample material                                                                                                                                                                               |
 | Olink, datasets without shared samples   | Each dataset is analysed on its own. With `strategy: meta` in a model, metafor combines the results                                                                                                                                           |
 | Olink, datasets joined by shared samples | The same people were measured at the same time point in both datasets. OlinkAnalyze uses these bridge samples to put the values on one scale, and the datasets are analysed as one. Also possible between Explore 3072, Explore HT and Reveal |
-| SomaScan or NULISA, one dataset          | OlinkAnalyze only knows Olink data, so its steps are left out. OrganAge is for SomaScan, not for NULISA                                                                                                                                       |
+| SomaScan, NULISA or mass spectrometry    | One dataset. OlinkAnalyze only knows Olink data, so its steps are left out. limpa is only for mass spectrometry, and OrganAge only for SomaScan. The clock PAC is only for Olink, so this line passes below its station                       |
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
 
@@ -34,7 +34,7 @@ Each station on the map is a tool or a data resource. Sections 1 to 7 work today
 
 1. **Start-up checks.** The samplesheet, the sample table and the models are checked against their schemas and against each other before any task starts. All problems of a table are reported together.
 2. **Inspect.** The build of each file is recognised: CSV, TXT, Parquet, Excel, zip or gz, the separator, the decimal sign, and long or wide layout. Files with Ct values are refused.
-3. **Harmonise.** Every export gets the same columns. IDs are read as text, so leading zeros stay. Every change is written to a log.
+3. **Harmonise.** Every export gets the same columns. Peptides of mass spectrometry become one value for each protein with limpa, which takes missing peptides into account. IDs are read as text, so leading zeros stay. Every change is written to a log.
 4. **Check.** Fixed rules look for duplicated samples, damaged IDs, missing panels, mixed normalisations and more. The `check_npx()` function of [OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze) gives a second opinion.
 5. **Limit of detection.** It comes from the negative controls, from a fixed LOD file of the vendor or from the export. Every value is marked as above or below it, and every assay gets the share of samples below it.
 6. **Assay quality.** Every assay gets its precision from repeated controls, the warnings of the laboratory, and the agreement with other assays of the same protein.
@@ -45,10 +45,15 @@ Each station on the map is a tool or a data resource. Sections 1 to 7 work today
 11. **Bridging.** Datasets that share samples are put on one scale. The result is tested with shared samples that were not used for the calculation. Datasets without shared samples are never merged.
 12. **Explore.** The main directions in which samples differ are compared with the plates, the datasets and your traits. All values are saved as one R object and as plain tables.
 13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
-14. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
-15. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
-16. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found.
-17. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
+14. **Prediction.** If you ask for it in a model, the pipeline tests how well the proteins predict the trait, and whether they add something to variables such as age and sex. Everybody is predicted by a model that was made without them. It also shows how few proteins would be enough.
+15. **Mediation.** If you ask for it in a model, the pipeline looks for proteins that could lie between an exposure and an outcome, for example between body mass index and diabetes. It says how strong an unknown common cause must be to explain the result.
+16. **Genotypes.** If the people were genotyped, the pipeline finds variants that raise or lower a protein, near its gene and far away. It names the variants that could be the reason, warns if a variant changes the protein itself, and finds samples whose proteins fit the genotypes of somebody else.
+17. **Genetic support.** Summary statistics of a genetic study of proteins and one of an outcome show if a protein could be a cause and not only a companion. The pipeline also tests if both studies share the same variant. One table puts all evidence for a cause side by side, with results that disagree first, and with the assumptions that cannot be tested.
+18. **Other data.** RNA, methylation or metabolites of the same people can be connected with the proteins. The pipeline compares values of the same gene, finds swapped samples and patterns that all data share, tests the RNA with the same models and gene sets as the proteins, and tests whether all data together separate two groups better than the best single one.
+19. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
+20. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Pathways, Gene Ontology and protein complexes can be added. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
+21. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found. Proteins that bind each other are shown side by side. With published effects of diseases, it shows which proteins are only a general sign of illness.
+22. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
 
 No value is deleted, and by default no value is changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
 

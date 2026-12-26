@@ -1,0 +1,52 @@
+{
+    "study - stub": {
+        "content": [
+            {
+                "genes": [
+                    [
+                        {
+                            "data": "cells",
+                            "id": "study"
+                        },
+                        {
+                            "name": "cases"
+                        },
+                        "study_cells_cases_joint_genes.tsv:md5,e08281bab744ff3e861a371e0693de38"
+                    ]
+                ],
+                "json": [
+                    [
+                        {
+                            "data": "cells",
+                            "id": "study"
+                        },
+                        {
+                            "name": "cases"
+                        },
+                        "study_cells_cases_joint.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "sets": [
+                    [
+                        {
+                            "data": "cells",
+                            "id": "study"
+                        },
+                        {
+                            "name": "cases"
+                        },
+                        "study_cells_cases_joint_sets.tsv:md5,e08281bab744ff3e861a371e0693de38"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,ec86672dd39bf5d72d565b3bb3a3d4f1"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T18:32:55.37357422",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

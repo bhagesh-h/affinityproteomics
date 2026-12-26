@@ -56,10 +56,23 @@ runs:
         channel-priority: strict
         conda-remove-defaults: true
 
+    # Without this, every single test downloads the settings of all institutes, and one failed download stops the test
+    # with "Unable to parse config file". The plugin is the only thing that Nextflow itself needs from the internet
+    - name: Install the plugin for the offline tests
+      shell: bash
+      run: |
+        plugin=$(grep -oE "nf-schema@[0-9.]+" nextflow.config)
+        for attempt in 1 2 3 4 5; do
+          nextflow plugin install "$plugin" && exit 0
+          sleep $((attempt * 10))
+        done
+        exit 1
+
     - name: Run nf-test
       shell: bash
       env:
         NFT_WORKDIR: ${{ env.NFT_WORKDIR }}
+        NXF_OFFLINE: "true"
       run: |
         bash .github/actions/nf-test-retry.sh test \
           --profile=+${{ inputs.profile }} \
