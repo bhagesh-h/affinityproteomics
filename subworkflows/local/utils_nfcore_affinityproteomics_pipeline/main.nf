@@ -38,6 +38,8 @@ workflow PIPELINE_INITIALISATION {
     score_models                 //  string: Path to a table with published linear models (optional)
     aging_clocks                 //  string: Names of published aging clocks, separated by commas (optional)
     accept_noncommercial_clocks  // boolean: The user has read the licences that forbid commercial use
+    genetic_studies              //  string: Path to a table with genetic studies (optional)
+    confirm_genetic_assumptions  // boolean: The user knows the assumptions of Mendelian randomisation
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
     within_normalisation         //  string: none or intensity
@@ -134,6 +136,7 @@ workflow PIPELINE_INITIALISATION {
     if (aging_clocks) {
         validateClocks(aging_clocks, accept_noncommercial_clocks)
     }
+    def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list) : []
 
     emit:
     samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
@@ -141,6 +144,7 @@ workflow PIPELINE_INITIALISATION {
     samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
     models      = channel.value(model_list)                       // channel: value, list of the models as maps
     replication = replication ? file(replication, checkIfExists: true) : [] //    path: results of an independent study, or []
+    genetics    = channel.fromList(genetic_pairs)                 // channel: [ val(meta), path(protein study), path(outcome study) ]
     versions    = ch_versions
 }
 
@@ -407,6 +411,68 @@ def validateReplication(replication, model_list) {
         error("Independent study:\n  - ${problems.join('\n  - ')}")
     }
     log.info("Independent study: ${rows.size()} results")
+}
+
+//
+// Genetic studies: every protein study is combined with every outcome study of the same genome build and ancestry
+//
+def validateGenetics(genetic_studies, confirmed, model_list) {
+    if (!confirmed) {
+        error("""\
+            --genetic_studies tests if a protein influences an outcome. The result is only valid if these points are true, and data alone cannot show them:
+              - the variants change the protein in people like those of the outcome study
+              - the variants are not linked to the outcome through ancestry, relatives or the choice of the people
+              - the variants act on the outcome only through this protein
+            Read 'Genetic support' in docs/usage.md. If the points are reasonable for your studies, add --confirm_genetic_assumptions.""".stripIndent())
+    }
+    if (!model_list) {
+        error("--genetic_studies needs --models, because the genetic results are shown next to the results of your models")
+    }
+    def path = file(genetic_studies, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def problems = []
+    def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
+    def absent = rows.collect { row -> resolved.call(row.file) }.findAll { one -> !one.exists() }
+    if (absent) {
+        problems << "these files do not exist: ${shortList(absent)}"
+    }
+    def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
+    if (repeated) {
+        problems << "these names are used more than once: ${shortList(repeated)}"
+    }
+    def unnamed = rows.findAll { row -> row.type == 'binary' && !row.case_fraction }.collect { row -> row.name }
+    if (unnamed) {
+        problems << "binary studies need 'case_fraction', the part of the people with the disease: ${shortList(unnamed)}"
+    }
+    def unknown = rows.collect { row -> row.model }.findAll { name -> name }.unique() - model_list.collect { model -> model.name }
+    if (unknown) {
+        problems << "these models are not in --models: ${shortList(unknown)}"
+    }
+    def proteins = rows.findAll { row -> row.role == 'protein' }
+    def pairs = rows.findAll { row -> row.role == 'outcome' }.collectMany { outcome ->
+        def partners = proteins.findAll { row -> row.build == outcome.build && row.ancestry == outcome.ancestry }
+        if (!partners) {
+            problems << "the outcome '${outcome.name}' has no protein study with the same build (${outcome.build}) and ancestry (${outcome.ancestry})"
+        }
+        partners.collect { row ->
+            [
+                [
+                    id: "${row.name}_${outcome.name}".toString(), proteins: row.name, protein_n: row.n, outcome: outcome.name, outcome_type: outcome.type, outcome_n: outcome.n,
+                    case_fraction: outcome.case_fraction, people: outcome.people ?: 'unknown', model: outcome.model
+                ],
+                resolved.call(row.file),
+                resolved.call(outcome.file)
+            ]
+        }
+    }
+    if (!problems && !pairs) {
+        problems << "at least one row with the role 'protein' and one with the role 'outcome' are needed"
+    }
+    if (problems) {
+        error("Genetic studies:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Genetic studies: ${pairs.size()} pair(s) of a protein study and an outcome")
+    return pairs
 }
 
 //

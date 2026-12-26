@@ -33,6 +33,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     samples     //    path: sample table, or []
     models      // channel: value, list of the models as maps
     replication //    path: results of an independent study, or []
+    genetics    //    list: [ meta, protein file, outcome file ] for each pair of genetic studies
 
     main:
 
@@ -60,6 +61,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.score_models ? file(params.score_models, checkIfExists: true) : [],
         params.aging_clocks,
         replication,
+        genetics,
         params.skip_context,
         params.context_annotation ? file(params.context_annotation, checkIfExists: true) : [],
         params.multiqc_config,
@@ -95,6 +97,8 @@ workflow {
         params.score_models,
         params.aging_clocks,
         params.accept_noncommercial_clocks,
+        params.genetic_studies,
+        params.confirm_genetic_assumptions,
         params.lod_method,
         params.lod_group,
         params.within_normalisation,
@@ -112,7 +116,8 @@ workflow {
         PIPELINE_INITIALISATION.out.lod_files,
         PIPELINE_INITIALISATION.out.samples,
         PIPELINE_INITIALISATION.out.models,
-        PIPELINE_INITIALISATION.out.replication
+        PIPELINE_INITIALISATION.out.replication,
+        PIPELINE_INITIALISATION.out.genetics
     )
     //
     // SUBWORKFLOW: Run completion tasks

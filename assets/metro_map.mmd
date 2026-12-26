@@ -113,45 +113,49 @@ graph LR
         hpa -->|olink,separate,bridged,other| camera
     end
 
-    subgraph groups [Networks, scores and prediction]
+    subgraph groups [Networks, scores, prediction and genetics]
         %%metro direction: RL
         wgcna[WGCNA]
         organage[OrganAge]
         pac[PAC]
         string[STRING]
         glmnet[glmnet]
+        coloc[coloc]
 
         wgcna -->|olink,separate,bridged,other| organage
         organage -->|olink,separate,bridged| pac
         pac -->|olink,separate,bridged| string
         organage -->|other| string
         string -->|olink,separate,bridged,other| glmnet
+        glmnet -->|olink,separate,bridged,other| coloc
     end
 
     subgraph report [Report]
         context_in[ ]
         ggplot[ggplot2]
+        knitr[knitr]
         quarto[Quarto]
         report_out[ ]
         multiqc[MultiQC]
         multiqc_out[ ]
 
         context_in -->|olink,separate,bridged,other| ggplot
-        ggplot -->|olink,separate,bridged,other| quarto
+        ggplot -->|olink,separate,bridged,other| knitr
+        knitr -->|olink,separate,bridged,other| quarto
         quarto -->|olink,separate,bridged,other| report_out
         quarto -->|olink,separate,bridged,other| multiqc
         multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    subgraph integrate [Planned: mass spectrometry, genetics, multi-omics]
+    subgraph integrate [Planned: mass spectrometry, own genetic data, multi-omics]
         limpa[limpa]
         plink[PLINK 2]
         regenie[regenie]
         susie[susieR]
-        coloc[coloc]
         mofa[MOFA2]
         mixomics[mixOmics]
         decoupler[decoupleR]
+        omnipath[OmniPath]
         complexportal[Complex Portal]
         opentargets[Open Targets]
         genotypes_in[ ]
@@ -160,11 +164,11 @@ graph LR
         limpa -->|olink,separate,bridged,other| plink
         plink -->|olink,separate,bridged,other| regenie
         regenie -->|olink,separate,bridged,other| susie
-        susie -->|olink,separate,bridged,other| coloc
-        coloc -->|olink,separate,bridged,other| mofa
+        susie -->|olink,separate,bridged,other| mofa
         mofa -->|olink,separate,bridged,other| mixomics
         mixomics -->|olink,separate,bridged,other| decoupler
-        decoupler -->|olink,separate,bridged,other| complexportal
+        decoupler -->|olink,separate,bridged,other| omnipath
+        omnipath -->|olink,separate,bridged,other| complexportal
         complexportal -->|olink,separate,bridged,other| opentargets
         genotypes_in -->|olink,separate,bridged,other| plink
         omics_in -->|olink,separate,bridged,other| mofa
@@ -178,5 +182,5 @@ graph LR
     survival -->|olink,bridged,other| msigdb
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
-    glmnet -->|olink,separate,bridged,other| ggplot
+    coloc -->|olink,separate,bridged,other| ggplot
     multiqc -->|olink,separate,bridged,other| limpa

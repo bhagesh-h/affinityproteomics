@@ -27,6 +27,7 @@
 - [variancePartition, shares of the differences](https://doi.org/10.1186/s12859-016-1323-z)
 - [SummarizedExperiment and Bioconductor](https://doi.org/10.1038/nmeth.3252)
 - [WGCNA](https://doi.org/10.1186/1471-2105-9-559)
+- [coloc](https://doi.org/10.1371/journal.pgen.1004383), only with `--genetic_studies`
 - [glmnet](https://doi.org/10.18637/jss.v033.i01), only with `prediction: true`
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
 - [metafor](https://doi.org/10.18637/jss.v036.i03)

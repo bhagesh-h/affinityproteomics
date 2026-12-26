@@ -421,6 +421,22 @@
                     "description": "You have read the licence of the aging clocks that forbid commercial use, and it fits your work.",
                     "fa_icon": "fas fa-check-double"
                 },
+                "genetic_studies": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_genetics.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with genetic studies of proteins and of outcomes, as summary statistics.",
+                    "help_text": "Tests if genetics supports that a protein influences an outcome (Mendelian randomisation and colocalisation). One row for each study with the columns role (protein or outcome), name, file, type, n, build, ancestry and source, and case_fraction for binary outcomes. Needs --confirm_genetic_assumptions.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "confirm_genetic_assumptions": {
+                    "type": "boolean",
+                    "description": "You have read the assumptions of Mendelian randomisation in the documentation, and they are reasonable for your studies.",
+                    "fa_icon": "fas fa-check-double"
+                },
                 "score_sets": {
                     "type": "string",
                     "format": "file-path",

@@ -610,6 +610,35 @@ The interval describes the people who were drawn, not the choice of the study. A
 
 The effects are for one standard deviation of a continuous exposure, or for the group instead of the reference. The model allows that the protein acts differently at different levels of the exposure. The size is calculated for up to 50 proteins.
 
+## Genetics
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `genetics/`, only with `--genetic_studies`
+  - `<protein study>_<outcome>_genetics.tsv`: one row for each protein of the genetic study
+
+</details>
+
+| Column                                          | Meaning                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `support`                                       | `supported`, `weak`, `no effect found` or `not tested`, with the `reason`                                                       |
+| `effect`, `ci_low`, `ci_high`                   | Change of the outcome for one standard deviation more of the protein. For a disease, the logarithm of the odds ratio            |
+| `method`, `variants`                            | With one variant, the ratio of its two effects. With several, their weighted mean                                               |
+| `cis`                                           | `yes` if only variants near the gene of the protein were used. They are preferred                                               |
+| `smallest_f`                                    | Strength of the weakest variant. Below 10, the result is not reliable                                                           |
+| `right_direction`                               | `yes` if the variants explain more of the protein than of the outcome                                                           |
+| `same_variant`                                  | Probability that both studies share the same variant in this region, from [coloc](https://doi.org/10.1371/journal.pgen.1004383) |
+| `same_variant_low`, `same_variant_high`         | The same, if shared variants are ten times less or more common than usually assumed                                             |
+| `different_variants`                            | Probability that two different variants act, which are only neighbours                                                          |
+| `weighted_median`, `without_one`                | From three variants on: a second method, and whether the direction stays if one variant is left out                             |
+| `egger_effect`, `egger_intercept_p`             | From ten variants on: a method that allows other ways of action. A small P value of the intercept is a warning                  |
+| `observed_effect`, `same_direction_as_observed` | Result of your model for the same protein                                                                                       |
+
+`supported` needs a significant effect, the right direction, and a probability of at least 0.8 that both studies share the variant. In a large comparison, [about one third](https://doi.org/10.1038/s41588-020-0682-6) of the significant results had no shared variant.
+
+Only the best variant of each region is used (1 million base pairs), because the relation between neighbouring variants is not in summary statistics. Regions with several independent variants are therefore simplified. A supported result makes a cause more likely and does not prove it.
+
 ## Protein groups
 
 <details markdown="1">

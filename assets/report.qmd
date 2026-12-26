@@ -273,6 +273,31 @@ for (path in found) {
 }
 ```
 
+## Does genetics support a cause?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- files("_genetics.tsv")
+if (!length(found)) say("No genetic studies were given (`--genetic_studies`).")
+if (length(found)) say("People inherit variants that raise or lower a protein for their whole life. If these variants also change the risk of an outcome, the protein may be one of its causes. This holds only if the variants act on the outcome through this protein alone, which cannot be proven. A result is called supported if both studies also share the same variant.")
+for (path in found) {
+    table <- read.delim(path, quote = "", colClasses = c(uniprot = "character"))
+    if (!nrow(table)) next
+    say("### ", table$protein_study[1], " and ", table$outcome[1])
+    count <- table(factor(table$support, c("supported", "weak", "no effect found", "not tested")))
+    say(paste0(names(count), ": ", count, collapse = ", "), ".")
+    shown <- head(table[table$support %in% c("supported", "weak"), ], 25)
+    if (!nrow(shown)) next
+    shown$name <- factor(ifelse(is.na(shown$protein) | shown$protein == "", shown$uniprot, shown$protein))
+    shown$name <- reorder(shown$name, shown$effect)
+    print(ggplot(shown, aes(effect, name, colour = support, shape = support)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = ci_low, xmax = ci_high)) + scale_colour_manual(values = c(supported = "#009E73", weak = "#E69F00")) + labs(x = "Effect of one standard deviation more of the protein on the outcome", y = NULL, colour = NULL, shape = NULL) + theme_minimal(base_size = 12))
+    cat("\n\n")
+    weak <- shown[shown$reason != "", ]
+    if (nrow(weak)) cat(paste0("- **", weak$name, "**, ", weak$support, ": ", weak$reason, "\n"), "\n", sep = "")
+}
+```
+
 ## What is known about these proteins?
 
 ```{r}

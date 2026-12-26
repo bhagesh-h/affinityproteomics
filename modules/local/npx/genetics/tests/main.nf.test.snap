@@ -1,0 +1,94 @@
+{
+    "made-up studies - stub": {
+        "content": [
+            {
+                "genetics": [
+                    [
+                        {
+                            "case_fraction": 0.3,
+                            "id": "plasma_disease",
+                            "outcome": "disease",
+                            "outcome_n": 50000,
+                            "outcome_type": "binary",
+                            "people": "separate",
+                            "protein_n": 10000,
+                            "proteins": "plasma"
+                        },
+                        "plasma_disease_genetics.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,8dad7619c5bf60457927d786ccd427d9"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T12:55:26.766773326",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "made-up studies - planted answers": {
+        "content": [
+            [
+                [
+                    "FOUR_REGIONS",
+                    "supported",
+                    "but only variants far from the gene of the protein were found, and these often act through other proteins",
+                    "4",
+                    "rs101080000"
+                ],
+                [
+                    "SHARED",
+                    "supported",
+                    "",
+                    "1",
+                    "rs11080000"
+                ],
+                [
+                    "REVERSED",
+                    "weak",
+                    "the variants explain more of the outcome than of the protein, so the outcome may change the protein",
+                    "1",
+                    "rs51080000"
+                ],
+                [
+                    "BINDING",
+                    "weak",
+                    "a variant changes the binding of the test, so it may change the measured value and not the protein",
+                    "1",
+                    "rs61080000"
+                ],
+                [
+                    "NEIGHBOUR",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 1.6e-44)",
+                    "1",
+                    "rs21060000"
+                ],
+                [
+                    "NOTHING",
+                    "no effect found",
+                    "the variants of the protein do not change the outcome clearly",
+                    "1",
+                    "rs31080000"
+                ],
+                [
+                    "TOO_WEAK",
+                    "not tested",
+                    "no variant with a strong link to the protein",
+                    "0",
+                    ""
+                ]
+            ],
+            [
+                "versions.yml:md5,7b49dfbb0783e5aef72244eec37d06ed"
+            ]
+        ],
+        "timestamp": "2026-12-26T13:02:51.77972759",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

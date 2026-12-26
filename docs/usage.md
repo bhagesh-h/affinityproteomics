@@ -351,6 +351,33 @@ An exposure can change a protein, and the protein can change an outcome. `mediat
 - The covariates must contain every known common cause of the exposure, the protein and the outcome.
 - Each person counts once, and at least 50 people are needed.
 
+## Genetic support
+
+Does a protein cause the outcome, or does it only change along with it? Variants that people inherit can help to answer this. `--genetic_studies` compares a genetic study of proteins with a genetic study of an outcome. Only summary statistics are needed, no genotypes.
+
+```csv title="genetic_studies.csv"
+role,name,file,type,n,case_fraction,build,ancestry,people,model,source
+protein,plasma,pqtl.tsv.gz,quantitative,34000,,GRCh38,EUR,,,doi of the publication
+outcome,heart_failure,gwas.tsv.gz,binary,420000,0.08,GRCh38,EUR,separate,cases,doi of the publication
+```
+
+| Column          | What it means                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role`          | `protein` or `outcome`. Every protein study is compared with every outcome of the same build and ancestry                                                                         |
+| `file`          | Summary statistics with the column names of the [GWAS-SSF standard](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format). A relative path starts at the folder of the table |
+| `type`, `n`     | `binary` or `quantitative`, and the number of people                                                                                                                              |
+| `case_fraction` | Part of the people with the disease, only for binary outcomes                                                                                                                     |
+| `people`        | Are the people of the outcome study also in the protein study? `separate`, `shared` or `unknown`                                                                                  |
+| `model`         | Name of one of your models with the same outcome. Its results are then shown next to the genetic ones                                                                             |
+
+A protein study needs a column `uniprot`, and can have `protein`, `rsid`, `cis` (`yes` if the variant is near the gene of the protein) and `epitope` (`yes` if the variant changes the binding of the antibody or aptamer). Give all variants of a region and not only the significant ones, because the comparison of the regions needs them. The effects should be for one standard deviation of the protein.
+
+**These points must be true, and data alone cannot show them.** Confirm with `--confirm_genetic_assumptions` that they are reasonable for your studies:
+
+1. The variants change the protein in people like those of the outcome study.
+2. The variants are not linked to the outcome through ancestry, relatives or the choice of the people.
+3. The variants act on the outcome only through this protein.
+
 ## Information about the proteins
 
 If models are given, the report also says what the most significant proteins do. For this the Human Protein Atlas and STRING are downloaded in a fixed version, about 17 MB. No information about your data is sent.

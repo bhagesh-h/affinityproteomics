@@ -397,4 +397,54 @@ def effect_study():
     return data, pd.DataFrame(samples)
 
 
+
+def genetics():
+    """Summary statistics of one protein study and one outcome study, with what is planted for each protein.
+
+    Neighbouring variants are related: 0.9 between two neighbours, less with the distance. The z values of a region
+    follow from the variant that acts, plus noise with the same relation. So no genotypes are needed.
+    """
+    numbers = random.Random(61)
+    proteins, outcomes = [], []
+    head = ["chromosome", "base_pair_location", "effect_allele", "other_allele", "effect_allele_frequency", "beta", "standard_error", "p_value"]
+
+    def noise(count):
+        values = [numbers.gauss(0, 1)]
+        while len(values) < count:
+            values.append(0.9 * values[-1] + math.sqrt(1 - 0.81) * numbers.gauss(0, 1))
+        return values
+
+    def region(uniprot, name, chromosome, place, acts, strength, out_acts, out_strength, cis="yes", epitope="no", count=80):
+        first, second = noise(count), noise(count)
+        for index in range(count):
+            effect, other = numbers.choice(["AG", "CT", "AC", "GT", "GA", "TC"])
+            frequency = round(numbers.uniform(0.15, 0.85), 3)
+            position = place + index * 2000
+            row = []
+            for people, z in ((10000, first[index] + strength * 0.9 ** abs(index - acts)), (50000, second[index] + out_strength * 0.9 ** abs(index - out_acts))):
+                error = 1 / math.sqrt(2 * frequency * (1 - frequency) * people)
+                row.append((z * error, error, math.erfc(abs(z) / math.sqrt(2))))
+            (beta, error, p), (out_beta, out_error, out_p) = row
+            proteins.append([uniprot, name, f"rs{chromosome}{position}", chromosome, position, effect, other, frequency, f"{beta:.6f}", f"{error:.6f}", f"{p:.3e}", cis, epitope if index == acts else "no"])
+            # Every third variant is given for the other allele, as in real files
+            if index % 3 == 0:
+                effect, other, frequency, out_beta = other, effect, round(1 - frequency, 3), -out_beta
+            outcomes.append([f"chr{chromosome}", position, effect, other, frequency, f"{out_beta:.6f}", f"{out_error:.6f}", f"{out_p:.3e}"])
+
+    region("Q60001", "SHARED", 1, 1000000, 40, 20, 40, 9)
+    region("Q60002", "NEIGHBOUR", 2, 1000000, 30, 20, 42, 15)
+    region("Q60003", "NOTHING", 3, 1000000, 40, 20, 40, 0)
+    region("Q60004", "TOO_WEAK", 4, 1000000, 40, 3, 40, 9)
+    region("Q60005", "REVERSED", 5, 1000000, 40, 8, 40, 30)
+    region("Q60006", "BINDING", 6, 1000000, 40, 20, 40, 9, epitope="yes")
+    for chromosome in (7, 8, 9, 10):
+        region("Q60007", "FOUR_REGIONS", chromosome, 1000000, 40, 15, 40, 8, cis="no", count=60)
+    sheets = (("genetics_proteins.tsv.gz", ["uniprot", "protein", "rsid", *head, "cis", "epitope"], proteins), ("genetics_outcome.tsv.gz", head, outcomes))
+    for name, columns, rows in sheets:
+        text = "".join("\t".join(map(str, row)) + "\n" for row in [columns, *rows])
+        (FOLDER / name).write_bytes(gzip.compress(text.encode(), mtime=0))
+    write("genetic_studies.csv", "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\nprotein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
+
+
+genetics()
 main()
