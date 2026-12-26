@@ -397,6 +397,15 @@
                     "maximum": 1,
                     "description": "Gene sets that share at least this part of their measured proteins are shown as one group.",
                     "fa_icon": "fas fa-object-group"
+                },
+                "score_sets": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.gmt$",
+                    "description": "GMT file with gene sets that you chose before you looked at the data.",
+                    "help_text": "Every sample gets a score for each set, and the scores are tested with the models. Do not use sets that this study has suggested.",
+                    "fa_icon": "fas fa-star-half-alt"
                 }
             }
         },

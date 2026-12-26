@@ -14,6 +14,7 @@ nextflow_pipeline {
                 gene_sets          = "$projectDir/tests/data/cases/sets.gmt"
                 replication        = "$projectDir/tests/data/cases/replication_sex.csv"
                 context_annotation = "$projectDir/tests/data/cases/context.tsv"
+                score_sets         = "$projectDir/tests/data/cases/one_set.gmt"
                 min_plate_samples  = 15
                 outdir             = "$outputDir"
             }
@@ -21,6 +22,7 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assert path("$outputDir/report/study_report.html").text.contains("Do protein levels differ between women and men?")
+            assert path("$outputDir/report/study_report.html").text.contains("HIGHER_IN_MEN (male-female): no clear difference")
             assert snapshot(
                 removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
                 getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),

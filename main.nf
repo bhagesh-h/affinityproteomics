@@ -56,6 +56,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.skip_enrichment,
         params.gene_sets ? [file(params.gene_sets, checkIfExists: true)] : [],
         params.gene_set_collections,
+        params.score_sets ? [file(params.score_sets, checkIfExists: true)] : [],
         replication,
         params.skip_context,
         params.context_annotation ? file(params.context_annotation, checkIfExists: true) : [],

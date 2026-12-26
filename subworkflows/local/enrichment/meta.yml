@@ -32,6 +32,11 @@ output:
       description: |
         How many gene sets were tested, and why others were not
         Structure: [ val(meta), val(model), path(tsv) ]
+  - collections:
+      type: file
+      description: |
+        GMT files that were used
+        Structure: path(gmt)
 authors:
   - "@bhagesh-h"
 maintainers:

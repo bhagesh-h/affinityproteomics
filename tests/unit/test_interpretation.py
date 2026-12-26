@@ -122,6 +122,50 @@ class Compare(unittest.TestCase):
         self.assertTrue(found["people"].eq(40).all())
 
 
+class Scores(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        base = [0.0, 1.0, 2.0, 3.0]
+        samples = [f"s|{n}" for n in range(4)]
+        # C has two assays. The second one has fewer values below the limit of detection
+        rows = {"O1": base, "O2": [10 * x for x in base], "O3": base[::-1], "O4": base, "O5": [1.0] * 4}
+        pd.DataFrame.from_dict(rows, orient="index", columns=samples).rename_axis("feature_id").to_csv(self.work / "matrix.tsv", sep="\t")
+        pd.DataFrame({"feature_id": list(rows), "uniprot": ["A", "B_X", "C", "C", "D"], "assay": ["GA", "GB", "GC", "GC", "GD"], "percent_below_lod": [0, 0, 60, 10, 0]}).to_csv(self.work / "features.tsv", sep="\t", index=False)
+        pd.DataFrame({"sample": samples, "dataset": "s", "sample_id": list("0123"), "plate": "P"}).to_csv(self.work / "samples.tsv", sep="\t", index=False)
+        (self.work / "own.gmt").write_text("UP\tx\tA\tX\tC\tNOT_MEASURED\nFEW\tx\tA\tD\n")
+        (self.work / "all.gmt").write_text("FOUND\tx\tGA\tGB\tGC\nNOT_CHOSEN\tx\tGA\tGB\tGC\n")
+        pd.DataFrame({"set": ["NOT_CHOSEN", "FOUND"], "fdr": [0.01, 0.02], "representative": ["no", "yes"]}).to_csv(self.work / "tested.tsv", sep="\t", index=False)
+
+    def scores(self, *extra):
+        result = script("npx_scores.py", "--matrix", "matrix.tsv", "--features", "features.tsv", "--samples", "samples.tsv", "--prefix", "out", *extra, cwd=self.work)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return pd.read_csv(self.work / "out_scored_sets.tsv", sep="\t").set_index("set"), pd.read_csv(self.work / "out_scores.tsv", sep="\t")
+
+    def test_scores(self):
+        sets, scores = self.scores("--chosen", "own.gmt", "--collections", "all.gmt", "--gene_sets", "tested.tsv")
+        self.assertEqual(sets["measured"].to_dict(), {"UP": 3, "FEW": 1, "FOUND": 3})
+        self.assertEqual(sets["origin"].to_dict(), {"UP": "chosen_before", "FEW": "chosen_before", "FOUND": "found_in_this_data"})
+        self.assertIn("fewer than 3", sets.loc["FEW", "scored"])
+        self.assertEqual(scores.columns.tolist(), ["sample", "dataset", "sample_id", "set", "origin", "score"])
+        up = scores.loc[scores["set"] == "UP", "score"]
+        self.assertAlmostEqual(up.std(), 1, places=5)
+        self.assertTrue(up.is_monotonic_increasing)
+        # Only the sets that were chosen before go to the models
+        self.assertEqual(pd.read_parquet(self.work / "out_scores.parquet")["feature_id"].unique().tolist(), ["UP"])
+
+    def test_set_that_was_chosen_and_found(self):
+        (self.work / "both.gmt").write_text("FOUND\tx\tGA\tGB\tGC\n")
+        sets, scores = self.scores("--chosen", "both.gmt", "--collections", "all.gmt", "--gene_sets", "tested.tsv")
+        self.assertEqual(sets["origin"].to_dict(), {"FOUND": "chosen_before"})
+        self.assertEqual(len(scores), 4)
+
+    def test_only_found_sets(self):
+        self.scores("--collections", "all.gmt", "--gene_sets", "tested.tsv")
+        self.assertFalse((self.work / "out_scores.parquet").exists())
+
+
 class Context(unittest.TestCase):
     """Small copies of the public files, with the same columns."""
 

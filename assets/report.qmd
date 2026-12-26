@@ -152,6 +152,46 @@ for (path in groups) {
 }
 ```
 
+## Scores of gene sets
+
+```{r}
+#| results: asis
+#| fig-height: 6
+found <- files("_scores.tsv")
+if (!length(found)) say("No scores were calculated.")
+if (length(found)) say("A score is the mean of the measured proteins of a set, one number for each sample, in standard deviations. Sets that you chose before are tested with your models. Sets that this study has suggested are only shown, because a test with the same data would always look good.")
+for (path in found) {
+    name <- sub("_scores.tsv$", "", basename(path))
+    scores <- read.delim(path, quote = "", colClasses = c(sample_id = "character"))
+    sets <- read(sub("_scores.tsv$", "_scored_sets.tsv", path))
+    without <- sets[startsWith(sets$scored, "no"), ]
+    if (nrow(without)) say("Sets without a score in ", name, ": ", paste0(without$set, " (", without$measured, " of ", without$total, " proteins measured)", collapse = ", "), ".")
+    if (!nrow(scores)) next
+    about <- read.delim(file.path(params$folder, paste0(name, "_samples.tsv")), quote = "", check.names = FALSE)
+    say("### ", name)
+    for (one in answers) {
+        if (one$analysis != name || one$status != "done" || one$trait_type == "survival" || !(one$trait %in% names(about))) next
+        shown <- head(unique(scores$set[order(scores$origin != "chosen_before")]), 6)
+        data <- scores[scores$set %in% shown, ]
+        data$trait <- about[[one$trait]][match(data$sample, about$sample)]
+        data <- data[!is.na(data$trait) & data$trait != "" & !is.na(data$score), ]
+        if (!nrow(data)) next
+        data$set <- factor(data$set, shown)
+        plot <- if (one$trait_type == "continuous") ggplot(data, aes(trait, score)) + geom_point(alpha = 0.5, colour = "#0072B2") + geom_smooth(method = "lm", formula = y ~ x, colour = "black") else
+            ggplot(data, aes(factor(trait), score)) + geom_boxplot(outlier.shape = NA, colour = "grey50") + geom_point(alpha = 0.5, colour = "#0072B2", position = position_jitter(width = 0.15, height = 0, seed = 1))
+        say("**", one$question, "**")
+        print(plot + facet_wrap(~set, labeller = label_wrap_gen(30)) + labs(x = one$trait, y = "Score") + theme_minimal(base_size = 12))
+        cat("\n\n")
+        result <- file.path(params$folder, paste0(name, "_", one$model, "_scores_results.tsv"))
+        if (file.exists(result)) {
+            tested <- read(result)
+            if ("fdr" %in% names(tested)) for (i in seq_len(nrow(tested))) cat("- ", tested$assay[i], " (", tested$contrast[i], "): ", if (tested$significant[i] == "yes") tested$direction[i] else "no clear difference", ", FDR ", signif(tested$fdr[i], 2), "\n", sep = "")
+            cat("\n")
+        }
+    }
+}
+```
+
 ## What is known about these proteins?
 
 ```{r}

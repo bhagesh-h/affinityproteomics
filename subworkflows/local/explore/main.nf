@@ -41,6 +41,7 @@ workflow EXPLORE {
     emit:
     experiment    = NPX_EXPLORE.out.experiment // channel: [ val(meta), path(rds) ]
     matrix        = NPX_EXPLORE.out.matrix     // channel: [ val(meta), path(tsv) ]
+    samples       = NPX_EXPLORE.out.samples    // channel: [ val(meta), path(tsv) ]
     features      = NPX_EXPLORE.out.features   // channel: [ val(meta), path(tsv) ]
     pca           = NPX_EXPLORE.out.pca        // channel: [ val(meta), path(tsv) ]
     pca_traits    = NPX_EXPLORE.out.pca_traits // channel: [ val(meta), path(tsv) ]

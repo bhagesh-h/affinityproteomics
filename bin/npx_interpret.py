@@ -144,7 +144,7 @@ def main():
         poor = set()
     serious = [f"groups and {row.check.split()[2]} cannot be told apart" for row in design.itertuples() if row.status == "serious"]
 
-    answer = {"analysis": model["analysis"], "model": model["name"], "question": model["question"], "status": model["status"], "reason": model["reason"], "method": model.get("sentence", ""), "comparisons": []}
+    answer = {"analysis": model["analysis"], "model": model["name"], "question": model["question"], "status": model["status"], "reason": model["reason"], "method": model.get("sentence", ""), "trait": model.get("trait"), "trait_type": model.get("trait_type"), "comparisons": []}
     answer["warnings"] = [f"{row.check}: {row.detail}." for row in design.itertuples() if row.status in ("warning", "serious")]
     if model["status"] == "done":
         own = {key: part for key, part in robust.groupby(["contrast", "feature_id"])} if len(robust) else {}

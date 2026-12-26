@@ -19,6 +19,7 @@ workflow ENRICHMENT {
     NPX_ENRICHMENT(ch_results, NPX_GENESETS.out.gmt.first())
 
     emit:
-    gene_sets = NPX_ENRICHMENT.out.gene_sets // channel: [ val(meta), val(model), path(tsv) ]
-    notes     = NPX_ENRICHMENT.out.notes     // channel: [ val(meta), val(model), path(tsv) ]
+    gene_sets   = NPX_ENRICHMENT.out.gene_sets                 // channel: [ val(meta), val(model), path(tsv) ]
+    notes       = NPX_ENRICHMENT.out.notes                     // channel: [ val(meta), val(model), path(tsv) ]
+    collections = NPX_GENESETS.out.gmt.ifEmpty { [] }.first() // channel: value, GMT files that were used
 }

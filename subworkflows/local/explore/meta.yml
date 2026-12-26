@@ -44,6 +44,11 @@ output:
       description: |
         Used values, assays by samples
         Structure: [ val(meta), path(tsv) ]
+  - samples:
+      type: file
+      description: |
+        Samples of the matrix with their traits
+        Structure: [ val(meta), path(tsv) ]
   - features:
       type: file
       description: |

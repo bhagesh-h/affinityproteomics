@@ -12,6 +12,7 @@ include { EXPLORE                } from '../subworkflows/local/explore'
 include { ASSOCIATION            } from '../subworkflows/local/association'
 include { ENRICHMENT             } from '../subworkflows/local/enrichment'
 include { INTERPRET              } from '../subworkflows/local/interpret'
+include { SCORES                 } from '../subworkflows/local/scores'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -43,6 +44,7 @@ workflow AFFINITYPROTEOMICS {
     skip_enrichment      // boolean: do not test gene sets
     gene_sets            //    list: GMT files of the user, or []
     gene_set_collections //  string: gene sets to download, separated by commas
+    score_sets           //    list: GMT files with sets that were chosen before, or []
     replication          //    path: results of an independent study, or []
     skip_context         // boolean: no information about the proteins
     context_annotation   //    path: information about the proteins, or [] to download it
@@ -109,11 +111,26 @@ workflow AFFINITYPROTEOMICS {
                 //
                 // SUBWORKFLOW: Gene sets whose proteins change together
                 //
+                def ch_collections = channel.value([])
                 def ch_gene_sets = ASSOCIATION.out.results.map { meta, model, _table -> [meta, model, []] }
                 if (!skip_enrichment) {
                     ENRICHMENT(ASSOCIATION.out.results, gene_sets, gene_set_collections)
                     ch_gene_sets = ENRICHMENT.out.gene_sets
+                    ch_collections = ENRICHMENT.out.collections
                 }
+
+                //
+                // SUBWORKFLOW: One number per sample for each gene set
+                //
+                SCORES(
+                    EXPLORE.out.matrix.join(EXPLORE.out.features).join(EXPLORE.out.samples),
+                    ch_gene_sets,
+                    ch_collections,
+                    score_sets,
+                    READ_NPX.out.samples,
+                    QUALITY_CONTROL.out.samples,
+                    models
+                )
 
                 //
                 // SUBWORKFLOW: Evidence grades, sentences and the study report
@@ -127,7 +144,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }),
+                    EXPLORE.out.pca.mix(SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }),
                     READ_NPX.out.samples,
                     models,
                     replication,

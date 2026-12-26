@@ -1,0 +1,62 @@
+name: scores
+description: Gives each sample one number for each gene set, and tests the sets that the user chose
+keywords:
+  - proteomics
+  - gene sets
+  - score
+components:
+  - npx/association
+  - npx/scores
+input:
+  - ch_values:
+      type: file
+      description: |
+        Values, assays and samples of each analysis
+        Structure: [ val(meta), path(matrix), path(features), path(samples) ]
+  - ch_gene_sets:
+      type: file
+      description: |
+        Results of the gene set tests
+        Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_collections:
+      type: file
+      description: |
+        GMT files of the gene set tests, can be []
+  - score_sets:
+      type: list
+      description: |
+        GMT files with the sets that the user chose, or []
+  - ch_samples:
+      type: file
+      description: |
+        Matched sample tables
+        Structure: [ val(meta), path(tsv) ]
+  - ch_sample_qc:
+      type: file
+      description: |
+        Results of the quality control for each sample
+        Structure: [ val(meta), path(tsv) ]
+  - models:
+      type: list
+      description: |
+        Models of the user as a list of maps
+output:
+  - sets:
+      type: file
+      description: |
+        Sets with the number of measured proteins
+        Structure: [ val(meta), path(tsv) ]
+  - scores:
+      type: file
+      description: |
+        Score of each sample and set
+        Structure: [ val(meta), path(tsv) ]
+  - results:
+      type: file
+      description: |
+        Models fitted to the scores of the chosen sets
+        Structure: [ val(meta), val(model), path(tsv) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"
