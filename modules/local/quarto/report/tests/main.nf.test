@@ -11,7 +11,11 @@ nextflow_process {
     tag "npx/association"
     tag "npx/enrichment"
     tag "npx/interpret"
+    tag "npx/classify"
+    tag "npx/explore"
+    tag "npx/factors"
     tag "npx/mediation"
+    tag "npx/omics"
     tag "npx/prediction"
 
     setup {
@@ -23,6 +27,47 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = []
+                """
+            }
+        }
+        run("NPX_EXPLORE") {
+            script "../../../npx/explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age']
+                """
+            }
+        }
+        run("NPX_OMICS") {
+            script "../../../npx/omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[
+                    file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)
+                ], [
+                    [name: 'blood_rna', type: 'rna', is_log_scale: false, sample_column: 'sample_id', file: 'omics_rna.tsv.gz'],
+                    [name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id', file: 'omics_metabolites.tsv.gz']
+                ]] }
+                """
+            }
+        }
+        run("NPX_FACTORS") {
+            script "../../../npx/factors/main.nf"
+            process {
+                """
+                input[0] = NPX_OMICS.out.blocks.map { entry -> entry + [['group', 'age']] }
+                """
+            }
+        }
+        run("NPX_CLASSIFY") {
+            script "../../../npx/classify/main.nf"
+            process {
+                """
+                input[0] = NPX_OMICS.out.blocks.map { entry -> entry + [[name: 'cases', question: 'Can cases be told apart from controls?', trait: 'group', trait_type: 'binary', reference: 'control', prediction: true, subset: [column: 'timepoint', equals: 'V1']]] }
                 """
             }
         }
@@ -77,7 +122,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -94,6 +139,10 @@ nextflow_process {
             // The planted protein between age and the outcome, and the warning about the order in time
             assert html.contains("1 of 260 proteins could lie on the way from age to pressure")
             assert html.contains("The order in time is not confirmed")
+            // Other data of the same people: swapped samples, the shared pattern, and a combination that is not better
+            assert html.contains("Probably swapped samples")
+            assert html.contains("1 of 3 patterns are shared by several kinds of data")
+            assert html.contains("It is not shown that the combination is better")
             assert !(html =~ /(src|href)="https?:\/\/[^"]+\.(css|js|woff2?)"/)
             assert snapshot(process.out.versions).match()
         }
@@ -105,7 +154,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }

@@ -1,0 +1,76 @@
+nextflow_process {
+
+    name "Test Process NPX_OMICS"
+    script "../main.nf"
+    process "NPX_OMICS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/omics"
+    tag "npx/explore"
+
+    setup {
+        run("NPX_EXPLORE") {
+            script "../../explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age']
+                """
+            }
+        }
+    }
+
+    test("study - RNA and metabolites") {
+        when {
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[
+                    file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)
+                ], [
+                    [name: 'blood_rna', type: 'rna', is_log_scale: false, sample_column: 'sample_id', file: 'omics_rna.tsv.gz'],
+                    [name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id', file: 'omics_metabolites.tsv.gz']
+                ]] }
+                """
+            }
+        }
+        then {
+            assert process.success
+            def table = { path -> def lines = file(path).readLines().collect { line -> line.split('\t', -1).toList() }; lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() } }
+            def pairs = table(process.out.pairs[0][1])
+            // The RNA of the genes 40 to 59 follows the protein, the RNA of the genes 200 to 229 does not
+            def agree = pairs.findAll { row -> row.agreement == 'rise and fall together' }.collect { row -> row.gene.replace('GENE', '').toInteger() }
+            assert agree.findAll { number -> number < 60 }.size() == 20
+            assert agree.findAll { number -> number >= 200 }.size() <= 2
+            // Both swapped samples are found, and nobody else
+            def swapped = table(process.out.swaps[0][1]).findAll { row -> row.status == 'probably swapped' }.collect { row -> [row.sample, row.best_match] }
+            assert swapped.toSet() == [['study|005', 'study|010'], ['study|010', 'study|005']].toSet()
+            assert snapshot(swapped, table(process.out.people[0][1]), path(process.out.json[0][1]).json, process.out.versions).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[
+                    file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)
+                ], [
+                    [name: 'blood_rna', type: 'rna', is_log_scale: false, sample_column: 'sample_id', file: 'omics_rna.tsv.gz'],
+                    [name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id', file: 'omics_metabolites.tsv.gz']
+                ]] }
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

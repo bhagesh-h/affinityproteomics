@@ -1,0 +1,45 @@
+name: integrate
+description: Connects the proteins with other data of the same people
+keywords:
+  - proteomics
+  - multi-omics
+  - integration
+components:
+  - npx/classify
+  - npx/factors
+  - npx/omics
+input:
+  - ch_values:
+      type: file
+      description: |
+        Values, assays and samples of each analysis
+        Structure: [ val(meta), path(matrix), path(features), path(samples) ]
+  - omics:
+      type: list
+      description: |
+        Matrix of each kind of data
+        Structure: [ val(meta), path(matrix) ]
+  - models:
+      type: list
+      description: |
+        Models of the user as a list of maps
+output:
+  - pairs:
+      type: file
+      description: |
+        Protein and another value of the same gene
+        Structure: [ val(meta), path(tsv) ]
+  - patterns:
+      type: file
+      description: |
+        Patterns that the data share, one value for each sample
+        Structure: [ val(meta), path(tsv) ]
+  - tables:
+      type: file
+      description: |
+        All tables for the report
+        Structure: [ val(meta), path(table) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

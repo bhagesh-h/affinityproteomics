@@ -170,6 +170,28 @@ With `prediction: true`, a binary, continuous or survival model also answers ano
 
 The prediction is for research only and not for decisions about patients.
 
+### Mediation
+
+An exposure can change a protein, and the protein can change an outcome. `mediation` in a model asks how much of the effect could run through each protein. The trait of the model is the exposure.
+
+```yaml title="models.yml"
+- name: bmi_diabetes
+  question: Which proteins could lie between body mass index and diabetes?
+  trait: bmi
+  trait_type: continuous
+  effect_label: { up: rises with body mass index, down: falls with body mass index }
+  covariates: [age, sex, smoking]
+  mediation:
+    outcome: diabetes
+    outcome_type: binary
+    order: in_time
+```
+
+- `outcome` is a column of the sample table, `outcome_type` is `binary` (0 or 1) or `continuous`.
+- `order: in_time` confirms that the exposure came before the protein, and the protein before the outcome. If everything was measured on the same day, use `exploratory`. The data cannot show the order, and the result is marked.
+- The covariates must contain every known common cause of the exposure, the protein and the outcome.
+- Each person counts once, and at least 50 people are needed.
+
 ## Limit of detection
 
 `--lod_method` sets where the limit of detection comes from. `auto` (default) takes the first possible source:
@@ -329,28 +351,6 @@ group,P02741,1.10,0.30
 
 The people of the other study must not be part of your study.
 
-### Mediation
-
-An exposure can change a protein, and the protein can change an outcome. `mediation` in a model asks how much of the effect could run through each protein. The trait of the model is the exposure.
-
-```yaml title="models.yml"
-- name: bmi_diabetes
-  question: Which proteins could lie between body mass index and diabetes?
-  trait: bmi
-  trait_type: continuous
-  effect_label: { up: rises with body mass index, down: falls with body mass index }
-  covariates: [age, sex, smoking]
-  mediation:
-    outcome: diabetes
-    outcome_type: binary
-    order: in_time
-```
-
-- `outcome` is a column of the sample table, `outcome_type` is `binary` (0 or 1) or `continuous`.
-- `order: in_time` confirms that the exposure came before the protein, and the protein before the outcome. If everything was measured on the same day, use `exploratory`. The data cannot show the order, and the result is marked.
-- The covariates must contain every known common cause of the exposure, the protein and the outcome.
-- Each person counts once, and at least 50 people are needed.
-
 ## Genetic support
 
 Does a protein cause the outcome, or does it only change along with it? Variants that people inherit can help to answer this. `--genetic_studies` compares a genetic study of proteins with a genetic study of an outcome. Only summary statistics are needed, no genotypes.
@@ -377,6 +377,24 @@ A protein study needs a column `uniprot`, and can have `protein`, `rsid`, `cis` 
 1. The variants change the protein in people like those of the outcome study.
 2. The variants are not linked to the outcome through ancestry, relatives or the choice of the people.
 3. The variants act on the outcome only through this protein.
+
+## Other data of the same people
+
+Did you also measure RNA, methylation or metabolites in the same people? `--omics` connects them with the proteins. The input are finished matrices of other pipelines, for example nf-core/rnaseq.
+
+```csv title="omics.csv"
+name,type,matrix,is_log_scale,sample_column
+blood_rna,rna,rna_counts_normalised.tsv.gz,false,rna_id
+metabolites,metabolite,metabolites.tsv,true,sample_id
+```
+
+- `type` is `rna`, `methylation`, `metabolite`, `lipid`, `protein_ms`, `microbiome` or `other`.
+- The matrix has one row for each feature and one column for each sample. The first column is the name of the feature. A column `gene` links other names to genes, for example of methylation sites. Without it, the first column is used.
+- `sample_column` is the column of your sample table with the names that the matrix uses (`subject_id` by default). Each name must belong to one sample. With several visits, use a column with one value for each sample.
+- Normalise the data before. Counts of RNA must at least be corrected for the number of reads.
+- Add the shares of the blood cells to the sample table as columns `cell_...`, for example `cell_neutrophils`. RNA and methylation in blood depend strongly on them.
+- At least 15 samples must have all kinds of data.
+- A binary model with `prediction: true` also asks if all data together separate the groups better than the best single one.
 
 ## Information about the proteins
 

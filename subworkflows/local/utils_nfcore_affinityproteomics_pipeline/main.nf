@@ -40,6 +40,7 @@ workflow PIPELINE_INITIALISATION {
     accept_noncommercial_clocks  // boolean: The user has read the licences that forbid commercial use
     genetic_studies              //  string: Path to a table with genetic studies (optional)
     confirm_genetic_assumptions  // boolean: The user knows the assumptions of Mendelian randomisation
+    omics                        //  string: Path to a table with other data of the same people (optional)
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
     within_normalisation         //  string: none or intensity
@@ -138,6 +139,11 @@ workflow PIPELINE_INITIALISATION {
     }
     def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list) : []
 
+    if (omics && !samples) {
+        error("--omics needs --samples, the table with one row per sample. It links the data of the same people.")
+    }
+    def omics_list = omics ? validateOmics(omics, sample_rows) : []
+
     emit:
     samplesheet = channel.fromList(files)                                         // channel: [ val(meta), path(npx_file) ]
     lod_files   = channel.fromList(sheet.lod_files)               // channel: [ val(dataset), path(lod_file) ], only datasets with a fixed LOD file
@@ -145,6 +151,7 @@ workflow PIPELINE_INITIALISATION {
     models      = channel.value(model_list)                       // channel: value, list of the models as maps
     replication = replication ? file(replication, checkIfExists: true) : [] //    path: results of an independent study, or []
     genetics    = channel.fromList(genetic_pairs)                 // channel: [ val(meta), path(protein study), path(outcome study) ]
+    omics       = channel.value(omics_list)                       // channel: value, list of [ meta, matrix ] for each kind of other data
     versions    = ch_versions
 }
 
@@ -411,6 +418,40 @@ def validateReplication(replication, model_list) {
         error("Independent study:\n  - ${problems.join('\n  - ')}")
     }
     log.info("Independent study: ${rows.size()} results")
+}
+
+//
+// Other data of the same people: one finished matrix for each kind
+//
+def validateOmics(omics, sample_rows) {
+    def path = file(omics, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def problems = []
+    def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
+    def absent = rows.collect { row -> resolved.call(row.matrix) }.findAll { one -> !one.exists() }
+    if (absent) {
+        problems << "these files do not exist: ${shortList(absent)}"
+    }
+    def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
+    if (repeated) {
+        problems << "these names are used more than once: ${shortList(repeated)}"
+    }
+    def same_file = rows.countBy { row -> resolved.call(row.matrix).name }.findAll { _name, n -> n > 1 }.keySet()
+    if (same_file) {
+        problems << "several matrices have the same file name, also in different folders: ${shortList(same_file)}"
+    }
+    if (rows.any { row -> row.name == 'proteins' }) {
+        problems << "the name 'proteins' is used by the pipeline, choose another name"
+    }
+    def missing = rows.collect { row -> row.sample_column ?: 'subject_id' }.unique().findAll { column -> !(column in sample_rows[0].keySet()) }
+    if (missing) {
+        problems << "these columns are not in the sample table: ${shortList(missing)}"
+    }
+    if (problems) {
+        error("Other data of the same people:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Other data of the same people: ${rows.collect { row -> row.name }.join(', ')}")
+    return rows.collect { row -> [[name: row.name, type: row.type, is_log_scale: row.is_log_scale.toBoolean(), sample_column: row.sample_column ?: 'subject_id'], resolved.call(row.matrix)] }
 }
 
 //

@@ -98,6 +98,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_OMICS": {
+                    "R": "4.5.3",
+                    "jsonlite": "2.1.0"
+                },
                 "NPX_PREDICTION": {
                     "R": "4.5.3",
                     "glmnet": 5.0,
@@ -235,6 +239,13 @@
                 "plasma_disease_genetics.tsv"
             ],
             [
+                "",
+                "bridged_omics.json",
+                "bridged_omics_pairs.tsv",
+                "bridged_omics_people.tsv",
+                "bridged_omics_swaps.tsv"
+            ],
+            [
                 [
                     [
                         "set",
@@ -281,7 +292,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-26T13:04:00.789421789",
+        "timestamp": "2026-12-26T14:10:03.972201714",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

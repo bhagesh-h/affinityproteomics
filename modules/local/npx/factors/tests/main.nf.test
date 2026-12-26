@@ -1,0 +1,80 @@
+nextflow_process {
+
+    name "Test Process NPX_FACTORS"
+    script "../main.nf"
+    process "NPX_FACTORS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/factors"
+    tag "npx/explore"
+    tag "npx/omics"
+
+    setup {
+        run("NPX_EXPLORE") {
+            script "../../explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age']
+                """
+            }
+        }
+        run("NPX_OMICS") {
+            script "../../omics/main.nf"
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.matrix.join(NPX_EXPLORE.out.features).join(NPX_EXPLORE.out.samples).map { entry -> entry + [[
+                    file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/cases/omics_metabolites.tsv.gz", checkIfExists: true)
+                ], [
+                    [name: 'blood_rna', type: 'rna', is_log_scale: false, sample_column: 'sample_id', file: 'omics_rna.tsv.gz'],
+                    [name: 'plasma_metabolites', type: 'metabolite', is_log_scale: true, sample_column: 'sample_id', file: 'omics_metabolites.tsv.gz']
+                ]] }
+                """
+            }
+        }
+    }
+
+    test("study - patterns of three kinds of data") {
+        when {
+            process {
+                """
+                input[0] = NPX_OMICS.out.blocks.map { entry -> entry + [['group', 'age']] }
+                """
+            }
+        }
+        then {
+            assert process.success
+            def table = { path -> def lines = file(path).readLines().collect { line -> line.split('\t', -1).toList() }; lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() } }
+            // The planted pattern is in the proteins 40 to 69 and in the metabolites 1 to 15
+            def features = table(process.out.features[0][1])
+            def planted = features.findAll { row -> row.data == 'plasma_metabolites' }.groupBy { row -> row.pattern }.find { _pattern, group -> group.take(10).every { row -> row.feature.replace('M', '').toInteger() <= 15 } }
+            assert planted
+            assert features.findAll { row -> row.data == 'proteins' && row.pattern == planted.key }.take(10).every { row -> row.feature.replace('GENE', '').toInteger() in 40..69 }
+            // Only the planted pattern is in several kinds of data. The noise of the proteins does not come back in parts of the people
+            def variance = table(process.out.variance[0][1])
+            assert variance.findAll { row -> row.shared == 'yes' }.collect { row -> row.pattern }.unique() == [planted.key]
+            assert variance.collect { row -> row.pattern }.unique().size() <= 4
+            assert snapshot(path(process.out.json[0][1]).json, process.out.versions).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/omics_rna.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true), ['group']]
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

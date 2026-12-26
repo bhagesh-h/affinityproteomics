@@ -11,6 +11,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
+- Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
 - Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`)
 - Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with calibration, net benefit and datasets that are kept back

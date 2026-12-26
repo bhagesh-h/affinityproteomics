@@ -1,0 +1,131 @@
+name: npx_omics
+description: Connects the proteins with other data of the same people, and compares proteins with the RNA of the same gene
+keywords:
+  - proteomics
+  - multi-omics
+  - correlation
+  - sample swap
+tools:
+  - R:
+      description: Language for statistics
+      homepage: https://www.r-project.org
+      licence: ["GPL-2.0-or-later"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the dataset and what the samplesheet says about it
+          e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+    - matrix:
+        type: file
+        description: Protein values, one row for each protein
+        pattern: "*.tsv.gz"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - features:
+        type: file
+        description: Measured proteins of the analysis
+        pattern: "*_features.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - samples:
+        type: file
+        description: Matched sample table of the analysis
+        pattern: "*_samples.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - tables:
+        type: file
+        description: Matrices with the other data of the same people
+        pattern: "*"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - blocks:
+        type: list
+        description: What is known about each matrix, as a list of maps
+output:
+  people:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_omics_people.tsv:
+          type: file
+          description: Number of people with each kind of data
+          pattern: "*_omics_people.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  pairs:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_omics_pairs.tsv:
+          type: file
+          description: Correlation of each protein with the other data of the same gene
+          pattern: "*_omics_pairs.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  swaps:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_omics_swaps.tsv:
+          type: file
+          description: Samples that fit another person better than their own
+          pattern: "*_omics_swaps.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_omics.json:
+          type: file
+          description: The result in words
+          pattern: "*_omics.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464
+  blocks:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_block_*.tsv.gz:
+          type: file
+          description: One matrix for each kind of data, with the same people
+          pattern: "*_block_*.tsv.gz"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+      - samples:
+          type: file
+          description: Matched sample table of the analysis
+          pattern: "*_samples.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

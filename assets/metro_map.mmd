@@ -130,7 +130,10 @@ graph LR
         glmnet -->|olink,separate,bridged,other| coloc
     end
 
-    subgraph report [Report]
+    subgraph report [Other data and report]
+        omics_in[ ]
+        mofa[MOFA2]
+        mixomics[mixOmics]
         context_in[ ]
         ggplot[ggplot2]
         knitr[knitr]
@@ -139,6 +142,9 @@ graph LR
         multiqc[MultiQC]
         multiqc_out[ ]
 
+        omics_in -->|olink,separate,bridged,other| mofa
+        mofa -->|olink,separate,bridged,other| mixomics
+        mixomics -->|olink,separate,bridged,other| ggplot
         context_in -->|olink,separate,bridged,other| ggplot
         ggplot -->|olink,separate,bridged,other| knitr
         knitr -->|olink,separate,bridged,other| quarto
@@ -147,31 +153,25 @@ graph LR
         multiqc -->|olink,separate,bridged,other| multiqc_out
     end
 
-    subgraph integrate [Planned: mass spectrometry, own genetic data, multi-omics]
+    subgraph integrate [Planned: mass spectrometry, own genetic data, more knowledge]
         limpa[limpa]
         plink[PLINK 2]
         regenie[regenie]
         susie[susieR]
-        mofa[MOFA2]
-        mixomics[mixOmics]
         decoupler[decoupleR]
         omnipath[OmniPath]
         complexportal[Complex Portal]
         opentargets[Open Targets]
         genotypes_in[ ]
-        omics_in[ ]
 
         limpa -->|olink,separate,bridged,other| plink
         plink -->|olink,separate,bridged,other| regenie
         regenie -->|olink,separate,bridged,other| susie
-        susie -->|olink,separate,bridged,other| mofa
-        mofa -->|olink,separate,bridged,other| mixomics
-        mixomics -->|olink,separate,bridged,other| decoupler
+        susie -->|olink,separate,bridged,other| decoupler
         decoupler -->|olink,separate,bridged,other| omnipath
         omnipath -->|olink,separate,bridged,other| complexportal
         complexportal -->|olink,separate,bridged,other| opentargets
         genotypes_in -->|olink,separate,bridged,other| plink
-        omics_in -->|olink,separate,bridged,other| mofa
     end
 
     pandas -->|olink,separate,bridged| lod
@@ -182,5 +182,5 @@ graph LR
     survival -->|olink,bridged,other| msigdb
     metafor -->|separate| msigdb
     camera -->|olink,separate,bridged,other| wgcna
-    coloc -->|olink,separate,bridged,other| ggplot
+    coloc -->|olink,separate,bridged,other| mofa
     multiqc -->|olink,separate,bridged,other| limpa

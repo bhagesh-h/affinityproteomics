@@ -211,6 +211,7 @@ def main():
     data, people = effect_study()
     data.to_parquet(FOLDER / "study.parquet", index=False, compression="zstd")
     people.to_csv(FOLDER / "study_samples.tsv", sep="\t", index=False, lineterminator="\n")
+    omics(data, people)
     # Mediation: higher age raises protein 30, and protein 30 raises the outcome. Age itself does nothing to the outcome
     later = random.Random(83)
     protein = data[data["assay"] == "GENE30"].set_index("sample_id")["value"]
@@ -396,6 +397,34 @@ def effect_study():
     data = data.assign(unit="NPX", use=True, excluded_by=pd.Series(pd.NA, index=data.index, dtype="str"), plate_shift=0.0)
     return data, pd.DataFrame(samples)
 
+
+
+def omics(data, people):
+    """RNA and metabolites of the first visits of the study, one column for each sample.
+
+    Planted: the RNA of the genes 40 to 59 follows the protein. The metabolites 1 to 15 follow the same pattern as the
+    proteins 40 to 69. RNA of the genes 200 to 229 is unrelated. Two people are swapped in the RNA.
+    """
+    numbers = random.Random(97)
+    first = people[people["timepoint"] == "V1"]
+    values = data.pivot(index="assay", columns="sample_id", values="value")[first["sample_id"]]
+    pattern = values.loc[[f"GENE{index}" for index in range(40, 70)]]
+    pattern = (pattern.sub(pattern.mean(axis=1), axis=0)).mean()
+    names = list(first["sample_id"])
+    columns = names[:]
+    columns[4], columns[9] = columns[9], columns[4]
+    rna = [["gene", *columns]]
+    for index in [*range(40, 60), *range(200, 230), *range(1000, 1040)]:
+        gene = f"GENE{index}"
+        related = index < 60
+        base = values.loc[gene] - values.loc[gene].mean() if index < 260 else None
+        rna.append([gene, *(f"{2 ** (6 + (float(base[sample]) if related else 0) + numbers.gauss(0, 0.4)):.2f}" for sample in first["sample_id"])])
+    metabolites = [["metabolite", *names]]
+    for index in range(1, 61):
+        metabolites.append([f"M{index}", *(f"{8 + (0.8 * float(pattern[sample]) if index <= 15 else 0) + numbers.gauss(0, 0.6):.3f}" for sample in first["sample_id"])])
+    for name, table in (("omics_rna.tsv.gz", rna), ("omics_metabolites.tsv.gz", metabolites)):
+        (FOLDER / name).write_bytes(gzip.compress("".join("\t".join(row) + "\n" for row in table).encode(), mtime=0))
+    write("omics.csv", "name,type,matrix,is_log_scale,sample_column\nblood_rna,rna,omics_rna.tsv.gz,false,sample_id\nplasma_metabolites,metabolite,omics_metabolites.tsv.gz,true,sample_id\n")
 
 
 def genetics():

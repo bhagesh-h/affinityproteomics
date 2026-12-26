@@ -19,6 +19,7 @@ nextflow_pipeline {
                 aging_clocks       = "pac"
                 genetic_studies    = "$projectDir/tests/data/cases/genetic_studies.csv"
                 confirm_genetic_assumptions = true
+                omics              = "$projectDir/tests/data/cases/omics.csv"
                 min_plate_samples  = 15
                 outdir             = "$outputDir"
             }
@@ -38,6 +39,8 @@ nextflow_pipeline {
             // The genetic studies are made up, so none of their proteins was measured here
             assert path("$outputDir/report/study_report.html").text.contains("supported: 2, weak: 3, no effect found: 1, not tested: 1")
             assert path("$outputDir/genetics/plasma_disease_genetics.tsv").readLines()[0].split("\t").contains("same_direction_as_observed")
+            // The other data belong to other people, and the report says so
+            assert path("$outputDir/report/study_report.html").text.contains("Not connected: no column of the data")
             assert snapshot(
                 removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
                 getAllFilesFromDir("$outputDir/association", relative: true, includeDir: true),
@@ -48,6 +51,7 @@ nextflow_pipeline {
                 getAllFilesFromDir("$outputDir/prediction", relative: true, includeDir: true),
                 getAllFilesFromDir("$outputDir/mediation", relative: true, includeDir: true),
                 getAllFilesFromDir("$outputDir/genetics", relative: true, includeDir: true),
+                getAllFilesFromDir("$outputDir/multiomics", relative: true, includeDir: true),
                 getAllFilesFromDir("$outputDir/gene_set_scores", relative: false, includeDir: false).findAll { f -> f.name.endsWith('_scored_sets.tsv') }.collect { f -> f.readLines().collect { line -> line.split("\t", -1).take(6) } },
                 path("$outputDir/interpretation/bridged_sex_all_summary.md").readLines().take(8)
             ).match()

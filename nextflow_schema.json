@@ -437,6 +437,17 @@
                     "description": "You have read the assumptions of Mendelian randomisation in the documentation, and they are reasonable for your studies.",
                     "fa_icon": "fas fa-check-double"
                 },
+                "omics": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_omics.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Table with other data of the same people, for example RNA, methylation or metabolites.",
+                    "help_text": "One row for each finished matrix with the columns name, type, matrix and is_log_scale, and optionally sample_column. The matrix has one row for each feature and one column for each sample.",
+                    "fa_icon": "fas fa-layer-group"
+                },
                 "score_sets": {
                     "type": "string",
                     "format": "file-path",

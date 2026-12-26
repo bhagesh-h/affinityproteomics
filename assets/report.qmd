@@ -243,6 +243,59 @@ for (path in found) {
 }
 ```
 
+## Do other data of the same people agree?
+
+```{r}
+#| results: asis
+#| fig-height: 5
+found <- setdiff(files("_omics.json"), files("_summary.json"))
+if (!length(found)) say("No other data were given (`--omics`).")
+for (path in found) {
+    one <- jsonlite::fromJSON(path)
+    name <- sub("_omics.json$", "", basename(path))
+    table <- function(end) read.delim(file.path(params$folder, paste0(name, end)), quote = "")
+    say("### ", name)
+    if (one$status != "done") {
+        say("Not connected: ", one$reason, ".")
+        next
+    }
+    people <- table("_omics_people.tsv")
+    say(one$samples, " samples have all kinds of data (", paste0(people$data, ": ", people$samples, " samples and ", people$features, " features", collapse = "; "), "). ", one$sentence)
+    pairs <- table("_omics_pairs.tsv")
+    pairs <- head(pairs[pairs$agreement %in% c("rise and fall together", "opposite"), ], 20)
+    if (nrow(pairs)) {
+        pairs$label <- reorder(factor(paste0(pairs$protein, " (", pairs$data, ")")), pairs$correlation)
+        print(ggplot(pairs, aes(correlation, label, colour = agreement)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_point(size = 2.5) + scale_colour_manual(values = c("rise and fall together" = "#0072B2", opposite = "#D55E00")) + labs(x = "Correlation of the protein with the same gene in the other data", y = NULL, colour = NULL) + theme_minimal(base_size = 12))
+        cat("\n\n")
+    }
+    swaps <- table("_omics_swaps.tsv")
+    if (nrow(swaps)) {
+        bad <- swaps[swaps$status == "probably swapped", ]
+        if (nrow(bad)) say("**Probably swapped samples:** ", paste0(bad$sample, " fits to ", bad$best_match, collapse = "; "), ".")
+        odd <- swaps[swaps$status == "does not fit", ]
+        if (nrow(odd)) say("**Samples whose RNA fits much better to somebody else:** ", paste0(odd$sample, " to ", odd$best_match, collapse = "; "), ".")
+    }
+    if (file.exists(file.path(params$folder, paste0(name, "_pattern_variance.tsv")))) {
+        parts <- table("_pattern_variance.tsv")
+        if (nrow(parts)) {
+            together <- unique(parts$pattern[parts$shared == "yes"])
+            say("**Patterns in the data.** ", length(together), " of ", length(unique(parts$pattern)), " patterns are shared by several kinds of data", if (length(together)) paste0(" (", paste(together, collapse = ", "), ")"), ". They were found without looking at the groups. A dark field means that the pattern is strong in this kind of data.")
+            print(ggplot(parts, aes(data, factor(pattern, rev(unique(pattern))), fill = percent_explained)) + geom_tile() + geom_text(aes(label = round(percent_explained))) + scale_fill_gradient(low = "white", high = "#56B4E9") + labs(x = NULL, y = NULL, fill = "Percent explained") + theme_minimal(base_size = 12))
+            cat("\n\n")
+            related <- table("_pattern_traits.tsv")
+            related <- related[!is.na(related$fdr) & related$fdr < 0.05, ]
+            if (nrow(related)) cat(paste0("- ", related$pattern, " follows ", related$variable, " (", related$kind, ", ", round(related$percent_explained), "% explained)\n"), "\n", sep = "")
+        }
+        say(paste(jsonlite::fromJSON(file.path(params$folder, paste0(name, "_patterns.json")))$notes, collapse = ". "))
+    }
+    for (group in list.files(params$folder, pattern = paste0("^", name, "_.*_omics_groups.json$"), full.names = TRUE)) {
+        result <- jsonlite::fromJSON(group)
+        say("**", result$question, "** ", if (result$status == "done") result$sentence else paste0("Not tested with all data: ", result$reason, "."))
+    }
+    cat("**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")
+}
+```
+
 ## Which proteins could lie in between?
 
 ```{r}

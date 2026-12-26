@@ -587,6 +587,31 @@ Three predictions are compared: the clinical variables alone, the proteins alone
 
 The interval describes the people who were drawn, not the choice of the study. A prediction is usually worse in another hospital or population.
 
+## Other data
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `multiomics/`, only with `--omics`
+  - `<analysis>_omics_people.tsv`: samples and features of each kind of data
+  - `<analysis>_omics_pairs.tsv`: each protein with the values of the same gene in the other data
+  - `<analysis>_omics_swaps.tsv`: does the RNA of each sample fit to its proteins?
+  - `<analysis>_omics.json`: the result in words, with its limits
+  - `<analysis>_patterns.tsv`: one value for each sample and shared pattern
+  - `<analysis>_pattern_variance.tsv`: how strong each pattern is in each kind of data
+  - `<analysis>_pattern_features.tsv`: the features with the largest weight
+  - `<analysis>_pattern_traits.tsv`: technical variables and traits that a pattern follows
+  - `<analysis>_<model>_omics_performance.tsv`, `_omics_features.tsv`, `_omics_groups.json`: all data together against each single one
+
+</details>
+
+- **Pairs.** The correlation of ranks after age, sex and the shares of the blood cells were taken out. Proteins in plasma come from many tissues, and RNA from blood cells only. No agreement does not mean that one of the values is wrong.
+- **Swapped samples.** The pairs that agree best are used as a fingerprint. Two samples are `probably swapped` if each fits best to the other one, and if this is 100 times more likely than no swap, after counting how many swaps are possible. `evidence` is the logarithm (base 10) of this ratio. `does not fit` means that a sample fits much better to somebody else, but not the other way round. With few or weak pairs a swap can stay unnoticed. Nothing is changed.
+- **Shared patterns.** [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) finds them without the groups. The analysis is repeated five times with 80% of the people, and only patterns that come back in at least half of them are kept (`came_back`). `shared` is `yes` if the pattern explains at least 2% of the differences in two or more kinds of data. The others belong to one kind of data only. When a pattern is compared with a trait, each person counts once. A pattern that mainly follows the plate or the dataset is technical.
+- **Groups.** [DIABLO](https://doi.org/10.1093/bioinformatics/bty1054) chooses a few features of each kind of data. All choices are made without the people who are predicted. If the interval of the gain contains 0, the best single kind of data is enough.
+
+The 2,000 features with the largest differences between people are used for the patterns and groups, so that a kind of data does not win only because it has more features.
+
 ## Mediation
 
 <details markdown="1">
