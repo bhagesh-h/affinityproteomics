@@ -59,13 +59,14 @@
             ],
             [
                 "contrast\tnote",
-                "case-control\t6 of 8 gene sets were tested. The others have fewer than 5 measured members, less than 10% of the members measured, or more than 500 members"
+                "case-control\tsets: 6 of 8 gene sets were tested",
+                "case-control\tThe other gene sets have fewer than 5 measured members, less than 10% of the members measured, or more than 500 members"
             ],
             [
                 "versions.yml:md5,f1eefc97620361b1072ceaf280afcbef"
             ]
         ],
-        "timestamp": "2026-12-25T22:50:01.491638621",
+        "timestamp": "2026-12-26T10:15:52.758592698",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

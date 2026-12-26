@@ -203,7 +203,7 @@ If models are given, gene sets are tested with their results. By default Hallmar
 
 | Parameter                   | What it does                                                                                                                                                                        |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--gene_set_collections`    | `hallmark,reactome` (default), or one of them                                                                                                                                       |
+| `--gene_set_collections`    | Names from the table below, separated by commas. Default `hallmark,reactome,tissue,blood_cells`                                                                                     |
 | `--gene_sets`               | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then                                                                                                        |
 | `--enrichment_min_set`      | Smallest number of measured members. Default 5                                                                                                                                      |
 | `--enrichment_max_set`      | Largest number of members. Default 500                                                                                                                                              |
@@ -212,6 +212,18 @@ If models are given, gene sets are tested with their results. By default Hallmar
 | `--set_overlap`             | Sets that share this part of their measured proteins are shown as one group. Default 0.5                                                                                            |
 | `--score_sets`              | GMT file with sets that you chose before you looked at the data, for example from a publication. Every sample gets a score for each set, and the scores are tested with your models |
 | `--skip_enrichment`         | No gene sets                                                                                                                                                                        |
+
+| Collection                                  | Question it answers                                                                    | Licence                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `hallmark`                                  | Which broad processes change? 50 sets that overlap little                              | CC BY 4.0                                               |
+| `reactome`                                  | Which detailed pathways change?                                                        | CC0                                                     |
+| `tissue`                                    | Are the changed proteins mainly made in one tissue?                                    | CC BY 4.0                                               |
+| `blood_cells`                               | Are they mainly made in one kind of blood cell?                                        | CC BY 4.0                                               |
+| `wikipathways`                              | Pathways of diseases and drugs                                                         | CC0                                                     |
+| `kegg_medicus`                              | Pathways and disease networks of KEGG                                                  | CC BY-SA 4.0: a changed copy must have the same licence |
+| `go_process`, `go_function`, `go_component` | Gene Ontology: thousands of sets that overlap strongly. Use it for a detailed question | CC BY 4.0                                               |
+
+Choose the collections before you see the results. The correction for the number of tests is made within each collection, so every further collection adds more chance findings.
 
 ## Independent study
 

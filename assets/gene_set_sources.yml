@@ -9,3 +9,35 @@ reactome:
   licence: CC0 1.0
   url: https://download.reactome.org/99/ReactomePathways.gmt.zip
   sha256: 417d34232f689fbfcd9c6f292eaf4acc6d4b3c94da1151652fbb33a4024f4c36
+wikipathways:
+  version: WikiPathways, MSigDB 2026.1.Hs
+  licence: CC0 1.0
+  url: https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c2.cp.wikipathways.v2026.1.Hs.symbols.gmt
+  sha256: 42c7a6dedea6a7abbc37f5d77d1ab84cc8fdaad44d7f664026047d23cc78f52c
+kegg_medicus:
+  version: KEGG MEDICUS, MSigDB 2026.1.Hs
+  licence: CC BY-SA 4.0
+  url: https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c2.cp.kegg_medicus.v2026.1.Hs.symbols.gmt
+  sha256: e257052d604cb2f386f8372b3fb9b494095688ac8ae0d72ba947cc00f5628cb1
+go_process:
+  version: Gene Ontology biological process, MSigDB 2026.1.Hs
+  licence: CC BY 4.0
+  url: https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c5.go.bp.v2026.1.Hs.symbols.gmt
+  sha256: 9be09dd06d6652566eb52eed530d62e6dfecc4365c1e81afd6f0b7f2e86dd4f9
+go_function:
+  version: Gene Ontology molecular function, MSigDB 2026.1.Hs
+  licence: CC BY 4.0
+  url: https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c5.go.mf.v2026.1.Hs.symbols.gmt
+  sha256: 72da03f5438f1005566ecd5c85bf32e81f343910241948da603d2fafdf47f555
+go_component:
+  version: Gene Ontology cellular component, MSigDB 2026.1.Hs
+  licence: CC BY 4.0
+  url: https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/c5.go.cc.v2026.1.Hs.symbols.gmt
+  sha256: 1ee846c446a87c1b6cc2b097dc415bed1c2f6b539312d2611f946038c5f7e9f8
+tissue: &atlas
+  version: Human Protein Atlas 24.0
+  licence: CC BY 4.0
+  url: https://v24.proteinatlas.org/download/proteinatlas.tsv.zip
+  sha256: c987537be83a539a24936f2a2f0b7592402b6a4632e10fda3ca495b24c049cf4
+  format: human_protein_atlas
+blood_cells: *atlas

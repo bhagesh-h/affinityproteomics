@@ -356,9 +356,9 @@
                 },
                 "gene_set_collections": {
                     "type": "string",
-                    "default": "hallmark,reactome",
-                    "pattern": "^(hallmark|reactome)(,(hallmark|reactome))*$",
-                    "description": "Collections to download, separated by commas: hallmark, reactome.",
+                    "default": "hallmark,reactome,tissue,blood_cells",
+                    "pattern": "^(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells)(,(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells))*$",
+                    "description": "Collections to download, separated by commas: hallmark, reactome, wikipathways, kegg_medicus, go_process, go_function, go_component, tissue, blood_cells.",
                     "fa_icon": "fas fa-download"
                 },
                 "enrichment_min_set": {

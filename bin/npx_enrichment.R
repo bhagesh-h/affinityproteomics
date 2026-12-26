@@ -56,7 +56,8 @@ for (name in unique(table[["contrast"]])) {
     measured <- lengths(members)
     total <- lengths(sets)
     ok <- measured >= MIN_SET & total <= MAX_SET & measured / total >= MIN_SHARE & measured < nrow(one)
-    note(name, paste0(sum(ok), " of ", length(sets), " gene sets were tested. The others have fewer than ", MIN_SET, " measured members, less than ", 100 * MIN_SHARE, "% of the members measured, or more than ", MAX_SET, " members"))
+    for (from in unique(collection)) note(name, paste0(from, ": ", sum(ok & collection == from), " of ", sum(collection == from), " gene sets were tested"))
+    note(name, paste0("The other gene sets have fewer than ", MIN_SET, " measured members, less than ", 100 * MIN_SHARE, "% of the members measured, or more than ", MAX_SET, " members"))
     if (!any(ok)) next
     # Test statistics on one scale, because the degrees of freedom differ between proteins
     z <- zscoreT(one[["statistic"]], ifelse(is.na(one[["df"]]), Inf, one[["df"]]))
@@ -72,10 +73,12 @@ for (name in unique(table[["contrast"]])) {
         less <- x[-which.max(z[x] * way[i])]
         if (length(less) < 2) TRUE else cameraPR(z, less, inter.gene.cor = 0.01)[["PValue"]] > 0.05
     }, logical(1))
+    # Each collection asks its own question, so the correction is made within a collection
+    correct <- function(p) ave(p, collection[ok], FUN = function(x) p.adjust(x, "BH"))
     out <- data.frame(
         analysis = one[["analysis"]][1], model = one[["model"]][1], contrast = name, collection = collection[ok], set = names(sets)[ok], direction = ifelse(way > 0, "higher", "lower"), measured = measured[ok], total = total[ok],
-        percent_measured = 100 * measured[ok] / total[ok], p = main[["PValue"]], fdr = p.adjust(main[["PValue"]], "BH"), significant = "no", fdr_strict = p.adjust(strict[["PValue"]], "BH"),
-        mean_effect = vapply(members[ok], function(x) mean(one[["effect"]][x], na.rm = TRUE), numeric(1)), carried_by = label, rests_on_one_protein = ifelse(alone, "yes", "no"), over_represented_fdr = p.adjust(over, "BH"), group = NA_integer_, representative = ""
+        percent_measured = 100 * measured[ok] / total[ok], p = main[["PValue"]], fdr = correct(main[["PValue"]]), significant = "no", fdr_strict = correct(strict[["PValue"]]),
+        mean_effect = vapply(members[ok], function(x) mean(one[["effect"]][x], na.rm = TRUE), numeric(1)), carried_by = label, rests_on_one_protein = ifelse(alone, "yes", "no"), over_represented_fdr = correct(over), group = NA_integer_, representative = ""
     )
     out[["significant"]][out[["fdr"]] < FDR] <- "yes"
     # Sets that share most of their measured proteins are one finding
