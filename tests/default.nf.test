@@ -43,8 +43,11 @@ nextflow_pipeline {
                 // Most differences of COVID-19 are also found in the other patients of the hospital
                 { assert covid.size() > 300 },
                 { assert covid.count { row -> row.replicated == "yes" } > 0.8 * covid.size() },
-                // Severity can be predicted
+                // Severity can be predicted, and the draft for the checklist describes the same people
                 { assert (severity.value as double) > 0.8 },
+                { assert path("$outputDir/prediction/bridged_severity_tripod_ai.md").readLines().any { line -> line.startsWith("| People | ${severity.people} | ") } },
+                // Of all diseases in the atlas, an infection is most similar to severe COVID-19
+                { assert table("interpretation/disease_profiles.tsv").findAll { row -> row.model == "severity" }.max { row -> row.correlation_of_effects as double }.profile == "Pneumococcal pneumonia" },
                 // All eight made-up variants are found
                 { assert table("pqtl/bridged_pqtl_regions.tsv")*.assay.containsAll(["IL6R", "PCSK9", "CD33", "VEGFA", "CCL2", "TNFRSF1A", "MMP3", "CD40"]) },
                 // Only the two proteins that share their variant with the disease are supported

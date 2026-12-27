@@ -64,7 +64,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Groups of proteins that rise and fall together with WGCNA, checked in random halves of the samples and tested with your models (`--skip_modules`, `--module_min_samples`)
 - Comparison with an independent study, for proteins that are found again (`--replication`)
 - Comparison of the models with each other and of their traits, to see which results are the same finding
-- Comparison with published diseases, to see if a protein is specific or a general sign of illness (`--disease_profiles`), and proteins that bind each other side by side
+- Comparison with published diseases, to see if a protein is specific or a general sign of illness: 49 diseases of the Human Disease Blood Atlas (`--disease_atlas`) or a table of your own (`--disease_profiles`), and proteins that bind each other side by side
 - Function, usual place, tissues, blood cells, drug targets and binding partners of the significant proteins, from the Human Protein Atlas and STRING (`--skip_context`, `--context_annotation`)
 - Which protein of a binding pair is the signal and which one the receptor (CellPhoneDB), and on request the drugs that act on each protein (Open Targets, `--drug_information`)
 - One score per sample for each gene set, tested with the models if you chose the sets before (`--score_sets`)

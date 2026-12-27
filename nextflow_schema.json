@@ -595,6 +595,12 @@
                     "description": "Add the drugs that act on each protein, and the diseases they were tested for.",
                     "help_text": "Downloads three tables of Open Targets in a fixed version, about 16 MB. Not used together with --context_annotation or --skip_context.",
                     "fa_icon": "fas fa-pills"
+                },
+                "disease_atlas": {
+                    "type": "boolean",
+                    "description": "Compare the results with 49 diseases of the Human Disease Blood Atlas, to see if they are specific or a general sign of illness.",
+                    "help_text": "Downloads the differences between people with a disease and healthy people in a fixed version, about 2 MB. They were measured with Olink Explore 1536, so this option fits best to the products of Olink. Can be used together with --disease_profiles, but not with --context_annotation or --skip_context.",
+                    "fa_icon": "fas fa-disease"
                 }
             }
         },

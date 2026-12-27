@@ -46,7 +46,7 @@
 - [Organ age from Olink values](https://doi.org/10.1016/j.cmet.2024.10.005), only with `--aging_clocks`
 - [Organ age from SomaScan values](https://doi.org/10.1038/s41586-023-06802-1), only with `--aging_clocks`
 - [Complex Portal](https://doi.org/10.1093/nar/gkae1085), protein complexes as gene sets
-- [Human Protein Atlas](https://doi.org/10.1126/science.1260419) and its [blood atlas](https://doi.org/10.1126/science.aax9198)
+- [Human Protein Atlas](https://doi.org/10.1126/science.1260419) and its [blood atlas](https://doi.org/10.1126/science.aax9198). The [disease blood atlas](https://doi.org/10.1126/science.adx2678) only with `--disease_atlas`
 - [STRING](https://doi.org/10.1093/nar/gkac1000)
 - [CellPhoneDB](https://doi.org/10.1038/s41596-024-01137-1), signals and their receptors
 - [Open Targets](https://doi.org/10.1093/nar/gkae1128), only with `--drug_information`

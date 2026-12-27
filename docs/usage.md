@@ -376,7 +376,11 @@ The people of the other study must not be part of your study.
 
 ## Published diseases
 
-Many proteins change in almost every disease. `--disease_profiles` compares your results with published effects, to see if they are specific for your question. The pipeline comes without such a table, because the large studies do not offer their effects as a file with a fixed version. You can make one from the supplement of a publication:
+Many proteins change in almost every disease. Two options compare your results with published effects, to see if they are specific for your question. You can use both together.
+
+`--disease_atlas` downloads the results of the [Human Disease Blood Atlas](https://doi.org/10.1126/science.adx2678) in a fixed version. It compares 49 diseases of adults with healthy people, measured with Olink Explore 1536 and corrected for age and sex. Its 10 diseases of children are left out, because the healthy people were adults, so the disease cannot be told apart from the age. The atlas fits best to studies with a product of Olink.
+
+`--disease_profiles` takes a table of your own, for example from the supplement of a publication. The file `interpretation/disease_atlas.tsv` of an earlier run also works, if there is no network access.
 
 ```csv title="disease_profiles.csv"
 profile,uniprot,effect,fdr
@@ -513,6 +517,7 @@ If models are given, the report also says what the most significant proteins do.
 | `--context_annotation` | Uses the file `interpretation/protein_context.tsv` of an earlier run with the same panel. Nothing is downloaded then |
 | `--skip_context`       | No information about the proteins                                                                                    |
 | `--drug_information`   | Adds the drugs that act on each protein, from Open Targets, about 16 MB more                                         |
+| `--disease_atlas`      | Compares your results with 49 diseases, about 2 MB more, see [published diseases](#published-diseases)               |
 
 ## Several datasets
 

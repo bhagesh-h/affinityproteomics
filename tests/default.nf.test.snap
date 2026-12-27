@@ -220,6 +220,7 @@
                 "NPX_PREDICTION": {
                     "R": "4.5.3",
                     "glmnet": 5.0,
+                    "ranger": "0.18.0",
                     "survival": "3.8.12"
                 },
                 "NPX_QCSUMMARY": {
@@ -445,6 +446,7 @@
                 "interpretation/bridged_visits_summary.md",
                 "interpretation/causal_assumptions.tsv",
                 "interpretation/causal_evidence.tsv",
+                "interpretation/disease_atlas.tsv",
                 "interpretation/disease_profiles.tsv",
                 "interpretation/disease_specificity.tsv",
                 "interpretation/meta_severity_each_batch_graded.tsv",
@@ -633,6 +635,7 @@
                 "prediction/bridged_severity_score_model.tsv",
                 "prediction/bridged_severity_small_panel.tsv",
                 "prediction/bridged_severity_subgroups.tsv",
+                "prediction/bridged_severity_tripod_ai.md",
                 "protein_groups",
                 "protein_groups/bridged_age_groups_results.tsv",
                 "protein_groups/bridged_course_groups_results.tsv",
@@ -673,7 +676,7 @@
                 "report/study_report.html"
             ]
         ],
-        "timestamp": "2026-12-27T18:39:35.187417307",
+        "timestamp": "2026-12-27T19:24:20.532095086",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

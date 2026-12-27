@@ -5,6 +5,9 @@
                 "context": [
                     "protein_context.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
                 ],
+                "diseases": [
+                    
+                ],
                 "links": [
                     "protein_links.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
                 ],
@@ -16,7 +19,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-26T09:28:18.308035073",
+        "timestamp": "2026-12-27T19:14:41.684507892",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -34,6 +37,9 @@
                 "context": [
                     "protein_context.tsv:md5,578f7c12d1a848e3802d081062522f7a"
                 ],
+                "diseases": [
+                    
+                ],
                 "links": [
                     "protein_links.tsv:md5,00411696f37b37328e859255bd5a0b42"
                 ],
@@ -45,7 +51,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-26T18:10:27.6283966",
+        "timestamp": "2026-12-27T19:14:37.893061714",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

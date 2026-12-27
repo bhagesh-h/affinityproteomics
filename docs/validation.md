@@ -73,6 +73,7 @@ COVID-19 patients of the Massachusetts General Hospital: 784 samples of 383 peop
 | Same genes in the RNA?                                            | 3,649 genes in both, 5 with opposite directions. The pipeline has 7,247 and the authors 5,404 of 18,575. The correlation of the effects is 0.77                                      |
 | Do the proteins say who becomes severely ill?                     | AUC 0.84, and 0.68 with age and diseases only (305 people, cross-validation)                                                                                                         |
 | Does the activity from RNA fit the measured cytokine?             | Yes for interferon gamma: of 43 responses, its own agrees best with the protein in plasma (correlation 0.60)                                                                         |
+| Which of 49 published diseases look similar (`--disease_atlas`)? | Severe against mild COVID-19: pneumococcal pneumonia (correlation of the effects 0.75) and blood infection with staphylococci (0.71). COVID-19 against other patients: dengue fever (0.58) and influenza (0.57), both caused by viruses |
 
 The authors also corrected for sex and ethnicity, which are not public. For the RNA they used another method (DESeq2 with counts, here limma with counts per million), so the smaller agreement cannot be explained by one reason alone.
 

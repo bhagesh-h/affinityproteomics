@@ -921,7 +921,8 @@ A score is the mean of the measured proteins of a set, after each protein was pu
   - `model_comparison.tsv`: how similar the results of the models are
   - `trait_links.tsv`: how closely the traits of the models are related
   - `binding_pairs.tsv`: proteins that bind each other, with the effects of both
-  - `disease_profiles.tsv`, `disease_specificity.tsv`: comparison with published diseases, only with `--disease_profiles`
+  - `disease_profiles.tsv`, `disease_specificity.tsv`: comparison with published diseases, only with `--disease_atlas` or `--disease_profiles`
+  - `disease_atlas.tsv`: the published effects of the measured proteins in 49 diseases, only with `--disease_atlas`
   - `platform_agreement.tsv`: how well different products agree, only if they measured the same people
 
 </details>
@@ -975,19 +976,21 @@ This describes proteins in healthy people. It does not say where a difference in
 
 ### Is the result specific for this disease?
 
-With `--disease_profiles`, two more tables are written:
+With `--disease_atlas` or `--disease_profiles`, two more tables are written:
 
 - `disease_profiles.tsv`: for every comparison and published disease the number of shared proteins (at least 10), the rank correlation of the effects, and how many significant proteins have the same direction
-- `disease_specificity.tsv`: for every significant protein the number of diseases that measured it (`profiles_with_protein`) and in which it changed with an FDR below 0.05 (`profiles_changed`)
+- `disease_specificity.tsv`: for every significant protein the number of diseases that measured it (`profiles_with_protein`) in which it changed with an FDR below 0.05 (`profiles_changed`), and in which it changed in the same direction as here (`profiles_same_direction`). `changed_in` names up to ten of the last ones
 
 | `specificity`      | Meaning                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------- |
-| `general`          | Changed in at least half of the diseases. It is a sign of illness, not of one disease |
-| `in some diseases` | Changed in less than half                                                             |
-| `in no profile`    | Not changed in any of them                                                            |
-| `too few profiles` | Fewer than 5 diseases measured it                                                     |
+| `general`          | Changed in the same direction in at least half of the diseases. It is a sign of illness, not of one disease |
+| `in some diseases` | Changed in the same direction in less than half |
+| `in no profile`    | Not changed in this direction in any of them |
+| `too few profiles` | Fewer than 5 diseases measured it |
 
 A high correlation does not mean that the people of your study have that disease. Published diseases that were compared with the same healthy people look more similar than they are.
+
+All diseases of the Human Disease Blood Atlas were compared with the same healthy people. Patients and healthy people often came from different places, so a part of the differences can come from the handling of the samples. This makes more proteins look `general`.
 
 ### Are the results separate findings?
 

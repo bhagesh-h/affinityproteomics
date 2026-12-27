@@ -16,6 +16,7 @@ process NPX_CONTEXT {
     path "protein_context.tsv"        , emit: context
     path "protein_links.tsv"          , emit: links
     path "protein_context_sources.tsv", emit: sources
+    path "disease_atlas.tsv"          , emit: diseases, optional: true
     path "versions.yml"               , emit: versions, topic: versions
 
     script:

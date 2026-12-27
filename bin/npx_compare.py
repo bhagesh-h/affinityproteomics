@@ -16,7 +16,7 @@ from npx_common import run, write_tsv
 STRONG = 0.5  # traits with this strength or more are reported as related
 CHANGED = 0.05  # FDR of a published effect that counts as a change
 MIN_PROFILES = 5  # fewer profiles cannot tell if a protein is specific
-GENERAL = 0.5  # a protein that changes in this share of the diseases is a general sign of illness
+GENERAL = 0.5  # a protein that changes in the same direction in this share of the diseases is a general sign of illness
 MIN_SHARED = 10  # smallest number of proteins or people for a comparison
 
 
@@ -115,11 +115,13 @@ def compare_profiles(tables, profiles):
         hits = table[table["significant"] == "yes"]
         for uniprot, part in known[known["uniprot"].isin(hits.index)].groupby("uniprot"):
             changed = part[part["fdr"] < CHANGED]
-            count, share = len(changed), len(changed) / len(part)
+            # In a large study nearly every protein changes a little, so only the same direction counts
+            same = changed[np.sign(changed["effect"]) == np.sign(hits.loc[uniprot, "effect"])]
+            count, share = len(same), len(same) / len(part)
             verdict = "too few profiles" if len(part) < MIN_PROFILES else "general" if share >= GENERAL else "in some diseases" if count else "in no profile"
-            proteins.append([analysis, model, contrast, uniprot, hits.loc[uniprot, "assay"], len(part), count, verdict, ", ".join(sorted(changed["profile"])[:10])])
+            proteins.append([analysis, model, contrast, uniprot, hits.loc[uniprot, "assay"], len(part), len(changed), count, verdict, ", ".join(sorted(same["profile"])[:10])])
     first = pd.DataFrame(rows, columns=["analysis", "model", "contrast", "profile", "shared_proteins", "correlation_of_effects", "significant", "same_direction_percent"])
-    second = pd.DataFrame(proteins, columns=["analysis", "model", "contrast", "uniprot", "assay", "profiles_with_protein", "profiles_changed", "specificity", "changed_in"])
+    second = pd.DataFrame(proteins, columns=["analysis", "model", "contrast", "uniprot", "assay", "profiles_with_protein", "profiles_changed", "profiles_same_direction", "specificity", "changed_in"])
     return first, second
 
 
@@ -129,7 +131,7 @@ def main():
     parser.add_argument("--samples", nargs="*", default=[], help="matched sample tables")
     parser.add_argument("--traits", nargs="*", default=[], help="traits and covariates of the models")
     parser.add_argument("--links", help="pairs of measured proteins that bind each other")
-    parser.add_argument("--profiles", help="published effects of diseases: profile, uniprot, effect, fdr")
+    parser.add_argument("--profiles", nargs="+", help="published effects of diseases: profile, uniprot, effect, fdr")
     args = parser.parse_args()
 
     tables = {}
@@ -148,7 +150,7 @@ def main():
     links = links.reindex(columns=["protein_1", "protein_2", "score", "signal", "receptor", "blocks_receptor"])
     write_tsv(binding_pairs(tables, links), "binding_pairs.tsv")
     if args.profiles:
-        profiles = pd.read_csv(args.profiles, sep=None, engine="python", dtype=str)
+        profiles = pd.concat([pd.read_csv(path, sep=None, engine="python", dtype=str) for path in args.profiles], ignore_index=True)
         for name in ("effect", "fdr"):
             profiles[name] = pd.to_numeric(profiles[name], errors="coerce")
         compared, proteins = compare_profiles(tables, profiles.dropna(subset=["profile", "uniprot", "effect", "fdr"]))
