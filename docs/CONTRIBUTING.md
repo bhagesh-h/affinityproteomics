@@ -168,5 +168,5 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 - **Every rule explains itself.** A new check needs an entry in `assets/check_rules.yml` with its meaning and what to do, and a row in `docs/output.md`. A test compares them.
 - **No study data in the repository.** Test files are artificial or come from public records without data of individual people. A pre-commit hook blocks other protein data.
 - **After a change of the statistics, run `dev/validation/run.sh <empty output folder>`** and update [the validation page](validation.md).
-- **The metro map stays current.** Change `assets/metro_map.mmd` and run `dev/nfdev metro`.
+- **The metro map stays current.** Change `assets/metro_map.mmd` and run `dev/nfdev metro`. It also puts the sections close together (`dev/metro_layout.py`), so never change the last line of the file by hand.
 - **Plain language** in the documentation, messages and reports.

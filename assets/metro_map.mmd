@@ -1,16 +1,15 @@
 %%metro title: affinityproteomics
-%%metro files: npx_in | NPX
-%%metro file: samples_in | TSV
-%%metro file: models_in | YAML
-%%metro file: check_out | TSV
-%%metro file: norm_out | RDS
-%%metro file: genotypes_in | VCF
-%%metro file: omics_in | TSV
-%%metro file: stats_out | TSV
-%%metro file: report_out | HTML
-%%metro file: multiqc_out | HTML
-%%metro file: context_in | TSV
-%%metro off_track: samples_in, models_in, check_out, norm_out, stats_out, report_out, multiqc_out, context_in, genotypes_in, omics_in
+%%metro files: npx_in | NPX | Protein data
+%%metro file: samples_in | TSV | Sample table
+%%metro file: models_in | YAML | Your models
+%%metro file: check_out | TSV | Check results
+%%metro file: norm_out | RDS | Normalised data
+%%metro file: genotypes_in | VCF | Genotypes
+%%metro file: omics_in | TSV | RNA, methylation,\nmetabolites
+%%metro file: stats_out | TSV | Model results
+%%metro file: report_out | HTML | Study report
+%%metro file: multiqc_out | HTML | Quality report
+%%metro off_track: samples_in, models_in, check_out, norm_out, stats_out, report_out, multiqc_out, genotypes_in, omics_in
 %%metro line: olink | Olink, one dataset | #0072B2
 %%metro line: separate | Olink, datasets without shared samples | #009E73
 %%metro line: bridged | Olink, datasets joined by shared samples | #E69F00
@@ -26,8 +25,10 @@
 %%metro grid: normalise | 2,0
 %%metro grid: association | 2,1
 %%metro grid: enrichment | 1,1
-%%metro grid: groups | 0,1
-%%metro grid: report | 0,2
+%%metro grid: genetics | 0,1
+%%metro grid: omics | 0,2
+%%metro grid: groups | 1,2
+%%metro grid: report | 2,2
 
 graph LR
     subgraph read [Read and check]
@@ -116,32 +117,21 @@ graph LR
         hpa -->|olink,separate,bridged,other| camera
     end
 
-    subgraph groups [Networks, scores, prediction and genetics]
+    subgraph genetics [Genetics]
         %%metro direction: RL
-        wgcna[WGCNA]
-        organage[OrganAge]
-        pac[PAC]
-        string[STRING]
-        cellphonedb[CellPhoneDB]
-        opentargets[Open Targets]
-        glmnet[glmnet]
-        coloc[coloc]
-
-        wgcna -->|olink,separate,bridged,other| organage
-        organage -->|olink,separate,bridged| pac
-        pac -->|olink,separate,bridged| string
-        organage -->|other| string
-        string -->|olink,separate,bridged,other| cellphonedb
-        cellphonedb -->|olink,separate,bridged,other| opentargets
-        opentargets -->|olink,separate,bridged,other| glmnet
-        glmnet -->|olink,separate,bridged,other| coloc
-    end
-
-    subgraph report [Genotypes, other data and report]
         genotypes_in[ ]
         plink[PLINK 2]
         regenie[regenie]
         susie[susieR]
+        coloc[coloc]
+
+        genotypes_in -->|olink,separate,bridged,other| plink
+        plink -->|olink,separate,bridged,other| regenie
+        regenie -->|olink,separate,bridged,other| susie
+        susie -->|olink,separate,bridged,other| coloc
+    end
+
+    subgraph omics [Other omics data]
         omics_in[ ]
         cytosig[CytoSig]
         progeny[PROGENy]
@@ -149,7 +139,31 @@ graph LR
         decoupler[decoupleR]
         mofa[MOFA2]
         mixomics[mixOmics]
-        context_in[ ]
+
+        omics_in -->|olink,separate,bridged,other| cytosig
+        cytosig -->|olink,separate,bridged,other| progeny
+        progeny -->|olink,separate,bridged,other| collectri
+        collectri -->|olink,separate,bridged,other| decoupler
+        decoupler -->|olink,separate,bridged,other| mofa
+        mofa -->|olink,separate,bridged,other| mixomics
+    end
+
+    subgraph groups [Networks, scores and prediction]
+        wgcna[WGCNA]
+        clocks[PAC, OrganAge]
+        string[STRING]
+        cellphonedb[CellPhoneDB]
+        opentargets[Open Targets]
+        glmnet[glmnet]
+
+        wgcna -->|olink,separate,bridged,other| clocks
+        clocks -->|olink,separate,bridged,other| string
+        string -->|olink,separate,bridged,other| cellphonedb
+        cellphonedb -->|olink,separate,bridged,other| opentargets
+        opentargets -->|olink,separate,bridged,other| glmnet
+    end
+
+    subgraph report [Report]
         ggplot[ggplot2]
         knitr[knitr]
         quarto[Quarto]
@@ -157,18 +171,6 @@ graph LR
         multiqc[MultiQC]
         multiqc_out[ ]
 
-        genotypes_in -->|olink,separate,bridged,other| plink
-        plink -->|olink,separate,bridged,other| regenie
-        regenie -->|olink,separate,bridged,other| susie
-        susie -->|olink,separate,bridged,other| cytosig
-        omics_in -->|olink,separate,bridged,other| cytosig
-        cytosig -->|olink,separate,bridged,other| progeny
-        progeny -->|olink,separate,bridged,other| collectri
-        collectri -->|olink,separate,bridged,other| decoupler
-        decoupler -->|olink,separate,bridged,other| mofa
-        mofa -->|olink,separate,bridged,other| mixomics
-        mixomics -->|olink,separate,bridged,other| ggplot
-        context_in -->|olink,separate,bridged,other| ggplot
         ggplot -->|olink,separate,bridged,other| knitr
         knitr -->|olink,separate,bridged,other| quarto
         quarto -->|olink,separate,bridged,other| report_out
@@ -183,5 +185,9 @@ graph LR
     varpart -->|olink,separate,bridged,other| limma
     survival -->|olink,bridged,other| msigdb
     metafor -->|separate| msigdb
-    camera -->|olink,separate,bridged,other| wgcna
-    coloc -->|olink,separate,bridged,other| plink
+    camera -->|olink,separate,bridged,other| plink
+    coloc -->|olink,separate,bridged,other| cytosig
+    mixomics -->|olink,separate,bridged,other| wgcna
+    glmnet -->|olink,separate,bridged,other| ggplot
+
+%%metro edits: v1.H4sIAAAAAAACA81YzZKbMAx-F87A-AcckgMv0tnJsMQhzAJOjbPtTmffvQJjg4Ht5pApOQWJWHySP8mW_njN-VhzJcXxncu2FI138GhIQ-T5Hj-VqvUOP_544grqWrzzY8tz1f3L98zTwcvaVuRlNuhf-VlIDssIQfsQJX7EUEjZi-9lZ8UlvMBJnIQEXhAS7tjLp__dB3gjy_xS80ZN7WNMd2GU-HEchySa2E_IPkxAj3chi-4wX_CGqzJvp8ZpzEIULbHvMdi8H3khxe3qGMYRwh06jCgF9NOwoH3UhWXfR-cO442QdVaVLXeizpJ9GPk7FKKJbUJpEjKt_d6wqGfR0F7vOxuLWCQM_LjD6M8bYFUfTiwY6bBiFkFEHIIgEmJiXnxvW_LsNDXcbd48BDvAmUT3hkDyq5AO3SjqApssomDYvBaHwUb_4-TJ8Qhklh9HWRYX9ysMAAI9GJqRmlKCumyK2Qqr3e8YPsNHfpfqWPGzWqH24gt6O--wb3k3fOBLJwiebaxxYnjxr4_0HDRhmrugoWKUzFLI6NFKBlUc4tKxZHg4eFYz2WPgDcaA3jFLdhCULjOj2LH7emtOFT8KeYK_-YMI-pxX1fUiGn56DVJxBR8yWXDlpJQn1EWvkuWp4KeefddMZqpLZ1GVzZs3gTBonD-NK7WtO4BVIn9rg7RVsmyK7eGIqoKMk2WQnngOlbLS77cF9aFEWxZBepUC-PGxOSAbmiCtxTnbHE9RXCuhgvStKdX221VUNVS7INUn7VcVaRtoBpKtYUH6q8ib7HmQ2WAFqT7xvqq4m8DsGRakcHOQSmyOpi5_94cSlPR6PF2fg2pdYYDyMCDcHs6tUuXPHBDph6O4bR-jxY0iSIda_zTQJum4LB5PgrJsnihu490KItafBJtjGq4NECRzu9kcki6gNhufBs9w5DxDcViefkCo_qKzOTR9WQc-jV3F5pj6awxA6vuJ_4YGSqKCdv2SXbv_9dJ6uzse0XY7D6NZC9a2whgaPmiFQQ7JTMJoT_sm1jaXWp44YTrnHQkTu86VMMJJyKZWtPwg30wUl55Bv92jgM6VzSTbPs_a6RXP4AWx61zJNNv-rPl-lGeGTgvPhvGF7tldCfaomzxO96yXVzzT045hnSthRGY7r-UHeTZl_JKQsQYSARVnEmzTjEpaXiNkAsbMOlcCAs42X8vfObc6-wnSr0Zb61lnxkMk1syhbE_6sdBcMaaiGYtpxdRXO1Oyi2mEu2nNQjGmpJmlacWjfV7JxtlA7AfdIdINExcKm6LWY61Y9dgupjFs4orCpqr1WCse7vEyS43HVM_SQJGwVcWYuu7oc9Vju5hStqoYU9idlz7a4_XstcRGuvwAj3eaijOFTemR2L1indhmMY1YT5q5wqb2SOxeMTp9BpfyrHnPusN6eDh4VmNcOGdVyy0EJW_88-XzL1pcjE4kGgAA
