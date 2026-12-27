@@ -62,6 +62,14 @@
 
 - [PRIDE Affinity record PAD000009](https://www.ebi.ac.uk/pride/) (CC0-1.0): reference plasma NIST SRM 1950 measured with Olink Reveal
 
+- [COVID-19 patients of the Massachusetts General Hospital, proteins](https://doi.org/10.17632/nf853r8xsj.2) (CC-BY-4.0): Olink Explore 1536, SomaScan and clinical data
+
+  > Filbin MR, Mehta A, Schneider AM, et al. Longitudinal proteomic analysis of severe COVID-19 reveals survival-associated signatures, tissue-specific cell death, and cell-cell interactions. Cell Rep Med. 2021;2(5):100287. doi: 10.1016/j.xcrm.2021.100287.
+
+- [COVID-19 patients of the Massachusetts General Hospital, RNA](https://doi.org/10.5281/zenodo.7076472) (CC-BY-4.0): RNA of neutrophils
+
+  > LaSalle TJ, Gonye ALK, Freeman SS, et al. Longitudinal characterization of circulating neutrophils uncovers phenotypes associated with severity in hospitalized COVID-19 patients. Cell Rep Med. 2022;3(10):100779. doi: 10.1016/j.xcrm.2022.100779.
+
 ## Software packaging/containerisation tools
 
 - [Anaconda](https://anaconda.com)

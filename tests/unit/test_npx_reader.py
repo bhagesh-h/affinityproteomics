@@ -255,6 +255,32 @@ class Errors(Reader):
         _, findings, _ = self.read(CASES / "duplicated.csv")
         self.assertEqual(findings.loc["duplicate_measurement", ["severity", "count"]].to_list(), ["error", 3])
 
+    def repeated_wells(self, control, number):
+        """The control of plain.csv once more on its plates, with the column 'Index' in place of wells."""
+        frame = pd.read_csv(CASES / "plain.csv", dtype="str", keep_default_na=False)
+        frame.insert(1, "Index", (frame.groupby("OlinkID").cumcount() + 1).astype("str"))
+        again = frame[frame["SampleID"] == control]
+        again = again.assign(Index=[number(row) for row in range(len(again))])
+        pd.concat([frame, again]).to_csv(self.work / "wells.csv", index=False)
+        return self.read(self.work / "wells.csv")
+
+    def test_control_wells_with_one_id(self):
+        """Some laboratories give two control wells of a plate the same ID. Only 'Index' tells them apart."""
+        data, findings, _ = self.repeated_wells("CONTROL_SAMPLE_AS 1", lambda row: "99")
+        self.assertNotIn("duplicate_measurement", findings.index)
+        self.assertEqual(data.loc[data["sample_id"] == "CONTROL_SAMPLE_AS 1", "sample_uid"].nunique(), 2)
+        self.assertEqual(data.duplicated(["sample_uid", "feature_id"]).sum(), 0)
+
+    def test_index_that_is_no_well(self):
+        """An index that changes from assay to assay cannot tell wells apart."""
+        _, findings, _ = self.repeated_wells("CONTROL_SAMPLE_AS 1", lambda row: str(100 + row))
+        self.assertEqual(findings.loc["duplicate_measurement", "severity"], "error")
+
+    def test_people_with_one_id(self):
+        """Two wells of a person with the same ID stay an error."""
+        _, findings, _ = self.repeated_wells("0012", lambda row: "99")
+        self.assertEqual(findings.loc["duplicate_measurement", "severity"], "error")
+
     def test_wrong_product(self):
         _, findings, _ = self.read(CASES / "plain.csv", product="explore_ht")
         self.assertEqual(findings.loc["product_differs", "severity"], "error")

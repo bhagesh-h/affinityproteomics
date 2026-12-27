@@ -1,0 +1,25 @@
+score,platform,product,uniprot,coefficient,mean,sd,intercept,predicts,source,licence
+severity_score,olink,explore1536,P08727,0.0580,0.5750,1.6629,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P05231,0.0404,2.8363,1.7311,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P15311,0.0355,0.0818,0.5634,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,O95544,-0.0117,1.2440,1.3243,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,Q01638,0.0592,-0.7681,1.1473,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,Q15109,0.0216,-1.1204,1.1657,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P26022,-0.0141,1.2961,1.0305,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P80098,-0.0053,1.7020,1.6606,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P23515,-0.0917,-1.7041,0.7831,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,O15232,0.0385,-0.6769,0.9321,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P45984,0.0257,-0.1247,0.7122,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+severity_score,olink,explore1536,P80511,0.0143,0.5417,0.7695,0.3400,other,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,P14136,3.1317,-0.5527,1.0845,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,P07196,0.4188,-0.4179,1.2433,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,P39900,2.5312,-2.4437,1.2071,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,Q9HAV5,0.1572,-1.0950,1.4703,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,Q99727,1.4294,-1.1130,0.6550,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,Q8TAD2,1.8540,-1.1847,0.6663,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,P35968,-4.0349,-2.2091,0.4273,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,Q9BXY4,-0.6786,-1.1734,0.9578,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,Q76LX8,-2.3604,-2.9251,0.4339,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,Q96D42,1.8013,-1.7793,1.2097,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,O76076,0.5795,-0.8686,0.9654,60.8600,age,people of the same study that are not in the test study,CC BY 4.0
+protein_age,olink,explore1536,P12872,2.0328,0.0263,1.4964,60.8600,age,people of the same study that are not in the test study,CC BY 4.0

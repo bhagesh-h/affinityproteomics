@@ -5,6 +5,7 @@ sample_type	SampleType	1
 plate_id	PlateID	1
 well_id	WellID	1
 well_id	AUTO_WELLPOSITION	2
+run_index	Index	1
 feature_id	OlinkID	1
 feature_id	SeqId	2
 feature_id	AlamarTargetID	3

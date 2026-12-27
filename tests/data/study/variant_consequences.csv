@@ -1,0 +1,5 @@
+chromosome,position,ref,alt,gene,consequence
+1,154403193,A,G,IL6R,upstream_gene_variant
+1,55037447,A,G,PCSK9,upstream_gene_variant
+19,51223064,A,G,CD33,missense_variant
+20,46116271,A,G,CD40,upstream_gene_variant

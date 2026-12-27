@@ -263,11 +263,21 @@ def main():
     # Controls often share one ID over plates or wells, samples do not
     uid = table["dataset"] + "::" + table["sample_id"] + "::" + table["plate_id"].fillna("NA")
     control = table["sample_type"] != "SAMPLE"
-    wells = table["well_id"].fillna("NA")
-    reused = control & (wells.groupby([uid, table["feature_id"]]).transform("nunique") > 1)
-    table["sample_uid"] = uid.where(~reused, uid + "::" + wells)
-    if reused.any():
-        log.add("sample ID", "controls", table.loc[reused, "sample_id"].nunique(), "controls that share an ID on one plate are told apart by well")
+    for place, label in (("well_id", "well"), ("run_index", "the column 'Index'")):
+        if place not in mapped:
+            continue
+        wells = text(mapped[place]).fillna("NA")
+        reused = control & (wells.groupby([uid, table["feature_id"]]).transform("nunique") > 1)
+        if place == "run_index":
+            # The numbers must be the same for all assays of a well. Otherwise one well would become several
+            twice = wells[reused].groupby([uid[reused], table["feature_id"][reused]]).nunique().groupby(level=0).max()
+            reused &= uid.isin(twice.index[twice == wells[reused].groupby(uid[reused]).nunique()])
+        if reused.any():
+            table["sample_uid"] = uid.where(~reused, uid + "::" + wells)
+            log.add("sample ID", "controls", table.loc[reused, "sample_id"].nunique(), f"controls that share an ID on one plate are told apart by {label}")
+            break
+    else:
+        table["sample_uid"] = uid
 
     missing = table["value"].isna()
     if missing.any():

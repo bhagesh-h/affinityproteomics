@@ -62,10 +62,11 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 
 ## Test data
 
-| File                         | Source                     | Licence | Note                                                             |
-| ---------------------------- | -------------------------- | ------- | ---------------------------------------------------------------- |
-| `tests/data/reveal_subset.*` | PRIDE Affinity, PAD000009  | CC0-1.0 | Reference plasma (NIST SRM 1950), no data from individual people |
-| `tests/data/cases/*`         | `tests/data/make_cases.py` | MIT     | Made-up values                                                   |
+| File                         | Source                                   | Licence   | Note                                                                                                                                               |
+| ---------------------------- | ---------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/data/reveal_subset.*` | PRIDE Affinity, PAD000009                | CC0-1.0   | Reference plasma (NIST SRM 1950), no data from individual people                                                                                   |
+| `tests/data/cases/*`         | `tests/data/make_cases.py`               | MIT       | Made-up values                                                                                                                                     |
+| `tests/data/study/*`         | Mendeley Data nf853r8xsj, Zenodo 7076472 | CC-BY-4.0 | Published data of COVID-19 patients without names, dates or raw sequences. Genotypes and genetic studies are made up. See the README of the folder |
 
 ## Code and data that must not be copied into this repository
 

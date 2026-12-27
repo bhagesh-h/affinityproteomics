@@ -63,6 +63,19 @@ These checks were made once during the development with public files of PRIDE. T
 | Does the sex from proteins fit between two products?    | PAD000019 and PAD000022                      | Yes, for 80 of 80 people                                                                                       |
 | Are gene sets found in random groups?                   | Three Olink datasets, 100 random groups each | 0 to 11 of 100 runs have a false set, depending on dataset and collection. With the default of limma: 10 to 74 |
 
+### A real study with traits
+
+COVID-19 patients of the Massachusetts General Hospital: 784 samples of 383 people, Olink Explore 1536, clinical data, and RNA of neutrophils from 379 of them. The data and the results of the authors are published ([proteins](https://doi.org/10.17632/nf853r8xsj.2), [RNA](https://doi.org/10.5281/zenodo.7076472)). A part of this study is used by `-profile test`.
+
+| Question                                                          | Result                                                                                                                                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Same proteins as the authors for COVID-19 against other patients? | 574 proteins are significant in both, none with opposite directions. The pipeline has 640 and the authors 602 of the 1,429 compared proteins. The correlation of the effects is 0.99 |
+| Same genes in the RNA?                                            | 3,649 genes in both, 5 with opposite directions. The pipeline has 7,247 and the authors 5,404 of 18,575. The correlation of the effects is 0.77                                      |
+| Do the proteins say who becomes severely ill?                     | AUC 0.84, and 0.68 with age and diseases only (305 people, cross-validation)                                                                                                         |
+| Does the activity from RNA fit the measured cytokine?             | Yes for interferon gamma: of 43 responses, its own agrees best with the protein in plasma (correlation 0.60)                                                                         |
+
+The authors also corrected for sex and ethnicity, which are not public. For the RNA they used another method (DESeq2 with counts, here limma with counts per million), so the smaller agreement cannot be explained by one reason alone.
+
 ## Other checks
 
 Also made once, with made-up data and without a script in the repository:
@@ -92,7 +105,8 @@ Checked with the test data and nearly all options (61 tasks):
 
 ## Not checked
 
-- Models on public data with real traits. No public Olink dataset that we found has a sample table with traits.
-- Prediction, mediation, genotypes, other data and the evidence table with real studies.
+- Genotypes, genetic support and the evidence table with real studies. We know no public study with genotypes and Olink data of the same people.
+- Mediation with a real study whose answer is known.
+- More than one real study with traits.
 - Whether people who did not build the pipeline understand the report as intended.
 - Other container engines than Docker, and computers with ARM processors.

@@ -39,11 +39,18 @@ workflow GENOTYPES {
         ch_given.map { given -> given.files }
     )
 
-    // First step of regenie: one model of the whole genome for each protein
+    // First step of regenie: one model of the whole genome for each protein. regenie keeps one file open for each protein,
+    // and 1024 open files is a common limit, so each task gets 500 proteins
     def ch_model = NPX_GENOTYPES.out.model
         .join(NPX_PHENOTYPES.out.phenotypes, failOnDuplicate: true)
         .join(NPX_GENOTYPES.out.covariates, failOnDuplicate: true)
-        .multiMap { meta, pgen, pvar, psam, values, _own, _people, _proteins, covariates ->
+        .flatMap { meta, pgen, pvar, psam, values, _own, _people, proteins, covariates ->
+            def count = proteins.countLines() - 1
+            (1..Math.max(1, count)).step(500).collect { first ->
+                [meta + [first: first, last: Math.min(count, first + 499)], pgen, pvar, psam, values, covariates]
+            }
+        }
+        .multiMap { meta, pgen, pvar, psam, values, covariates ->
             genotypes: [meta, pgen, pvar, psam]
             values: [meta, values]
             covariates: [meta, covariates]
@@ -55,13 +62,14 @@ workflow GENOTYPES {
         .join(NPX_PHENOTYPES.out.phenotypes, failOnDuplicate: true)
         .join(NPX_GENOTYPES.out.covariates, failOnDuplicate: true)
         .map { meta, pgen, pvar, psam, values, _own, people, proteins, covariates -> [meta, pgen, pvar, psam, values, covariates, people, proteins] }
-    def ch_parts = ch_ready
-        .join(REGENIE_STEP1.out.predictions, failOnDuplicate: true, failOnMismatch: true)
+    def ch_parts = REGENIE_STEP1.out.predictions
         .join(REGENIE_STEP1.out.loco, failOnDuplicate: true, failOnMismatch: true)
-        .flatMap { meta, pgen, pvar, psam, values, covariates, _people, proteins, predictions, loco ->
-            def count = proteins.countLines() - 1
-            (0..<Math.max(1, Math.ceil(count / 25) as int)).collect { part ->
-                [groupKey(meta, Math.max(1, Math.ceil(count / 25) as int)), pgen, pvar, psam, values, covariates, predictions, loco, proteins, part * 25 + 1, Math.min(count, (part + 1) * 25)]
+        .map { meta, predictions, loco -> [meta.subMap('id'), meta.first, meta.last, predictions, loco] }
+        .combine(ch_ready, by: 0)
+        .flatMap { meta, first, last, predictions, loco, pgen, pvar, psam, values, covariates, _people, proteins ->
+            def tasks = Math.max(1, Math.ceil((proteins.countLines() - 1) / 25) as int)
+            (first..Math.max(first, last)).step(25).collect { from ->
+                [groupKey(meta, tasks), pgen, pvar, psam, values, covariates, predictions, loco, proteins, from, Math.min(last, from + 24)]
             }
         }
     NPX_PQTLSCAN(ch_parts)
