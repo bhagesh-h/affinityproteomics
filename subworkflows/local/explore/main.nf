@@ -44,7 +44,7 @@ workflow EXPLORE {
         GROUP_ASSOCIATION(ch_input, ch_tables[0], ch_tables[1], [])
         ch_group_results = GROUP_ASSOCIATION.out.results
         ch_unfinished = ch_unfinished
-            .mix(unfinished('Proteins that rise and fall together', 'NPX_MODULES', NPX_EXPLORE.out.experiment, NPX_MODULES.out.npx))
+            .mix(unfinished('Proteins that rise and fall together', 'NPX_MODULES', NPX_EXPLORE.out.experiment, NPX_MODULES.out.modules))
             .mix(unfinished('Models for the groups of proteins', 'GROUP_ASSOCIATION', ch_input, ch_group_results))
     }
 

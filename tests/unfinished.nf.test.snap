@@ -12,10 +12,11 @@
                 "Prediction (bridged, sex_predicted)",
                 "Proteins that could lie in between (bridged, sex_predicted)",
                 "Proteins that rise and fall together (bridged)",
+                "Share of the traits (bridged)",
                 "Values for the genetic variants (bridged)"
             ]
         ],
-        "timestamp": "2026-12-27T15:35:37.83766273",
+        "timestamp": "2026-12-27T16:19:20.846092049",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

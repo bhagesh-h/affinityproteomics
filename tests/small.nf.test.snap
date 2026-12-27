@@ -14,8 +14,7 @@
                 },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
-                    "SummarizedExperiment": "1.40.0",
-                    "variancePartition": "1.40.2"
+                    "SummarizedExperiment": "1.40.0"
                 },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
@@ -55,6 +54,10 @@
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
+                },
+                "NPX_VARIANCE": {
+                    "R": "4.5.3",
+                    "variancePartition": "1.40.2"
                 },
                 "OLINKANALYZE_CHECKNPX": {
                     "OlinkAnalyze": "5.1.0",
@@ -237,7 +240,7 @@
                 "reveal_vendor_default.tsv:md5,83922242ea27ed1fec662b07cf02a59c"
             ]
         ],
-        "timestamp": "2026-12-26T17:03:06.372320619",
+        "timestamp": "2026-12-27T16:21:42.365952068",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

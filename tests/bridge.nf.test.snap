@@ -24,8 +24,7 @@
                 },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
-                    "SummarizedExperiment": "1.40.0",
-                    "variancePartition": "1.40.2"
+                    "SummarizedExperiment": "1.40.0"
                 },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
@@ -66,6 +65,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_VARIANCE": {
+                    "R": "4.5.3",
+                    "variancePartition": "1.40.2"
+                },
                 "OLINKANALYZE_BRIDGE": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
@@ -88,6 +91,7 @@
             [
                 "",
                 "bridged.parquet",
+                "bridged_bridge_components.tsv",
                 "bridged_bridge_plan.tsv",
                 "bridged_bridge_quality.tsv",
                 "bridged_bridge_summary.tsv",
@@ -95,8 +99,9 @@
             ],
             [
                 "bridged.parquet:md5,782ae382022007bd7cc86a8a74f8744e",
+                "bridged_bridge_components.tsv:md5,38c5c7c466f718936027a8e355fa4c5b",
                 "bridged_bridge_plan.tsv:md5,85d015cde8e8641d62ef2d8fdfd0e0ba",
-                "bridged_bridge_quality.tsv:md5,d019e07d760336d997d7a99051d0ee31",
+                "bridged_bridge_quality.tsv:md5,1d837d19a5450b3fdc43ddcc2a2a5584",
                 "bridged_bridge_summary.tsv:md5,1e58ebb9dc6b9ecc6346fe60d1b38c1a",
                 "bridged_bridges.tsv:md5,495903788685ad37bf6519313fe41df9"
             ],
@@ -105,7 +110,7 @@
                 "quality2\tquality\tsame product\t12\t8 to 16\t40\t0\t0.447475\t0.0545705\t0.979021\t\t5.81984\t1.1011"
             ]
         ],
-        "timestamp": "2026-12-25T23:09:11.19218743",
+        "timestamp": "2026-12-27T16:08:28.480376248",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -18,6 +18,8 @@ nextflow_pipeline {
             // stable_content: All files in ${params.outdir}/ with stable content
             def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assert workflow.success
+            // The study is too small for some analyses. This is not an error, so nothing may be reported as not finished
+            assert !stable_path.any { name -> name.toString().contains('not_finished') }
             assertAll(
                 { assert snapshot(
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
