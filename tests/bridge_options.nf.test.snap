@@ -70,7 +70,7 @@
                     "arrow": "26.0.1.1"
                 },
                 "Workflow": {
-                    "bhagesh-h/affinityproteomics": "v0.1.0dev"
+                    "bhagesh-h/affinityproteomics": "v0.1.0"
                 }
             }
         ],
