@@ -62,6 +62,28 @@ class Results(unittest.TestCase):
             self.interpret()
             self.assertIn(text, (self.work / "out_summary.md").read_text())
 
+    def test_several_assays_of_one_protein(self):
+        """They are one line of the short result, and separate rows of the table."""
+        self.results.loc[:2, "uniprot"] = "P0"
+        graded, answer = self.interpret()
+        lines = answer["comparisons"][0]["top"]
+        self.assertEqual([line.split(":")[0] for line in lines], ["GENE0", "GENE3", "GENE4"])
+        self.assertTrue(lines[0].endswith("2 other assays of this protein found the same direction."))
+        self.assertEqual((graded["significant"] == "yes").sum(), 5)
+
+    def test_nothing_differs(self):
+        """The short result is empty, and the step does not stop."""
+        self.results["significant"] = "no"
+        _, answer = self.interpret()
+        self.assertEqual(answer["comparisons"][0]["top"], [])
+        self.assertIn("no protein passed the limit", answer["comparisons"][0]["summary"])
+
+    def test_without_uniprot(self):
+        """Scores and some assays have no UniProt ID. Each of them is a line of its own."""
+        self.results["uniprot"] = None
+        _, answer = self.interpret()
+        self.assertEqual(len(answer["comparisons"][0]["top"]), 5)
+
     def test_no_grade_a_without_an_independent_study(self):
         graded, _ = self.interpret()
         self.assertEqual(graded["evidence"].tolist(), ["B"] * 5 + [""])

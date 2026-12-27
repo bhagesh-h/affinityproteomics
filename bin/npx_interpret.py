@@ -130,6 +130,16 @@ def sentence(row, model):
     return text + share + end
 
 
+def clearest(part, most=10):
+    """Sentences of the clearest proteins. Several assays of one protein with the same direction are one line."""
+    if part.empty:
+        return []
+    protein = part["uniprot"].fillna(part["feature_id"]) + part["direction"].fillna("")
+    others = protein.map(protein.value_counts()) - 1
+    more = [f" {count} other assay{'' if count == 1 else 's'} of this protein found the same direction." if count else "" for count in others]
+    return (part["sentence"] + more)[~protein.duplicated()].head(most).tolist()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results", required=True)
@@ -188,7 +198,7 @@ def main():
                         text += f" The correlation of the effects is {both['effect'].corr(both['replication_effect']):.2f}."
                 else:
                     text += " None of them was measured in the independent study."
-            one = {"contrast": line.contrast, "tested": int(line.tested), "significant": int(line.significant), "summary": text, "p_values": line.p_values, "top": part["sentence"].head(10).tolist(), "gene_sets": []}
+            one = {"contrast": line.contrast, "tested": int(line.tested), "significant": int(line.significant), "summary": text, "p_values": line.p_values, "top": clearest(part), "gene_sets": []}
             if len(sets):
                 chosen = sets[(sets["contrast"] == line.contrast) & (sets["representative"] == "yes")]
                 one["gene_sets"] = [f"Proteins {'that are mainly made in ' if row.collection in ('tissue', 'blood_cells') else 'of '}{row.set} were on average {row.direction}. {row.measured} of its {row.total} members were measured. The signal comes mainly from {row.carried_by}." + (" It depends on a single protein." if row.rests_on_one_protein == "yes" else "") for row in chosen.head(10).itertuples()]
