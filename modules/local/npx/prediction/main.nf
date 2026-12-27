@@ -4,8 +4,8 @@ process NPX_PREDICTION {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'oras://community.wave.seqera.io/library/bioconductor-limma_bioconductor-summarizedexperiment_bioconductor-variancepartition_r-wgcna_pruned:1667754d5c8ea0c1' :
-        'community.wave.seqera.io/library/bioconductor-limma_bioconductor-summarizedexperiment_bioconductor-variancepartition_r-wgcna_pruned:4c387e1780b34d99' }"
+        'oras://community.wave.seqera.io/library/procps-ng_r-arrow_r-base_r-glmnet_pruned:366ccb2dc7d76e8e' :
+        'community.wave.seqera.io/library/procps-ng_r-arrow_r-base_r-glmnet_pruned:00e7275df6625887' }"
 
     input:
     tuple val(meta), path(npx, stageAs: 'npx/*'), val(model)
@@ -49,6 +49,7 @@ process NPX_PREDICTION {
     "${task.process}":
         R: \$(Rscript -e "cat(as.character(getRversion()))")
         glmnet: \$(Rscript -e "cat(as.character(packageVersion('glmnet')))")
+        ranger: \$(Rscript -e "cat(as.character(packageVersion('ranger')))")
         survival: \$(Rscript -e "cat(as.character(packageVersion('survival')))")
     END_VERSIONS
     """

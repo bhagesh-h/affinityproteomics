@@ -310,7 +310,7 @@ for (path in found) {
     say(paste(one$sentences, collapse = " "))
     quality <- table("performance")
     quality$validation <- factor(quality$validation, unique(quality$validation))
-    gain <- quality$uses == "Gain from the proteins"
+    gain <- startsWith(quality$uses, "Gain from ")
     print(ggplot(quality[!gain, ], aes(value, uses)) + geom_vline(xintercept = if (one$measure == "R2") 0 else 0.5, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = ci_low, xmax = ci_high), colour = "#0072B2") + facet_wrap(~validation, ncol = 1) + labs(x = one$measure, y = NULL) + theme_minimal(base_size = 12))
     cat("\n\n")
     right <- table("calibration")

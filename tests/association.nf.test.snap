@@ -122,6 +122,7 @@
                 "NPX_PREDICTION": {
                     "R": "4.5.3",
                     "glmnet": 5.0,
+                    "ranger": "0.18.0",
                     "survival": "3.8.12"
                 },
                 "NPX_QCSUMMARY": {
@@ -328,7 +329,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-27T16:47:09.048378795",
+        "timestamp": "2026-12-27T20:40:54.112174156",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

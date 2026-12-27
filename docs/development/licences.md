@@ -26,6 +26,7 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 | ashr                 | GPL-3.0-or-later  | `NPX_ASSOCIATION`                           | R package                                                                                        |
 | coloc                | GPL               | `NPX_GENETICS`                              | R package. The package gives no version of the licence                                           |
 | glmnet               | GPL-2.0-only      | `NPX_PREDICTION`                            | R package                                                                                        |
+| ranger               | GPL-3.0-only      | `NPX_PREDICTION`                            | R package                                                                                        |
 | MOFA2, mofapy2       | LGPL-3.0-only     | `NPX_OMICS`                                 | R and Python package                                                                             |
 | mixOmics             | GPL-2.0-or-later  | `NPX_OMICS`                                 | R package                                                                                        |
 | PLINK 2              | GPL-3.0-or-later  | `NPX_GENOTYPES`, `NPX_PQTL`, `NPX_GENETICS` | Command-line program                                                                             |

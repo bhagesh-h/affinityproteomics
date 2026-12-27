@@ -35,7 +35,7 @@
 - [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) and [DIABLO of mixOmics](https://doi.org/10.1093/bioinformatics/bty1054), only with `--omics`
 - [decoupleR](https://doi.org/10.1093/bioadv/vbac016), [CytoSig](https://doi.org/10.1038/s41592-021-01274-5), [PROGENy](https://doi.org/10.1038/s41467-017-02391-6) and [CollecTRI](https://doi.org/10.1093/nar/gkad841), only with RNA in `--omics`
 - Joint test of gene sets over proteins and RNA: own calculation with the method of Stouffer. The idea to give each kind of data its own background is from [ActivePathways](https://doi.org/10.1038/s41467-019-13983-9), which is not used itself
-- [glmnet](https://doi.org/10.18637/jss.v033.i01), only with `prediction: true`
+- [glmnet](https://doi.org/10.18637/jss.v033.i01) and [ranger](https://doi.org/10.18637/jss.v077.i01), only with `prediction: true`
 - [lmerTest](https://doi.org/10.18637/jss.v082.i13)
 - [metafor](https://doi.org/10.18637/jss.v036.i03)
 - [CAMERA gene set test](https://doi.org/10.1093/nar/gks461)

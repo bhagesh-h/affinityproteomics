@@ -19,7 +19,7 @@ note <- function(...) notes <<- c(notes, paste0(...))
 # Values that passed the quality control
 load_values <- function(paths) {
     columns <- c("dataset", "sample_id", "sample_type", "assay_type", "platform", "feature_id", "uniprot", "assay", "value", "below_lod", "use")
-    data <- do.call(rbind, lapply(paths, function(path) as.data.frame(arrow::read_parquet(path, col_select = dplyr::any_of(columns)))))
+    data <- do.call(rbind, lapply(paths, function(path) as.data.frame(arrow::read_parquet(path, col_select = tidyselect::any_of(columns)))))
     data <- data[data[["use"]] & data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay" & !is.na(data[["value"]]), ]
     data[["key"]] <- paste(data[["dataset"]], data[["sample_id"]], sep = "|")
     data

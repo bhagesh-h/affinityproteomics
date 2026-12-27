@@ -10,6 +10,10 @@ tools:
       description: Penalised regression
       homepage: https://cran.r-project.org/package=glmnet
       licence: ["GPL-2.0-only"]
+  - ranger:
+      description: Random forests
+      homepage: https://cran.r-project.org/package=ranger
+      licence: ["GPL-3.0-only"]
   - survival:
       description: Cox models and concordance
       homepage: https://cran.r-project.org/package=survival
