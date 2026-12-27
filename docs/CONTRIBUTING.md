@@ -169,4 +169,5 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 - **No study data in the repository.** Test files are artificial or come from public records without data of individual people. A pre-commit hook blocks other protein data.
 - **After a change of the statistics, run `dev/validation/run.sh <empty output folder>`** and update [the validation page](validation.md).
 - **The metro map stays current.** Change `assets/metro_map.mmd` and run `dev/nfdev metro`. It also puts the sections close together (`dev/metro_layout.py`), so never change the last line of the file by hand.
+- **The website is made from the Markdown files of this repository.** Change these files and preview the result with `dev/nfdev docs serve`. A new page needs an entry in `PAGES` of `dev/docs/build_site.py` and in `nav` of `mkdocs.yml`. A broken link stops the build.
 - **Plain language** in the documentation, messages and reports.

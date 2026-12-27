@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Documentation
 
-The bhagesh-h/affinityproteomics documentation is split into the following pages:
+The bhagesh-h/affinityproteomics documentation is also a website: [bhagesh-h.github.io/affinityproteomics](https://bhagesh-h.github.io/affinityproteomics/). It is split into the following pages:
 
 - [Usage](usage.md)
   - An overview of how the pipeline works, how to run it and a description of all of the different command-line flags.

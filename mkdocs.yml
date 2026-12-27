@@ -1,0 +1,69 @@
+# Documentation website. dev/docs/build_site.py collects the Markdown files of the repository in .site/src,
+# and .github/workflows/docs.yml publishes the website on GitHub Pages. Preview: dev/nfdev docs serve
+site_name: bhagesh-h/affinityproteomics
+site_description: Nextflow pipeline for protein measurements from affinity assays (Olink, SomaScan, NULISA)
+site_url: https://bhagesh-h.github.io/affinityproteomics/
+repo_url: https://github.com/bhagesh-h/affinityproteomics
+repo_name: bhagesh-h/affinityproteomics
+edit_uri: ""
+docs_dir: .site/src
+site_dir: .site/html
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Light theme
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+
+nav:
+  - Home: index.md
+  - Usage: usage.md
+  - Output: output.md
+  - How to read the results: interpretation.md
+  - Validation: validation.md
+  - Troubleshooting: troubleshooting.md
+  - Choices and their reasons: decisions.md
+  - Citations: citations.md
+  - Changelog: changelog.md
+  - Development:
+      - Contributing: contributing.md
+      - Licences: development/licences.md
+      - Lint exceptions: development/lint_exceptions.md
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: info
+    unrecognized_links: warn

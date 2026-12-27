@@ -21,6 +21,9 @@ null/
 .nf-test*.log
 __pycache__/
 
+# Documentation website (dev/nfdev docs)
+.site/
+
 # Study data must never be committed
 inputs/
 *.xlsx

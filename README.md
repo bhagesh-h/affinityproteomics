@@ -9,6 +9,8 @@
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+Documentation website: [bhagesh-h.github.io/affinityproteomics](https://bhagesh-h.github.io/affinityproteomics/)
+
 ## Introduction
 
 **affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA, and peptide tables of mass spectrometry.
@@ -112,6 +114,9 @@ Then open `results/multiqc/multiqc_report.html`.
 
 - [Usage](docs/usage.md): how to export the files, the samplesheet, the sample table, the models and all options
 - [Output](docs/output.md): every result file, every column and every check
+- [How to read the results](docs/interpretation.md): the study report in reading order, the grades, and common mistakes
+- [Troubleshooting](docs/troubleshooting.md): messages, their reasons, and what to do
+- [Choices and their reasons](docs/decisions.md): why the defaults are as they are
 - [Validation](docs/validation.md): how often the results are right, tested with made-up studies and public data
 - [Licences](docs/development/licences.md) of the tools and test data
 
