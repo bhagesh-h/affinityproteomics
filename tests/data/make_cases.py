@@ -492,7 +492,7 @@ def effect_study():
             one["time"] = numbers.expovariate(0.15 * 2 ** (1.5 * own[person, 75]))
         samples.append({"dataset": "study", "sample_id": sample, "subject_id": person, "timepoint": visit, "group": one["group"], "stage": one["stage"], "age": one["age"], "reported_sex": one["sex"], "months": round(min(one["time"], 12) + 0.01, 2), "died": int(one["time"] < 12)})
     data = pd.DataFrame(rows, columns=["dataset", "sample_id", "sample_uid", "sample_type", "plate_id", "feature_id", "uniprot", "assay", "assay_type", "panel", "block", "value", "lod", "below_lod"])
-    data = data.assign(unit="NPX", use=True, excluded_by=pd.Series(pd.NA, index=data.index, dtype="str"), plate_shift=0.0)
+    data = data.assign(platform="olink", unit="NPX", use=True, excluded_by=pd.Series(pd.NA, index=data.index, dtype="str"), plate_shift=0.0)
     return data, pd.DataFrame(samples)
 
 

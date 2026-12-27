@@ -7,7 +7,7 @@ Real data, CC BY 4.0, of COVID-19 patients of the Massachusetts General Hospital
     Filbin and others, 2021, https://doi.org/10.17632/nf853r8xsj.2
     LaSalle and others, 2022, https://doi.org/10.5281/zenodo.7076472
     The folder needs the files listed in FILES. The archive MGH_Olink_COVID_Apr_27_2021.tar.gz must be unpacked.
-Gene positions: Human Protein Atlas 24.0, CC BY 4.0.
+Gene positions: Human Protein Atlas 24.0, CC BY-SA 4.0.
 
 What is changed or made up, because no public study has it:
     - Two batches. The people of plates 5 and 6 are the second one. 20 people of the first batch are in it once more, with

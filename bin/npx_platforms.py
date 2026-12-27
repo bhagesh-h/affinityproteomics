@@ -19,14 +19,15 @@ COLUMNS = ["dataset_1", "dataset_2", "uniprot", "assay", "feature_id_1", "featur
 
 
 def read(path, samples):
-    """Values with one row per person and time point and one column per assay, and a table of the assays."""
-    data = pd.read_parquet(path, columns=["dataset", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "value", "below_lod", "use"])
+    """Values with one row per person and time point and one column per assay, a table of the assays, and the platform."""
+    data = pd.read_parquet(path, columns=["dataset", "platform", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "value", "below_lod", "use"])
+    platform = data["platform"].iloc[0]
     data = data[data["use"] & (data["sample_type"] == "SAMPLE") & (data["assay_type"] == "assay") & data["value"].notna()]
     data = data.merge(samples, on=["dataset", "sample_id"])
     data = data[data["subject_id"].fillna("") != ""]
     data["person"] = data["subject_id"] + "|" + data["timepoint"].fillna("")
     assays = data.groupby("feature_id").agg(uniprot=("uniprot", "first"), assay=("assay", "first"), below=("below_lod", lambda below: 100 * below.astype("float64").mean()))
-    return data.pivot_table(index="person", columns="feature_id", values="value", aggfunc="mean"), assays
+    return data.pivot_table(index="person", columns="feature_id", values="value", aggfunc="mean"), assays, platform
 
 
 def correlations(one, two):
@@ -39,14 +40,17 @@ def correlations(one, two):
 
 
 def compare(first, second, tables, min_people):
-    (values_1, assays_1), (values_2, assays_2) = tables[first], tables[second]
-    # Datasets of the same product have the same assays. They are bridged, not compared
-    if len(assays_1.index.intersection(assays_2.index)) > 0.5 * min(len(assays_1), len(assays_2)):
+    (values_1, assays_1, platform_1), (values_2, assays_2, platform_2) = tables[first], tables[second]
+    # Olink products with the same assays are bridged, not compared. Versions of another platform cannot be bridged
+    if platform_1 == platform_2 == "olink" and len(assays_1.index.intersection(assays_2.index)) > 0.5 * min(len(assays_1), len(assays_2)):
         return None
     people = values_1.index.intersection(values_2.index)
     if len(people) < min_people:
         return None
     pairs = assays_1.dropna(subset=["uniprot"]).reset_index().merge(assays_2.dropna(subset=["uniprot"]).reset_index(), on="uniprot", suffixes=("_1", "_2"))
+    # An assay that both datasets have is compared with itself only
+    both = assays_1.index.intersection(assays_2.index)
+    pairs = pairs[(pairs["feature_id_1"] == pairs["feature_id_2"]) | ~(pairs["feature_id_1"].isin(both) | pairs["feature_id_2"].isin(both))].reset_index(drop=True)
     if pairs.empty:
         return None
     pairs["correlation"], pairs["people"] = correlations(values_1.loc[people, pairs["feature_id_1"]], values_2.loc[people, pairs["feature_id_2"]])

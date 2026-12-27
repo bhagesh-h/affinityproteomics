@@ -53,6 +53,37 @@ class Results(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return pd.read_csv(self.work / "out_graded.tsv", sep="\t", keep_default_na=False), json.loads((self.work / "out_summary.json").read_text())
 
+    def test_step_of_a_trait(self):
+        """The text must not call one step of a logarithm one unit."""
+        self.model |= {"trait": "dose", "trait_type": "continuous", "unit": None}
+        words = {None: "for each unit", "log2": "for each doubling of dose", "log10": "for each tenfold rise of dose", "log1p": "for each step of 1 in the natural logarithm of dose + 1", "zscore": "for each 1 standard deviation of dose"}
+        for how, text in words.items():
+            self.model["transform"] = how
+            self.interpret()
+            self.assertIn(text, (self.work / "out_summary.md").read_text())
+
+    def test_several_assays_of_one_protein(self):
+        """They are one line of the short result, and separate rows of the table."""
+        self.results.loc[:2, "uniprot"] = "P0"
+        graded, answer = self.interpret()
+        lines = answer["comparisons"][0]["top"]
+        self.assertEqual([line.split(":")[0] for line in lines], ["GENE0", "GENE3", "GENE4"])
+        self.assertTrue(lines[0].endswith("2 other assays of this protein found the same direction."))
+        self.assertEqual((graded["significant"] == "yes").sum(), 5)
+
+    def test_nothing_differs(self):
+        """The short result is empty, and the step does not stop."""
+        self.results["significant"] = "no"
+        _, answer = self.interpret()
+        self.assertEqual(answer["comparisons"][0]["top"], [])
+        self.assertIn("no protein passed the limit", answer["comparisons"][0]["summary"])
+
+    def test_without_uniprot(self):
+        """Scores and some assays have no UniProt ID. Each of them is a line of its own."""
+        self.results["uniprot"] = None
+        _, answer = self.interpret()
+        self.assertEqual(len(answer["comparisons"][0]["top"]), 5)
+
     def test_no_grade_a_without_an_independent_study(self):
         graded, _ = self.interpret()
         self.assertEqual(graded["evidence"].tolist(), ["B"] * 5 + [""])
@@ -144,6 +175,28 @@ class Compare(unittest.TestCase):
         self.assertEqual(found.loc[("group", "other"), "related"], "no")
         self.assertEqual(found.loc[("age", "score"), "measure"], "rank correlation")
         self.assertTrue(found["people"].eq(40).all())
+
+
+class Platforms(unittest.TestCase):
+    """The same 12 people measured twice, with the same assays."""
+
+    def agreement(self, platform):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            for number, name in enumerate(("one", "two")):
+                rows = [{"dataset": name, "platform": platform, "sample_id": f"S{person}", "sample_type": "SAMPLE", "assay_type": "assay", "feature_id": f"A{assay}", "uniprot": f"P{assay // 2}", "assay": f"GENE{assay // 2}", "value": person * (assay + 1.0) + number, "below_lod": False, "use": True} for person in range(12) for assay in range(3)]
+                pd.DataFrame(rows).to_parquet(work / f"{name}.parquet")
+                pd.DataFrame({"dataset": name, "sample_id": [f"S{person}" for person in range(12)], "subject_id": [f"P{person}" for person in range(12)]}).to_csv(work / f"{name}.tsv", sep="\t", index=False)
+            result = script("npx_platforms.py", "--npx", "one.parquet", "two.parquet", "--samples", "one.tsv", "two.tsv", cwd=work)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return pd.read_csv(work / "platform_agreement.tsv", sep="\t") if (work / "platform_agreement.tsv").exists() else None
+
+    def test_same_assays(self):
+        """Olink products with the same assays are bridged. Two versions of SomaScan cannot be, so they are compared."""
+        self.assertIsNone(self.agreement("olink"))
+        found = self.agreement("somascan")
+        self.assertEqual(found["correlation"].tolist(), [1, 1, 1])
+        self.assertEqual(found["feature_id_1"].tolist(), found["feature_id_2"].tolist())
 
 
 class Scores(unittest.TestCase):

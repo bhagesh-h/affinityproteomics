@@ -79,6 +79,20 @@ The authors also corrected for sex and ethnicity, which are not public. For the 
 
 **Groups of proteins.** In the part of this study that belongs to the test profile (285 samples of 183 people), the groups that rise and fall together were found without any knowledge about them. Known gene sets describe three of them: platelets (24 proteins of _Platelet activation, signaling and aggregation_, 3.4 times the expected number), red blood cells (_Heme metabolism_, 7.7 times), and the liver (21 times, but this group was not found again often enough to be tested). The group of the red blood cells is also the only one that follows the score for broken red blood cells (correlation 0.82, the others below 0.2).
 
+### Public studies with a known answer
+
+Reference materials, dilutions and people who were measured twice show if the values and the models are right:
+
+| Study                                                                                                                                 | What is known                                                                                                                   | Result                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Olink Reveal, [reference plasma with added proteins](https://www.ebi.ac.uk/pride/archive/projects/PAD000009)                          | Only interleukin 10 was added to 15 tubes, and only VEGF-D to 15 other tubes                                                    | Exactly these: 1 of 1,034 proteins differs in each model                                                                                                        |
+| Olink Explore HT, [human plasma diluted with chicken plasma](https://www.ebi.ac.uk/pride/archive/projects/PAD000002)                  | Half of the human plasma gives one NPX less                                                                                     | Typical slope 0.92 for the 670 assays that are always above the detection limit. 7% of them fall below -0.2, so they probably also bind proteins of the chicken |
+| The same record, plasma with added C-reactive protein                                                                                 | The assay does not measure this protein, so nothing should change                                                               | 0 of 5,416 proteins differ                                                                                                                                      |
+| NULISA, [43 people measured in two laboratories](https://www.ebi.ac.uk/pride/archive/projects/PAD000068)                              | The laboratories should agree                                                                                                   | 1 of 249 proteins differs                                                                                                                                       |
+| The same people on Explore HT, Explore 3072 and two versions of SomaScan ([Kirsher 2025](https://doi.org/10.1038/s42004-025-01665-1)) | The authors found a typical correlation of 0.74 between the two Olink products and of 0.79 between the two versions of SomaScan | 0.74 and 0.79                                                                                                                                                   |
+
+In the published sample list of the dilution, the steps are in the reverse order: the tubes called `0% human` have the values of undiluted human plasma. They were turned for this check.
+
 ### A real study with mass spectrometry
 
 Plasma of 144 people with more (44) or less (100) liver fibrosis, and 16 measurements of a pooled sample, from [PRIDE](https://www.ebi.ac.uk/pride/archive/projects/PXD085290). The input was the matrix of the peptides of DIA-NN: 34,679 peptides of 3,322 protein groups, half of the values missing.
@@ -125,6 +139,6 @@ Checked with the test data and nearly all options (61 tasks):
 
 - Genotypes, genetic support and the evidence table with real studies. We know no public study with genotypes and Olink data of the same people.
 - Mediation with a real study whose answer is known.
-- SomaScan and NULISA with a real study with traits as the main data.
+- SomaScan with a real study with traits as the main data.
 - Whether people who did not build the pipeline understand the report as intended.
 - Other container engines than Docker, and computers with ARM processors.

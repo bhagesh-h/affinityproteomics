@@ -137,6 +137,26 @@ nextflow_process {
         }
     }
 
+    test("study - trait on a logarithmic scale") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), [name: 'age_log2', question: 'Which proteins change when age doubles?', trait: 'age', trait_type: 'continuous', transform: 'log2', effect_label: [up: 'higher in older people', down: 'lower in older people'], subset: [column: 'timepoint', equals: 'V1']]]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        then {
+            def model = path(process.out.model[0][2]).json
+            assert process.success
+            // The report needs the name of the change to describe the effects
+            assert model.transform == 'log2'
+            assert model.sentence.contains('age (changed with log2)')
+        }
+    }
+
     test("study - subgroups") {
         when {
             process {
