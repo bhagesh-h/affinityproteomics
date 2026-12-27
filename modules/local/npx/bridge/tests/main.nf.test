@@ -44,8 +44,16 @@ nextflow_process {
             }
         }
         then {
+            def lines = path(process.out.components[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            def places = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            // Mean distance between the two measurements of a bridge sample
+            def distance = { stage ->
+                def pairs = places.findAll { place -> place.stage == stage && place.pair }.groupBy { place -> place.pair }.values()
+                pairs.collect { pair -> Math.hypot((pair[0].PC1 as double) - (pair[1].PC1 as double), (pair[0].PC2 as double) - (pair[1].PC2 as double)) }.sum() / pairs.size()
+            }
             assert process.success
-            assert snapshot(sanitizeOutput(process.out)).match()
+            assert distance.call('after') < 0.5 * distance.call('before')
+            assert snapshot(process.out.npx, process.out.quality, process.out.summary, process.out.multiqc, process.out.versions).match()
         }
     }
 

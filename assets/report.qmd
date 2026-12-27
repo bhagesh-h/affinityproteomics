@@ -86,6 +86,34 @@ forest <- function(data) {
         geom_errorbar(aes(xmin = ci_low, xmax = ci_high), orientation = "y", width = 0.3) + geom_point(size = 2.5) +
         scale_colour_manual(values = colours) + scale_shape_manual(values = shapes) + labs(x = "Effect with 95% interval", y = NULL, colour = "Evidence", shape = "Evidence") + theme_minimal(base_size = 12)
 }
+# Every sample of the clearest proteins. A real difference is visible here, and so are single samples that make it alone
+single_values <- function(name, one, contrast) {
+    path <- file.path(params$folder, paste0(name, "_values.tsv"))
+    data <- if (file.exists(path)) read.delim(path, quote = "", colClasses = c(contrast = "character", feature_id = "character", assay = "character")) else data.frame()
+    data <- data[data$contrast == contrast, ]
+    if (!nrow(data)) return(NULL)
+    label <- ifelse(is.na(data$assay) | data$assay == "", data$feature_id, data$assay)
+    twice <- label %in% names(which(rowSums(table(label, data$feature_id) > 0) > 1))
+    data$name <- ifelse(twice, paste0(label, " (", data$feature_id, ")"), label)
+    data$name <- factor(data$name, unique(data$name))
+    data$group <- if (all(is.na(data$subgroup) | data$subgroup == "")) "" else as.character(data$subgroup)
+    # The effect in one subgroup is shown with the samples of this subgroup
+    own <- vapply(unique(data$group), function(x) nzchar(x) && grepl(" in ", contrast, fixed = TRUE) && endsWith(contrast, paste0(" ", x)), logical(1))
+    if (any(own)) data <- data[data$group == unique(data$group)[own][1], ]
+    several <- length(unique(data$group)) > 1
+    data$below <- ifelse(data$below_lod == "yes", "below the detection limit", "measured well")
+    if (one$trait_type == "continuous") {
+        plot <- ggplot(data, aes(trait, value, colour = if (several) group else NULL)) + geom_point(aes(shape = below), alpha = 0.5, size = 1) + geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.7)
+    } else {
+        data$trait <- factor(data$trait, unique(data$trait))
+        plot <- ggplot(data, aes(trait, value, colour = if (several) group else NULL)) + geom_boxplot(outlier.shape = NA, width = 0.6) +
+            geom_point(aes(shape = below, group = group), alpha = 0.5, size = 1, position = if (several) position_jitterdodge(jitter.width = 0.15, dodge.width = 0.6, seed = 1) else position_jitter(width = 0.15, height = 0, seed = 1))
+    }
+    limits <- do.call(rbind, lapply(split(data, data$name), function(x) if (any(x$below_lod == "yes") && any(is.finite(x$lod))) data.frame(name = x$name[1], lod = median(x$lod, na.rm = TRUE))))
+    if (!is.null(limits)) plot <- plot + geom_hline(data = limits, aes(yintercept = lod), linetype = 2, colour = "grey50")
+    plot + facet_wrap(~name, scales = "free_y") + scale_shape_manual(values = c(`measured well` = 16, `below the detection limit` = 4)) + scale_colour_manual(values = c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "black", "grey50"), na.value = "#0072B2") +
+        labs(x = one$trait, y = "Value (log2 scale)", colour = NULL, shape = NULL) + theme_minimal(base_size = 11) + theme(legend.position = "bottom")
+}
 for (name in names(answers)) {
     one <- answers[[name]]
     if (one$status != "done") next
@@ -99,6 +127,12 @@ for (name in names(answers)) {
         cat("\n\n")
         plot <- forest(part)
         if (!is.null(plot)) {
+            print(plot)
+            cat("\n\n")
+        }
+        plot <- single_values(name, one, x$contrast)
+        if (!is.null(plot)) {
+            say("Each point is a sample. The dashed line is the detection limit, shown if some values are below it. The values are not adjusted for the covariates, so the model can see a difference that is less clear here.")
             print(plot)
             cat("\n\n")
         }
@@ -139,6 +173,32 @@ for (path in files("_pca.tsv")) {
         middle <- sort(vapply(share[-(1:3)], median, numeric(1)), decreasing = TRUE)
         say("For a typical protein, the differences between samples come from: ", paste0(names(middle), " ", ifelse(middle < 1, "less than 1", round(middle)), "%", collapse = ", "), ".")
     }
+}
+```
+
+```{r}
+#| results: asis
+#| fig-height: 4
+for (path in files("_bridge_components.tsv")) {
+    name <- sub("_bridge_components.tsv$", "", path)
+    places <- read.delim(path, quote = "", colClasses = c(pair = "character", dataset = "character"))
+    done <- read.delim(paste0(name, "_bridge_summary.tsv"), quote = "", check.names = FALSE)
+    cat("## Are the datasets comparable after the bridging?\n\n")
+    for (i in seq_len(nrow(done))) say("**", done$Dataset[i], "** was adjusted to **", done$Reference[i], "** with ", done$`Bridge samples`[i], " samples that were measured in both. In such samples, a typical protein differed by ", signif(done$`Difference before`[i], 2), " NPX before, and by ", signif(done$`Difference in new samples`[i], 2), " NPX after the adjustment. ", done$`Poorly bridged`[i], " of ", done$Assays[i], " assays are poorly connected, and their results get a lower grade.")
+    if (nrow(places)) {
+        shares <- unique(places[c("stage", "percent_PC1", "percent_PC2")])
+        panel <- setNames(paste0(ifelse(shares$stage == "before", "Before", "After"), " (", signif(shares$percent_PC1, 2), "% and ", signif(shares$percent_PC2, 2), "% of all differences)"), shares$stage)
+        places$panel <- factor(panel[places$stage], panel[c("before", "after")])
+        paired <- places[places$pair != "" & !is.na(places$pair), ]
+        print(ggplot(places, aes(PC1, PC2)) + geom_line(data = paired, aes(group = pair), colour = "grey60", linewidth = 0.3) + geom_point(aes(colour = dataset, shape = dataset), alpha = 0.7, size = 1.3) + facet_wrap(~panel, scales = "free") + scale_colour_manual(values = rep(c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"), length.out = length(unique(places$dataset)))) + labs(x = "PC1", y = "PC2", colour = NULL, shape = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom"))
+        cat("\n\n")
+        say("Each point is a sample. A line connects the two measurements of the same sample. After a good adjustment the datasets lie over each other and the lines are short.")
+    }
+    pairs <- read.delim(paste0(name, "_bridge_quality.tsv"), quote = "")
+    pairs <- pairs[pairs$used == "yes" & is.finite(pairs$percent_below_lod), ]
+    kinds <- cut(pairs$percent_below_lod, c(-1, 25, 50, 100), c("Up to 25%", "25 to 50%", "More than 50%"))
+    if (nrow(pairs)) print(knitr::kable(data.frame(`Values below the detection limit` = levels(kinds), Assays = as.integer(table(kinds)), `Poorly connected` = as.integer(table(kinds[pairs$result == "poor"])), check.names = FALSE), format = "pipe", row.names = FALSE))
+    cat("\n")
 }
 ```
 
@@ -682,9 +742,17 @@ if (is.null(all) || !nrow(all)) cat("No protein passed the limit in any model.")
 
 ```{r}
 #| results: asis
+#| fig-height: 3
 for (name in names(answers)) {
     say("### ", answers[[name]]$question)
     print(knitr::kable(read.delim(file.path(params$folder, paste0(name, "_design.tsv")), quote = ""), format = "pipe"))
     cat("\n\n")
+    noise <- file.path(params$folder, paste0(name, "_noise.tsv"))
+    noise <- if (file.exists(noise)) read.delim(noise, quote = "") else data.frame()
+    if (nrow(noise) >= 100) {
+        say("Each point is a protein. The spread is what the model does not explain. The line shows how it depends on the level of the protein, and the model uses this to judge how certain each result is. A protein far above the line varies much more than others of the same level.")
+        print(ggplot(noise, aes(mean, residual_sd)) + geom_point(alpha = 0.3, size = 0.8, colour = "#0072B2") + geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = "#D55E00", linewidth = 0.7) + labs(x = "Mean value of the protein", y = "Spread (standard deviation)") + theme_minimal(base_size = 11))
+        cat("\n\n")
+    }
 }
 ```

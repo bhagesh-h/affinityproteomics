@@ -22,6 +22,7 @@ FDR <- as.numeric(option("fdr", "0.05"))
 CPUS <- as.integer(option("cpus", "1"))
 PREFIX <- option("prefix")
 MAX_CHECKED <- 200 # significant proteins that get the robustness checks
+MAX_SHOWN <- 6 # proteins of each comparison whose single values are shown in the report
 KEEP <- 0.5 # an effect counts as similar if at least half of it is left
 fail <- function(...) {
     message("ERROR: ", ...)
@@ -98,12 +99,16 @@ samples[["plate_of_sample"]] <- paste(samples[["dataset"]], plate_names[most])
 rm(placed, cell, once)
 
 # The skipped model still gets a row in every table, so that the report can name the reason
-finish <- function(status, reason, results = NULL, robust = NULL, untested = NULL, context = NULL, facts = list()) {
+finish <- function(status, reason, results = NULL, robust = NULL, untested = NULL, context = NULL, facts = list(), shown = NULL, noise = NULL) {
     empty <- function(names) as.data.frame(setNames(rep(list(character()), length(names)), names))
     if (is.null(results)) results <- empty(c("analysis", "model", "contrast", "feature_id"))
     if (is.null(robust)) robust <- empty(c("model", "contrast", "feature_id", "check", "result"))
     if (is.null(untested)) untested <- empty(c("model", "feature_id", "reason"))
     if (is.null(context)) context <- empty(c("model", "contrast", "tested"))
+    if (is.null(shown)) shown <- empty(c("contrast", "feature_id", "assay"))
+    if (is.null(noise)) noise <- empty(c("feature_id", "assay"))
+    write_tsv(shown, "_values.tsv")
+    write_tsv(noise, "_noise.tsv")
     write_tsv(results, "_results.tsv")
     write_tsv(robust, "_robustness.tsv")
     write_tsv(untested, "_untested.tsv")
@@ -828,6 +833,25 @@ context <- do.call(rbind, lapply(unique(results[["contrast"]]), function(name) {
     )
 }))
 
+# Single values of the clearest proteins, so that everybody can see what a result looks like in the data
+shown <- if (kind != "survival") do.call(rbind, lapply(unique(results[["contrast"]]), function(name) {
+    hits <- results[results[["contrast"]] == name & results[["significant"]] == "yes", ]
+    ids <- head(hits[["feature_id"]][order(hits[["p"]], hits[["feature_id"]], method = "radix")], MAX_SHOWN)
+    do.call(rbind, lapply(if (is_meta) lapply(parts, `[[`, "set") else list(set), function(one) do.call(rbind, lapply(intersect(ids, rownames(one[["values"]])), function(id) {
+        y <- one[["values"]][id, ]
+        data.frame(
+            contrast = name, feature_id = id, assay = rows_of_features(id)[["assay"]], dataset = one[["info"]][["dataset"]], trait = one[["info"]][[model[["trait"]]]],
+            subgroup = if (is.null(modifier)) "" else one[["info"]][[modifier]], value = y, below_lod = ifelse(one[["below"]][id, ] %in% 1, "yes", "no"), lod = one[["lod"]][id, ], row.names = NULL
+        )[!is.na(y), ]
+    }))))
+}))
+if (!is.null(shown) && kind != "continuous") {
+    order_of_groups <- unique(c(as.character(model[["reference"]]), as.character(model[["levels"]]), sort(unique(shown[["trait"]]), method = "radix")))
+    shown <- shown[order(match(shown[["contrast"]], unique(shown[["contrast"]])), match(shown[["feature_id"]], unique(shown[["feature_id"]])), match(shown[["trait"]], order_of_groups)), ]
+}
+# Level and spread of each protein. The spread should not depend much on the level
+noise <- if (!is_meta && kind != "survival") data.frame(rows_of_features(rownames(set[["values"]]))[c("feature_id", "assay")], mean = rowMeans(set[["values"]], na.rm = TRUE), residual_sd = fit[["sigma"]], row.names = NULL)
+
 verb <- switch(kind, binary = "was compared between the groups with", categorical = "was compared between the groups with", continuous = paste0("was related to ", model[["trait"]], " with"), ordinal = paste0("was tested for a steady change over the levels of ", model[["trait"]], " with"), survival = "was related to the time to the event with")
 what <- switch(sub(" .*", "", engine), limma = "a linear model", dream = "a mixed model for repeated measurements", Cox = "a Cox model", "a model in each dataset, and the results were joined with a random-effects meta-analysis")
 used <- accounted(set[["design"]])
@@ -840,4 +864,4 @@ finish("done", "", results, robust, untested, context, list(
     method = engine, sentence = sentence, trait = model[["trait"]], trait_type = kind, effect_label = model[["effect_label"]], unit = model[["unit"]], unit_size = model[["unit_size"]], value_unit = value_unit, samples = nrow(info),
     people = length(unique(if (is.null(info[["subject_id"]])) info[["key"]] else info[["subject_id"]])), datasets = as.list(unique(info[["dataset"]])), accounted_for = as.list(used), modifier = modifier, fdr = FDR, min_effect = min_effect,
     checked = if (is.null(robust)) 0 else length(unique(robust[["feature_id"]]))
-))
+), shown, noise)

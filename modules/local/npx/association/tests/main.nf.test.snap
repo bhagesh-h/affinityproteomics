@@ -464,6 +464,17 @@
                         "study_group_v1_model.json:md5,9015c9cecc5b5532f69a9dc650a0cae6"
                     ]
                 ],
+                "noise": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_noise.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
                 "results": [
                     [
                         {
@@ -497,12 +508,23 @@
                         "study_group_v1_untested.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
                     ]
                 ],
+                "values": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "name": "group_v1"
+                        },
+                        "study_group_v1_values.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
                 "versions": [
                     "versions.yml:md5,20b7e4875ce146636f1a71b02eba7446"
                 ]
             }
         ],
-        "timestamp": "2026-12-25T22:27:07.275769484",
+        "timestamp": "2026-12-27T15:59:35.561986938",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

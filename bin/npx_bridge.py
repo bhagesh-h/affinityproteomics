@@ -53,6 +53,40 @@ def explained(data):
     return float((100 * (1 - within / total))[several & (total > 0)].median())
 
 
+def components(stages, bridges, reference):
+    """The two main directions in which all samples differ, before and after the shift.
+
+    Bridge samples are shown twice, once for each measurement. After a good shift, both are close together.
+    """
+    tables = []
+    for stage, rows in stages.items():
+        rows = rows[rows["use"]]
+        values = rows.pivot_table(index=["dataset", "sample_id"], columns="feature_id", values="value")
+        values = values.loc[:, values.notna().mean() > 0.9]
+        spread = values.std()
+        values = ((values - values.mean()) / spread).loc[:, spread > 0].fillna(0)
+        if len(values) < 10 or values.shape[1] < 10:
+            continue
+        data = values.to_numpy()
+        # The smaller of the two products has the same components and is much faster
+        weights, vectors = np.linalg.eigh(data @ data.T if len(data) <= data.shape[1] else data.T @ data)
+        order = np.argsort(weights)[::-1][:2]
+        scores = vectors[:, order] * np.sqrt(np.maximum(weights[order], 0)) if len(data) <= data.shape[1] else data @ vectors[:, order]
+        # The sign of a component has no meaning. It is fixed, so that equal data give equal results
+        scores = scores * np.where(scores[np.abs(scores).argmax(axis=0), [0, 1]] < 0, -1, 1)
+        table = values.index.to_frame(index=False).assign(stage=stage, PC1=scores[:, 0], PC2=scores[:, 1])
+        table["percent_PC1"], table["percent_PC2"] = 100 * weights[order] / weights.sum()
+        tables.append(table)
+    columns = ["stage", "dataset", "sample_id", "pair", "PC1", "PC2", "percent_PC1", "percent_PC2"]
+    if not tables:
+        return pd.DataFrame(columns=columns)
+    table = pd.concat(tables)
+    # The measurements of one bridge sample have the same name in the column pair
+    pairs = {(line.dataset, line.sample_id): line.sample_id_reference for line in bridges.itertuples()}
+    pairs |= {(reference, name): name for name in bridges["sample_id_reference"]}
+    return table.assign(pair=[pairs.get(key, "") for key in zip(table["dataset"], table["sample_id"], strict=True)])[columns]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--npx", nargs="+", required=True)
@@ -77,7 +111,8 @@ def main():
     schema = pq.read_schema(args.npx[0]).remove_metadata()
 
     random = np.random.default_rng(1)
-    quality, joined, before = [], [parts[reference].assign(bridge_shift=0.0)], [parts[reference]]
+    quality, joined, before, after = [], [parts[reference].assign(bridge_shift=0.0)], [parts[reference]], [parts[reference]]
+    low = parts[reference][parts[reference]["use"]].groupby("feature_id")["below_lod"].mean() * 100
     names = parts[reference].drop_duplicates("feature_id").set_index("feature_id")[["uniprot", "assay", "panel", "block"]]
     for name in plan["dataset"]:
         pairs, table = bridges[bridges["dataset"] == name], shifts[shifts["dataset"] == name].reset_index(drop=True)
@@ -105,6 +140,7 @@ def main():
             part[column] = part["feature_id"].map(names[column])
         before.append(part.copy())
         part["value"] += shift
+        after.append(part.copy())
         part["lod"] += shift
         part["bridge_shift"] = shift
         twice = part["sample_id"].isin(pairs["sample_id"]) & part["use"]
@@ -112,11 +148,14 @@ def main():
         joined.append(part)
 
     quality = pd.concat(quality, ignore_index=True)
+    quality["percent_below_lod"] = quality["reference_feature_id"].map(low)
     data = pd.concat(joined, ignore_index=True)
     # sample_id must be unique over the datasets
     write_parquet(data, f"{args.prefix}.parquet", schema.append(pa.field("bridge_shift", pa.float64())))
-    columns = ["dataset", "feature_id", "reference_feature_id", "assay", "method", "used", "result", "bridge_samples", "shift", "difference_before", "difference_held_out", "correlation"]
+    columns = ["dataset", "feature_id", "reference_feature_id", "assay", "method", "used", "result", "bridge_samples", "shift", "difference_before", "difference_held_out", "correlation", "percent_below_lod"]
     write_tsv(quality.sort_values(["dataset", "reference_feature_id", "feature_id"])[columns], f"{args.prefix}_bridge_quality.tsv")
+
+    write_tsv(components({"before": pd.concat(before), "after": pd.concat(after)}, bridges[bridges["dataset"].isin(plan["dataset"])], reference), f"{args.prefix}_bridge_components.tsv")
 
     share = [explained(pd.concat(rows)[lambda x: x["use"]]) for rows in (before, joined)]
     rows = []

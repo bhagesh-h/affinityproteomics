@@ -11,11 +11,12 @@ process NPX_BRIDGE {
     tuple val(meta), path(npx, stageAs: 'npx/*'), path(plan), path(bridges), path(shifts)
 
     output:
-    tuple val(meta), path("${prefix}.parquet")           , emit: npx
-    tuple val(meta), path("${prefix}_bridge_quality.tsv"), emit: quality
-    tuple val(meta), path("${prefix}_bridge_summary.tsv"), emit: summary
-    tuple val(meta), path("${prefix}_*_mqc.tsv")         , emit: multiqc
-    path "versions.yml"                                  , emit: versions, topic: versions
+    tuple val(meta), path("${prefix}.parquet")              , emit: npx
+    tuple val(meta), path("${prefix}_bridge_quality.tsv")   , emit: quality
+    tuple val(meta), path("${prefix}_bridge_summary.tsv")   , emit: summary
+    tuple val(meta), path("${prefix}_bridge_components.tsv"), emit: components
+    tuple val(meta), path("${prefix}_*_mqc.tsv")            , emit: multiqc
+    path "versions.yml"                                     , emit: versions, topic: versions
 
     script:
     def args = task.ext.args ?: ''
@@ -45,6 +46,7 @@ process NPX_BRIDGE {
     touch ${prefix}.parquet
     printf 'dataset\\n' > ${prefix}_bridge_quality.tsv
     printf 'Dataset\\n' > ${prefix}_bridge_summary.tsv
+    printf 'stage\\n' > ${prefix}_bridge_components.tsv
     printf 'Dataset\\tAssays\\nstub\\t0\\n' > ${prefix}_bridging_mqc.tsv
     printf '"%s":\\n    python: stub\\n' "${task.process}" > versions.yml
     """

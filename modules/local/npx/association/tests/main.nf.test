@@ -23,6 +23,9 @@ nextflow_process {
         then {
             def lines = path(process.out.results[0][2]).readLines().collect { line -> line.split('\t', -1) }
             def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }.findAll { row -> row.significant == 'yes' }
+            // The report shows the single values of at most six proteins, the clearest one first
+            def shown = path(process.out.values[0][2]).readLines().drop(1).collect { line -> line.split('\t', -1)[2] }.unique()
+            assert shown == rows.take(6).collect { row -> row.assay }
             assert process.success
             assert snapshot(
                 rows.countBy { row -> row.contrast }.sort().toString(),

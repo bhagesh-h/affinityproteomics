@@ -421,6 +421,7 @@ The limit of detection moves together with the values, so values stay above or b
   - `bridged_bridges.tsv`: the samples that connect them
   - `bridged_bridge_quality.tsv`: how well it worked for each assay
   - `bridged_bridge_summary.tsv`: how well it worked in total
+  - `bridged_bridge_components.tsv`: the two main directions in which the samples differ, before and after the adjustment. Bridge samples have the same name in the column `pair`
   - `bridged.parquet`: all values of the connected datasets on one scale
 
 </details>
@@ -452,6 +453,7 @@ The shift always fits the samples it was calculated from. An honest test needs o
 | `difference_before`                             | Median difference between the datasets before the shift                                                    |
 | `difference_held_out`                           | Difference that is left in bridge samples that were not used for the calculation                           |
 | `correlation`                                   | Spearman correlation of the bridge samples. A low value means that the two assays do not measure the same  |
+| `percent_below_lod`                             | Values below the detection limit in the reference. Such assays are often connected poorly                  |
 
 Do not interpret an assay with the result `poor` from the joined data alone. In the public datasets PAD000022 (Explore 3072) and PAD000019 (Explore HT) with 80 shared samples, the median difference falls from 0.32 to 0.08 NPX, but 866 of 2,852 assays are `poor`, mostly because their values are close to the limit of detection.
 
@@ -497,6 +499,8 @@ colData(study)
   - `<analysis>_<model>_context.tsv`: numbers of significant proteins and the smallest difference that could be found
   - `<analysis>_<model>_robustness.tsv`: repeated calculations for the significant proteins
   - `<analysis>_<model>_untested.tsv`: proteins without a test, with the reason
+  - `<analysis>_<model>_values.tsv`: single values of the six clearest proteins of each comparison, for the plots of the report
+  - `<analysis>_<model>_noise.tsv`: mean of each protein, and the spread that the model does not explain (`residual_sd`)
   - `<analysis>_<model>_model.json`: what was calculated, in one sentence and as data
 
 </details>
