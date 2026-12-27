@@ -33,7 +33,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
     samples     //    path: sample table, or []
     models      // channel: value, list of the models as maps
     replication //    path: results of an independent study, or []
-    genetics    // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
+    genetics    // channel: [ val(meta), path(protein study) or [], path(outcome study), path(linkage reference) or [] ], summary statistics
     genotypes   // channel: value, map with the files of the genotypes, empty without genotypes
     omics       // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
 

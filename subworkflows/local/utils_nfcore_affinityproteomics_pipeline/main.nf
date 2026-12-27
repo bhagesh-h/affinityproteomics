@@ -155,7 +155,7 @@ workflow PIPELINE_INITIALISATION {
         error("--genotypes needs --samples, the table with one row per sample. It links the proteins and the genotypes of the same people.")
     }
     def genotype_files = genotypes ? validateGenotypes(genotypes, genotype_build, genotype_samples, genotype_covariates, gene_positions, variant_consequences, sample_rows) : [:]
-    def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list, genotypes ? genotype_build : null) : []
+    def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list, genotypes ? genotype_build : null, genotype_files.files) : []
 
     if (omics && !samples) {
         error("--omics needs --samples, the table with one row per sample. It links the data of the same people.")
@@ -168,7 +168,7 @@ workflow PIPELINE_INITIALISATION {
     samples     = samples ? file(samples, checkIfExists: true) : [] //    path: sample table, or []
     models      = channel.value(model_list)                       // channel: value, list of the models as maps
     replication = replication ? file(replication, checkIfExists: true) : [] //    path: results of an independent study, or []
-    genetics    = channel.fromList(genetic_pairs)                 // channel: [ val(meta), path(protein study), path(outcome study) ]
+    genetics    = channel.fromList(genetic_pairs)                 // channel: [ val(meta), path(protein study) or [], path(outcome study), path(linkage reference) or [] ]
     genotypes   = channel.value(genotype_files)                   // channel: value, map with the files of the genotypes and their tables
     omics       = channel.value(omics_list)                       // channel: value, list of [ meta, matrix ] for each kind of other data
     versions    = ch_versions
@@ -474,6 +474,21 @@ def validateOmics(omics, sample_rows) {
 }
 
 //
+// All files of genotypes in PLINK format, or the one VCF or BCF file
+//
+def genotypeFiles(main_file) {
+    def stem = main_file.name.replaceFirst(/\.(pgen|bed|vcf|vcf\.gz|bcf)$/, '')
+    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : []
+    return [main_file] + partners.collect { endings ->
+        def found = endings.collect { ending -> main_file.parent.resolve("${stem}.${ending}") }.find { one -> one.exists() }
+        if (!found) {
+            error("The file ${stem}.${endings.join(' or ')} is missing. It must lie next to ${main_file.name}.")
+        }
+        found
+    }
+}
+
+//
 // Genotypes of the people: all files of the format, the build, and IDs that fit to the sample table
 //
 def validateGenotypes(genotypes, build, genotype_samples, covariates, positions, consequences, sample_rows) {
@@ -483,16 +498,7 @@ def validateGenotypes(genotypes, build, genotype_samples, covariates, positions,
     if (build == 'GRCh37' && !positions) {
         error("--genotype_build GRCh37 needs --gene_positions, a table with the columns uniprot, chromosome, start and end. The built-in positions belong to GRCh38.")
     }
-    def main_file = file(genotypes, checkIfExists: true)
-    def stem = main_file.name.replaceFirst(/\.(pgen|bed|vcf|vcf\.gz|bcf)$/, '')
-    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : []
-    def files = [main_file] + partners.collect { endings ->
-        def found = endings.collect { ending -> main_file.parent.resolve("${stem}.${ending}") }.find { one -> one.exists() }
-        if (!found) {
-            error("The file ${stem}.${endings.join(' or ')} is missing. It must lie next to ${main_file.name}.")
-        }
-        found
-    }
+    def files = genotypeFiles(file(genotypes, checkIfExists: true))
     def absent = (covariates ? covariates.tokenize(',') : []).findAll { column -> !(column in sample_rows[0].keySet()) }
     if (absent) {
         error("The sample table has no column ${shortList(absent)} (--genotype_covariates).")
@@ -518,9 +524,10 @@ def validateGenotypes(genotypes, build, genotype_samples, covariates, positions,
 
 //
 // Genetic studies: every protein study is combined with every outcome study of the same genome build and ancestry.
-// The file 'own' stands for the results of the genotypes of this run, which do not exist yet
+// The file 'own' stands for the results of the genotypes of this run, which do not exist yet, or for these genotypes as
+// linkage reference. A linkage reference is used for all studies of its build and ancestry
 //
-def validateGenetics(genetic_studies, confirmed, model_list, own_build) {
+def validateGenetics(genetic_studies, confirmed, model_list, own_build, own_files) {
     if (!confirmed) {
         error("""\
             --genetic_studies tests if a protein influences an outcome. The result is only valid if these points are true, and data alone cannot show them:
@@ -544,13 +551,29 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build) {
     if (repeated) {
         problems << "these names are used more than once: ${shortList(repeated)}"
     }
-    def uncounted = rows.findAll { row -> row.file != 'own' && !row.n }.collect { row -> row.name }
+    def panels = rows.findAll { row -> row.role == 'linkage' }
+    def studies = rows - panels
+    def genotyped = ~/.*\.(pgen|bed|vcf|vcf\.gz|bcf)$/
+    def misplaced = rows.findAll { row -> row.file != 'own' && (row.role == 'linkage') != (row.file ==~ genotyped) }.collect { row -> row.name }
+    if (misplaced) {
+        problems << "a linkage reference needs genotypes (.pgen, .bed, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): ${shortList(misplaced)}"
+    }
+    def several = panels.countBy { row -> "${row.build} ${row.ancestry}".toString() }.findAll { _group, n -> n > 1 }.keySet()
+    if (several) {
+        problems << "only one linkage reference is possible for each build and ancestry: ${shortList(several)}"
+    }
+    def untyped = studies.findAll { row -> !row.type }.collect { row -> row.name }
+    if (untyped) {
+        problems << "these studies need 'type', binary or quantitative: ${shortList(untyped)}"
+    }
+    def uncounted = studies.findAll { row -> row.file != 'own' && !row.n }.collect { row -> row.name }
     if (uncounted) {
         problems << "these studies need 'n', the number of people: ${shortList(uncounted)}"
     }
     def own = rows.findAll { row -> row.file == 'own' }
-    if (own.size() > 1 || own.any { row -> row.role != 'protein' }) {
-        problems << "the file 'own' is only possible for one protein study: ${shortList(own.collect { row -> row.name })}"
+    def own_studies = own - panels
+    if (own_studies.size() > 1 || own_studies.any { row -> row.role != 'protein' }) {
+        problems << "the file 'own' is only possible for one protein study: ${shortList(own_studies.collect { row -> row.name })}"
     }
     if (own && !own_build) {
         problems << "the file 'own' stands for the results of --genotypes, but no genotypes were given"
@@ -572,16 +595,23 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build) {
         if (!partners) {
             problems << "the outcome '${outcome.name}' has no protein study with the same build (${outcome.build}) and ancestry (${outcome.ancestry})"
         }
+        def panel = panels.find { row -> row.build == outcome.build && row.ancestry == outcome.ancestry }
+        def linkage = !panel ? [] : panel.file == 'own' ? own_files : genotypeFiles(resolved.call(panel.file))
         partners.collect { row ->
             [
                 [
                     id: "${row.name}_${outcome.name}".toString(), proteins: row.name, protein_n: row.n, outcome: outcome.name, outcome_type: outcome.type, outcome_n: outcome.n,
                     case_fraction: outcome.case_fraction, people: outcome.people ?: 'unknown', model: outcome.model
-                ] + (row.file == 'own' ? [own: true] : [:]),
+                ] + (row.file == 'own' ? [own: true] : [:]) + (panel ? [linkage: panel.name] : [:]),
                 row.file == 'own' ? [] : resolved.call(row.file),
-                resolved.call(outcome.file)
+                resolved.call(outcome.file),
+                linkage ?: []
             ]
         }
+    }
+    def unused = panels.findAll { panel -> !studies.any { row -> row.build == panel.build && row.ancestry == panel.ancestry } }.collect { row -> row.name }
+    if (unused) {
+        problems << "no study has the same build and ancestry as the linkage reference: ${shortList(unused)}"
     }
     if (!problems && !pairs) {
         problems << "at least one row with the role 'protein' and one with the role 'outcome' are needed"
@@ -589,7 +619,7 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build) {
     if (problems) {
         error("Genetic studies:\n  - ${problems.join('\n  - ')}")
     }
-    log.info("Genetic studies: ${pairs.size()} pair(s) of a protein study and an outcome")
+    log.info("Genetic studies: ${pairs.size()} pair(s) of a protein study and an outcome, ${pairs.count { pair -> pair[3] }} with a linkage reference")
     return pairs
 }
 

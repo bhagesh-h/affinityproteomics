@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Validation
 
-This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0dev, 2026-12-26.
+This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0dev, 2026-12-27.
 
 ## Studies with a known answer
 
@@ -70,7 +70,16 @@ Also made once, with made-up data and without a script in the repository:
 - **Prediction:** with random outcomes the mean AUC is 0.50. If the proteins are chosen outside the cross-validation, which the pipeline never does, it is 0.84.
 - **Activity from RNA:** all 160 planted cytokines found in 20 studies, none reported in 48 studies without a relation. If the mixture of blood cells differs between the samples and is not known, single false agreements appear. The report warns about it.
 - **Genotypes:** no false region in 23 studies without effects. Swapped pairs found in 5 of 5 studies with strong variants.
+- **Genetic support with real linkage:** 224 made-up proteins in regions of chromosome 22, with the linkage of the 503 Europeans of the [1000 Genomes Project](https://doi.org/10.1038/nature15393), see the table below.
+- **Linkage reference of another population:** South Asian or African genotypes for European studies are always refused. The distance of the allele frequencies was 0.07 and 0.23, the limit is 0.04, and populations within Europe have at most 0.024. If they were used, African genotypes would invent up to seven independent variants and make the results look too certain.
 - **Gene sets of a small panel and RNA together:** no false set in 150 studies with 92 proteins and 5,000 genes.
+
+| Does the outcome have the variant of the protein?    | Proteins | `supported` without a linkage reference | `supported` with 500 people as reference |
+| ---------------------------------------------------- | -------- | --------------------------------------- | ---------------------------------------- |
+| Yes                                                  | 112      | 108                                     | 105                                      |
+| Yes, and another variant nearby that is not shared   | 28       | 2                                       | 26                                       |
+| No, it has another variant that is a close neighbour | 56       | 0                                       | 0                                        |
+| No, it has no variant here                           | 28       | 0                                       | 0                                        |
 
 ## Same results again
 

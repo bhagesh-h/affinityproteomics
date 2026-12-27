@@ -14,7 +14,7 @@ nextflow_process {
             process {
                 """
                 input[0] = [[id: 'plasma_disease', proteins: 'plasma', protein_n: 10000, outcome: 'disease', outcome_type: 'binary', outcome_n: 50000, case_fraction: 0.3, people: 'separate'],
-                    file("${projectDir}/tests/data/cases/genetics_proteins.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/genetics_outcome.tsv.gz", checkIfExists: true), []]
+                    file("${projectDir}/tests/data/cases/genetics_proteins.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/genetics_outcome.tsv.gz", checkIfExists: true), [], []]
                 """
             }
         }
@@ -35,13 +35,50 @@ nextflow_process {
         }
     }
 
+    // The same four proteins, with genotypes that show how the variants belong together, without them, and with two unusable ones
+    [
+        [title: "genotypes of similar people", file: "genotypes_linkage"],
+        [title: "no linkage reference", file: null, problem: ""],
+        [title: "genotypes of another population", file: "genotypes_other_people", problem: "not used: its allele frequencies show that its people have another ancestry than those of the protein study"],
+        [title: "genotypes without these variants", file: "genotypes", problem: "not used: it has no variants of the regions"]
+    ].each { one ->
+        test("linkage - ${one.title}") {
+            when {
+                params {
+                    panel = one.file
+                }
+                process {
+                    """
+                    def folder = "${projectDir}/tests/data/cases"
+                    input[0] = [[id: 'plasma_disease', proteins: 'plasma', protein_n: 10000, outcome: 'disease', outcome_type: 'quantitative', outcome_n: 50000, people: 'separate'],
+                        file("\${folder}/linkage_proteins.tsv.gz", checkIfExists: true), file("\${folder}/linkage_outcome.tsv.gz", checkIfExists: true), [],
+                        params.panel ? file("\${folder}/\${params.panel}.vcf.gz", checkIfExists: true) : []]
+                    """
+                }
+            }
+            then {
+                assert process.success
+                def lines = path(process.out.genetics[0][1]).readLines().collect { line -> line.split('\t', -1).toList() }
+                def rows = lines.drop(1).collectEntries { line -> [line[lines[0].indexOf('protein')], [lines[0], line].transpose().collectEntries()] }
+                def good = one.file == "genotypes_linkage"
+                assert rows.TWO_VARIANTS.support == 'supported' && rows.TWO_VARIANTS.variants == (good ? '2' : '1')
+                // The second variant only acts on the outcome. Without the linkage it hides that the first one is shared
+                assert rows.OWN_VARIANT.support == (good ? 'supported' : 'weak') && rows.OWN_VARIANT.variants == '1'
+                assert rows.NEIGHBOUR.support == 'weak' && rows.NEIGHBOUR.reason.contains('do not clearly share a variant')
+                assert rows.NOTHING.support == 'no effect found' && rows.NOTHING.variants == (good ? '2' : '1')
+                assert rows.values().every { row -> row.linkage == (good ? 'used' : one.problem) }
+                assert snapshot(rows.collect { name, row -> [name, row.support, row.reason, row.variants, row.best_variant, row.linkage, row.signals, row.signals_shared] }).match()
+            }
+        }
+    }
+
     test("made-up studies - stub") {
         options "-stub"
         when {
             process {
                 """
                 input[0] = [[id: 'plasma_disease', proteins: 'plasma', protein_n: 10000, outcome: 'disease', outcome_type: 'binary', outcome_n: 50000, case_fraction: 0.3, people: 'separate'],
-                    file("${projectDir}/tests/data/cases/genetics_proteins.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/genetics_outcome.tsv.gz", checkIfExists: true), []]
+                    file("${projectDir}/tests/data/cases/genetics_proteins.tsv.gz", checkIfExists: true), file("${projectDir}/tests/data/cases/genetics_outcome.tsv.gz", checkIfExists: true), [], []]
                 """
             }
         }

@@ -481,6 +481,12 @@ for (path in found) {
     say("### ", table$protein_study[1], " and ", table$outcome[1])
     count <- table(factor(table$support, c("supported", "weak", "no effect found", "not tested")))
     say(paste0(names(count), ": ", count, collapse = ", "), ".")
+    linkage <- as.character(table$linkage[!is.na(table$linkage) & table$linkage != ""])
+    if (any(startsWith(linkage, "not used"))) {
+        say("The linkage reference was ", linkage[startsWith(linkage, "not used")][1], ". Only the best variant of each region was used.")
+    } else if (length(linkage)) {
+        say("The linkage reference was used for ", sum(linkage == "used"), " proteins, and partly for ", sum(linkage != "used"), ". ", sum(table$variants > 1, na.rm = TRUE), " proteins have several independent variants.")
+    }
     shown <- head(table[table$support %in% c("supported", "weak"), ], 25)
     if (!nrow(shown)) next
     shown$name <- factor(ifelse(is.na(shown$protein) | shown$protein == "", shown$uniprot, shown$protein))

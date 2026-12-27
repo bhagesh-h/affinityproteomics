@@ -14,7 +14,7 @@ import sys
 import zipfile
 from hashlib import sha256
 from pathlib import Path
-from statistics import median
+from statistics import NormalDist, fmean, median, pstdev
 
 FOLDER = Path(sys.argv[1])
 rng = random.Random(7)
@@ -547,8 +547,82 @@ def genetics():
     write("genetic_studies.csv", "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\nprotein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
     head = "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\n"
     mine = "protein,mine,own,quantitative,,,GRCh38,EUR,,,this study\n"
-    write("genetic_studies_own.csv", head + mine + "protein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
+    write(
+        "genetic_studies_own.csv",
+        head + mine + "protein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n"
+        # A linkage reference with other variants, and another ancestry whose reference fits
+        "linkage,other_variants,genotypes_linkage.vcf.gz,,,,GRCh38,EUR,,,made up\n"
+        "protein,plasma_second,linkage_proteins.tsv.gz,quantitative,10000,,GRCh38,EAS,,,made up\noutcome,second_disease,linkage_outcome.tsv.gz,quantitative,50000,,GRCh38,EAS,separate,,made up\nlinkage,similar_people,genotypes_linkage.vcf.gz,,,,GRCh38,EAS,,,made up\n",
+    )
     write("genetic_studies_wrong.csv", head + mine.replace("GRCh38", "GRCh37") + "outcome,also_mine,own,quantitative,,,GRCh38,EUR,separate,,this study\noutcome,disease,genetics_outcome.tsv.gz,binary,,0.3,GRCh38,EUR,separate,,made up\n")
+
+def genetics_linkage():
+    """The same kind of studies, but the relation between the variants comes from made-up genotypes, which are given too.
+
+    Without them, one shared variant is hard to see next to a second variant that only acts on the outcome.
+    The second file of genotypes has people from another population, so it must be refused.
+    """
+    numbers = random.Random(107)
+    count, sizes = 70, {"genotypes_linkage": 220, "genotypes_other_people": 130}
+    normal = NormalDist()
+    rows = {name: [] for name in sizes}
+    proteins, outcomes = [], []
+    planted = {
+        # variant: strength, for the protein and for the outcome
+        "TWO_VARIANTS": ({15: 20, 55: 14}, {15: 10, 55: 7}),
+        "OWN_VARIANT": ({20: 20}, {20: 8, 58: 12}),
+        "NEIGHBOUR": ({30: 20}, {35: 14}),
+        "NOTHING": ({30: 20, 60: 12}, {}),
+    }
+    for chromosome, (name, (acts, out_acts)) in enumerate(planted.items(), start=1):
+        frequency = [round(numbers.uniform(0.2, 0.8), 3) for _ in range(count)]
+        alleles = [numbers.choice(["AG", "CT", "AC", "GT", "GA", "TC"]) for _ in range(count)]
+        people = {}
+        for file, size in sizes.items():
+            # Each half of a genotype is a chain of related values, cut at the frequency of the allele
+            shift = 0 if file == "genotypes_linkage" else 0.9
+            cut = [normal.inv_cdf(one) + numbers.gauss(0, shift) for one in frequency]
+            halves = []
+            for _ in range(2 * size):
+                chain = [numbers.gauss(0, 1)]
+                while len(chain) < count:
+                    chain.append(0.9 * chain[-1] + math.sqrt(1 - 0.81) * numbers.gauss(0, 1))
+                halves.append([int(one < limit) for one, limit in zip(chain, cut, strict=True)])
+            people[file] = [[halves[2 * i][at] + halves[2 * i + 1][at] for i in range(size)] for at in range(count)]
+            for at in range(count):
+                calls = "\t".join(f"{halves[2 * i][at]}|{halves[2 * i + 1][at]}" for i in range(size))
+                rows[file].append(f"{chromosome}\t{1000000 + at * 3000}\t.\t{alleles[at][1]}\t{alleles[at][0]}\t.\t.\t.\tGT\t{calls}")
+        size = sizes["genotypes_linkage"]
+        real = [sum(one) / (2 * size) for one in people["genotypes_linkage"]]
+        scaled = []
+        for one in people["genotypes_linkage"]:
+            mean, spread = fmean(one), pstdev(one)
+            scaled.append([(value - mean) / spread / math.sqrt(size) for value in one])
+
+        def strengths(planted_here):
+            # What acts, seen through the relation between the variants, plus chance with the same relation
+            hidden = [sum(z * scaled[at][i] for at, z in planted_here.items()) + numbers.gauss(0, 1) for i in range(size)]
+            return [sum(a * b for a, b in zip(one, hidden, strict=True)) for one in scaled]
+
+        first, second = strengths(acts), strengths(out_acts)
+        for at in range(count):
+            position, (effect, other) = 1000000 + at * 3000, alleles[at]
+            for table, z, n, turned, start in ((proteins, first[at], 10000, at % 4 == 0, [f"Q6010{chromosome}", name, f"rs{chromosome}{position}"]), (outcomes, second[at], 50000, at % 3 == 0, [])):
+                error = 1 / math.sqrt(2 * real[at] * (1 - real[at]) * n)
+                values = [other, effect, f"{1 - real[at]:.4f}", f"{-z * error:.6f}"] if turned else [effect, other, f"{real[at]:.4f}", f"{z * error:.6f}"]
+                table.append([*start, chromosome, position, *values, f"{error:.6f}", f"{math.erfc(abs(z) / math.sqrt(2)):.3e}", *(["yes", "no"] if start else [])])
+    head = ["chromosome", "base_pair_location", "effect_allele", "other_allele", "effect_allele_frequency", "beta", "standard_error", "p_value"]
+    files = {"linkage_proteins.tsv.gz": [["uniprot", "protein", "rsid", *head, "cis", "epitope"], *proteins], "linkage_outcome.tsv.gz": [head, *outcomes]}
+    texts = {name: "".join("\t".join(map(str, row)) + "\n" for row in table) for name, table in files.items()}
+    for file, size in sizes.items():
+        contigs = "".join(f"##contig=<ID={number}>\n" for number in range(1, len(planted) + 1))
+        names = "\t".join(f"P{index:03d}" for index in range(size))
+        texts[f"{file}.vcf.gz"] = f'##fileformat=VCFv4.2\n{contigs}##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t{names}\n' + "\n".join(rows[file]) + "\n"
+    for name, text in texts.items():
+        (FOLDER / name).write_bytes(gzip.compress(text.encode(), mtime=0))
+    head = "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\n"
+    write("genetic_studies_linkage.csv", head + "protein,plasma,linkage_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,,,made up\noutcome,disease,linkage_outcome.tsv.gz,quantitative,50000,,GRCh38,EUR,separate,sex_all,made up\nlinkage,similar_people,genotypes_linkage.vcf.gz,,,,GRCh38,EUR,,,made up\n")
+    write("genetic_studies_linkage_wrong.csv", head + "protein,plasma,linkage_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,,,made up\noutcome,disease,linkage_outcome.tsv.gz,,50000,,GRCh38,EUR,separate,,made up\nlinkage,one,genotypes_linkage.vcf.gz,,,,GRCh38,AFR,,,made up\nlinkage,two,genetics_outcome.tsv.gz,,,,GRCh38,AFR,,,made up\nlinkage,three,own,,,,GRCh38,EUR,,,this study\n")
 
 
 def genotypes():
@@ -646,6 +720,7 @@ def mass_spectrometry():
 
 
 genetics()
+genetics_linkage()
 mass_spectrometry()
 genotypes()
 main()

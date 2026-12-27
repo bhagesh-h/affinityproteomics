@@ -1,4 +1,55 @@
 {
+    "linkage - genotypes of another population": {
+        "content": [
+            [
+                [
+                    "TWO_VARIANTS",
+                    "supported",
+                    "",
+                    "1",
+                    "rs11045000",
+                    "not used: its allele frequencies show that its people have another ancestry than those of the protein study",
+                    "",
+                    ""
+                ],
+                [
+                    "OWN_VARIANT",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 1.6e-08)",
+                    "1",
+                    "rs21060000",
+                    "not used: its allele frequencies show that its people have another ancestry than those of the protein study",
+                    "",
+                    ""
+                ],
+                [
+                    "NEIGHBOUR",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 4e-35)",
+                    "1",
+                    "rs31090000",
+                    "not used: its allele frequencies show that its people have another ancestry than those of the protein study",
+                    "",
+                    ""
+                ],
+                [
+                    "NOTHING",
+                    "no effect found",
+                    "the variants of the protein do not change the outcome clearly",
+                    "1",
+                    "rs41090000",
+                    "not used: its allele frequencies show that its people have another ancestry than those of the protein study",
+                    "",
+                    ""
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-27T12:36:34.101324057",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
     "made-up studies - stub": {
         "content": [
             {
@@ -23,6 +74,159 @@
             }
         ],
         "timestamp": "2026-12-26T12:55:26.766773326",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "linkage - no linkage reference": {
+        "content": [
+            [
+                [
+                    "TWO_VARIANTS",
+                    "supported",
+                    "",
+                    "1",
+                    "rs11045000",
+                    "",
+                    null,
+                    null
+                ],
+                [
+                    "OWN_VARIANT",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 1.6e-08)",
+                    "1",
+                    "rs21060000",
+                    "",
+                    null,
+                    null
+                ],
+                [
+                    "NEIGHBOUR",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 4e-35)",
+                    "1",
+                    "rs31090000",
+                    "",
+                    null,
+                    null
+                ],
+                [
+                    "NOTHING",
+                    "no effect found",
+                    "the variants of the protein do not change the outcome clearly",
+                    "1",
+                    "rs41090000",
+                    "",
+                    null,
+                    null
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-27T12:37:15.975635885",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "linkage - genotypes without these variants": {
+        "content": [
+            [
+                [
+                    "TWO_VARIANTS",
+                    "supported",
+                    "",
+                    "1",
+                    "rs11045000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ],
+                [
+                    "OWN_VARIANT",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 1.6e-08)",
+                    "1",
+                    "rs21060000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ],
+                [
+                    "NEIGHBOUR",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 4e-35)",
+                    "1",
+                    "rs31090000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ],
+                [
+                    "NOTHING",
+                    "no effect found",
+                    "the variants of the protein do not change the outcome clearly",
+                    "1",
+                    "rs41090000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-27T12:37:26.245132061",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "linkage - genotypes of too few people": {
+        "content": [
+            [
+                [
+                    "TWO_VARIANTS",
+                    "supported",
+                    "",
+                    "1",
+                    "rs11045000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ],
+                [
+                    "OWN_VARIANT",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 1.6e-08)",
+                    "1",
+                    "rs21060000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ],
+                [
+                    "NEIGHBOUR",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 4e-35)",
+                    "1",
+                    "rs31090000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ],
+                [
+                    "NOTHING",
+                    "no effect found",
+                    "the variants of the protein do not change the outcome clearly",
+                    "1",
+                    "rs41090000",
+                    "not used: it has no variants of the regions",
+                    "",
+                    ""
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-27T12:36:39.082769176",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -82,10 +286,61 @@
                 ]
             ],
             [
-                "versions.yml:md5,7b49dfbb0783e5aef72244eec37d06ed"
+                "versions.yml:md5,5ecaa4f97b323ee2d7e0d50acab70ecc"
             ]
         ],
-        "timestamp": "2026-12-26T13:02:51.77972759",
+        "timestamp": "2026-12-27T12:36:19.111458705",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "linkage - genotypes of similar people": {
+        "content": [
+            [
+                [
+                    "TWO_VARIANTS",
+                    "supported",
+                    "",
+                    "2",
+                    "rs11045000",
+                    "used",
+                    "2",
+                    "2"
+                ],
+                [
+                    "OWN_VARIANT",
+                    "supported",
+                    "",
+                    "1",
+                    "rs21060000",
+                    "used",
+                    "1",
+                    "1"
+                ],
+                [
+                    "NEIGHBOUR",
+                    "weak",
+                    "the protein and the outcome do not clearly share a variant (probability 8.4e-35)",
+                    "1",
+                    "rs31090000",
+                    "used",
+                    "1",
+                    "0"
+                ],
+                [
+                    "NOTHING",
+                    "no effect found",
+                    "the variants of the protein do not change the outcome clearly",
+                    "2",
+                    "rs41090000",
+                    "used",
+                    "",
+                    ""
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-27T12:36:24.202190457",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

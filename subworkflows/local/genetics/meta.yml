@@ -10,8 +10,9 @@ input:
   - ch_studies:
       type: file
       description: |
-        One element for each pair of a protein study and an outcome study. Without a file for the proteins, the own variants are used
-        Structure: [ val(meta), path(tsv), path(tsv) ]
+        One element for each pair of a protein study and an outcome study. Without a file for the proteins, the own variants are used.
+        The last element are genotypes that show the linkage between the variants, or []
+        Structure: [ val(meta), path(tsv), path(tsv), path(genotypes) ]
   - ch_statistics:
       type: file
       description: |

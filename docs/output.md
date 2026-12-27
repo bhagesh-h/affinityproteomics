@@ -751,13 +751,21 @@ In the table of the swaps, `probably swapped` means that two people fit to the g
 | `same_variant`                                  | Probability that both studies share the same variant in this region, from [coloc](https://doi.org/10.1371/journal.pgen.1004383) |
 | `same_variant_low`, `same_variant_high`         | The same, if shared variants are ten times less or more common than usually assumed                                             |
 | `different_variants`                            | Probability that two different variants act, which are only neighbours                                                          |
+| `linkage`                                       | Only with a linkage reference: `used`, `partly used` or `not used`, with the reason                                             |
+| `signals`, `signals_shared`                     | Only with a linkage reference: independent signals of the protein in this region, and how many of them the outcome shares       |
 | `weighted_median`, `without_one`                | From three variants on: a second method, and whether the direction stays if one variant is left out                             |
 | `egger_effect`, `egger_intercept_p`             | From ten variants on: a method that allows other ways of action. A small P value of the intercept is a warning                  |
 | `observed_effect`, `same_direction_as_observed` | Result of your model for the same protein                                                                                       |
 
 `supported` needs a significant effect, the right direction, and a probability of at least 0.8 that both studies share the variant. In a large comparison, [about one third](https://doi.org/10.1038/s41588-020-0682-6) of the significant results had no shared variant.
 
-Only the best variant of each region is used (1 million base pairs), because the relation between neighbouring variants is not in summary statistics. Regions with several independent variants are therefore simplified. A supported result makes a cause more likely and does not prove it.
+Without a [linkage reference](usage.md#genetic-support), only the best variant of each region is used (1 million base pairs), because the relation between neighbouring variants is not in summary statistics. With a reference:
+
+- Further variants of a region are used if they are nearly independent of the others (squared correlation below 0.1) and stay strong (P below 5e-8) when the effects of the others are removed. The weighted mean takes the remaining correlation into account.
+- The shared variant is searched with [susieR and coloc](https://doi.org/10.1371/journal.pgen.1009440), which allow several variants that act in one region. `same_variant` then belongs to the strongest signal of the protein. This is only done if `p` is below `--fdr`, because it cannot change the support of the other proteins.
+- If the reference has too few variants of a region, or its linkage does not fit to the studies there, this region is analysed as without a reference (`partly used`). This is common for very strong proteins and small references.
+
+A supported result makes a cause more likely and does not prove it.
 
 ### All evidence together
 

@@ -53,7 +53,7 @@ workflow AFFINITYPROTEOMICS {
     score_models         //    path: published linear models, or []
     aging_clocks         //  string: names of published aging clocks, separated by commas, or null
     replication          //    path: results of an independent study, or []
-    ch_genetics          // channel: [ val(meta), path(protein study) or [], path(outcome study) ], summary statistics
+    ch_genetics          // channel: [ val(meta), path(protein study) or [], path(outcome study), path(linkage reference) or [] ], summary statistics
     genotypes            // channel: value, map with the files of the genotypes and their tables, empty without genotypes
     omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
     skip_activity        // boolean: do not estimate activities from RNA

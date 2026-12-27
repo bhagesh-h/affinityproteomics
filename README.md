@@ -15,11 +15,11 @@ Documentation website: [bhagesh-h.github.io/affinityproteomics](https://bhagesh-
 
 **affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA, and peptide tables of mass spectrometry.
 
-- **What you need:** the NPX export that the laboratory sends you, in the long format, and optionally a table that describes your samples.
+- **What you need:** the NPX export that the laboratory sends you. For the analysis also a table that describes your samples, and your questions as a list of models.
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
-- **What you get today:** every export in one common format, and a list of everything that could disturb an analysis, with an explanation and advice for each finding.
+- **What you get:** a list of everything that could disturb the analysis, with advice for each finding, the values in one common format, and a study report that answers your questions in sentences and says how far each result can be trusted.
 
-> **Status:** in development, no release yet. The pipeline reads and checks exports, finds the values below the limit of detection, measures the quality of assays and samples, looks for swapped samples, connects datasets that share samples, fits your models to every protein, tests gene sets, calculates published scores and aging clocks, tests how well the proteins predict a trait, looks for proteins between an exposure and an outcome, finds genetic variants that change a protein, compares genetic studies, connects other data of the same people, and explains the results in a report.
+> **Status:** in development, no release yet. All steps below work and are tested with made-up studies and public data. The models, the prediction and the genetic steps have not been checked on a real study yet, see [Validation](docs/validation.md).
 
 Each station on the map is a tool or a data resource. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
 
@@ -34,17 +34,17 @@ Each station on the map is a tool or a data resource. A line shows the way of on
 
 The file icons are the files that you give and the files that you get:
 
-| File                          | What it is                                                                    | Option        |
-| ----------------------------- | ----------------------------------------------------------------------------- | ------------- |
-| Protein data                  | Exports of the measured proteins                                              | `--input`     |
-| Sample table                  | One row for each sample, with the traits of the person                        | `--samples`   |
-| Your models                   | The questions that you ask                                                    | `--models`    |
-| Genotypes                     | Optional. Genotypes of the people in your study as VCF file or as PLINK files | `--genotypes` |
-| RNA, methylation, metabolites | Optional. Tables with other data of the same people                           | `--omics`     |
-| Check results                 | Result: findings in the files, with advice                                    |               |
-| Normalised data               | Result: all values as one R object                                            |               |
-| Model results                 | Result: one table for each model                                              |               |
-| Study report, Quality report  | Result: the answers to your questions, and the quality of the data            |               |
+| File                          | What it is                                                                 | Option        |
+| ----------------------------- | -------------------------------------------------------------------------- | ------------- |
+| Protein data                  | Exports of the measured proteins                                           | `--input`     |
+| Sample table                  | One row for each sample, with the traits of the person                     | `--samples`   |
+| Your models                   | The questions that you ask                                                 | `--models`    |
+| Genotypes                     | Optional. Genotypes of the people in your study as VCF, BCF or PLINK files | `--genotypes` |
+| RNA, methylation, metabolites | Optional. Tables with other data of the same people                        | `--omics`     |
+| Check results                 | Result: findings in the files, with advice                                 |               |
+| Normalised data               | Result: all values as one R object                                         |               |
+| Model results                 | Result: one table for each model                                           |               |
+| Study report, Quality report  | Result: the answers to your questions, and the quality of the data         |               |
 
 ## What works today
 
@@ -64,7 +64,7 @@ The file icons are the files that you give and the files that you get:
 14. **Prediction.** If you ask for it in a model, the pipeline tests how well the proteins predict the trait, and whether they add something to variables such as age and sex. Everybody is predicted by a model that was made without them. It also shows how few proteins would be enough.
 15. **Mediation.** If you ask for it in a model, the pipeline looks for proteins that could lie between an exposure and an outcome, for example between body mass index and diabetes. It says how strong an unknown common cause must be to explain the result.
 16. **Genotypes.** If the people were genotyped, the pipeline finds variants that raise or lower a protein, near its gene and far away. It names the variants that could be the reason, warns if a variant changes the protein itself, and finds samples whose proteins fit the genotypes of somebody else.
-17. **Genetic support.** Summary statistics of a genetic study of proteins and one of an outcome show if a protein could be a cause and not only a companion. The genotypes of your own study can be the study of the proteins. The pipeline also tests if both studies share the same variant. One table puts all evidence for a cause side by side, with results that disagree first, and with the assumptions that cannot be tested.
+17. **Genetic support.** Summary statistics of a genetic study of proteins and one of an outcome show if a protein could be a cause and not only a companion. The genotypes of your own study can be the study of the proteins. The pipeline also tests if both studies share the same variant. With genotypes of similar people, for example of the 1000 Genomes Project, it can use several variants of a region. One table puts all evidence for a cause side by side, with results that disagree first, and with the assumptions that cannot be tested.
 18. **Other data.** RNA, methylation or metabolites of the same people can be connected with the proteins. The pipeline compares values of the same gene, finds swapped samples and patterns that all data share, tests the RNA with the same models and gene sets as the proteins, and tests whether all data together separate two groups better than the best single one.
 19. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
 20. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Pathways, Gene Ontology and protein complexes can be added. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
@@ -77,7 +77,7 @@ No value is deleted, and by default no value is changed. Values that should not 
 
 You need [Nextflow](https://www.nextflow.io/docs/latest/install.html) 26.04.2 or later and [Docker](https://docs.docker.com/engine/install/).
 
-Test the pipeline with the small dataset that comes with it:
+Test the pipeline with the small dataset that comes with it. It shows the checks and the quality control. It has no models, so there is no study report:
 
 ```bash
 nextflow run bhagesh-h/affinityproteomics -r main -profile test,docker --outdir results
@@ -105,12 +105,37 @@ nextflow run bhagesh-h/affinityproteomics -r main \
    --outdir results
 ```
 
-Then open `results/multiqc/multiqc_report.html`.
+Then open `results/multiqc/multiqc_report.html`. If the findings are solved, write down your questions:
+
+```yaml title="models.yml"
+- name: case_control
+  question: Do protein levels differ between cases and controls?
+  trait: group
+  trait_type: binary
+  reference: control
+  effect_label:
+    up: higher in cases
+    down: lower in cases
+  covariates: [age, reported_sex]
+```
+
+```bash
+nextflow run bhagesh-h/affinityproteomics -r main \
+   -profile docker \
+   --input samplesheet.csv \
+   --samples samples.csv \
+   --models models.yml \
+   --outdir results
+```
+
+The answers are in `results/report/study_report.html`. [How to read the results](docs/interpretation.md) explains them. The traits of a model are columns of the sample table. Without `--samples`, the pipeline writes a template of this table for you.
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
 ## Documentation
+
+All pages are also on the [documentation website](https://bhagesh-h.github.io/affinityproteomics/).
 
 - [Usage](docs/usage.md): how to export the files, the samplesheet, the sample table, the models and all options
 - [Output](docs/output.md): every result file, every column and every check
