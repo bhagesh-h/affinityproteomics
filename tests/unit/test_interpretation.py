@@ -155,6 +155,28 @@ class Compare(unittest.TestCase):
         self.assertTrue(found["people"].eq(40).all())
 
 
+class Platforms(unittest.TestCase):
+    """The same 12 people measured twice, with the same assays."""
+
+    def agreement(self, platform):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            for number, name in enumerate(("one", "two")):
+                rows = [{"dataset": name, "platform": platform, "sample_id": f"S{person}", "sample_type": "SAMPLE", "assay_type": "assay", "feature_id": f"A{assay}", "uniprot": f"P{assay // 2}", "assay": f"GENE{assay // 2}", "value": person * (assay + 1.0) + number, "below_lod": False, "use": True} for person in range(12) for assay in range(3)]
+                pd.DataFrame(rows).to_parquet(work / f"{name}.parquet")
+                pd.DataFrame({"dataset": name, "sample_id": [f"S{person}" for person in range(12)], "subject_id": [f"P{person}" for person in range(12)]}).to_csv(work / f"{name}.tsv", sep="\t", index=False)
+            result = script("npx_platforms.py", "--npx", "one.parquet", "two.parquet", "--samples", "one.tsv", "two.tsv", cwd=work)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return pd.read_csv(work / "platform_agreement.tsv", sep="\t") if (work / "platform_agreement.tsv").exists() else None
+
+    def test_same_assays(self):
+        """Olink products with the same assays are bridged. Two versions of SomaScan cannot be, so they are compared."""
+        self.assertIsNone(self.agreement("olink"))
+        found = self.agreement("somascan")
+        self.assertEqual(found["correlation"].tolist(), [1, 1, 1])
+        self.assertEqual(found["feature_id_1"].tolist(), found["feature_id_2"].tolist())
+
+
 class Scores(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
