@@ -66,7 +66,7 @@
                 "check_only": {
                     "type": "boolean",
                     "description": "Check the inputs, write the report and stop.",
-                    "help_text": "Reports every problem without stopping at errors in the data. Recommended before the first full run.",
+                    "help_text": "Reports every problem without stopping at errors in the data. With `--models` it also checks if the samples can answer the questions. Recommended before the first full run.",
                     "fa_icon": "fas fa-clipboard-check"
                 },
                 "qc_only": {

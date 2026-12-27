@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Troubleshooting
 
-Run with `--check_only` first. It lists every finding in `checks/<dataset>_check.tsv`, with the meaning and what to do, and does not stop at errors.
+Run with `--check_only` first. It lists every finding in `checks/<dataset>_check.tsv`, with the meaning and what to do, and does not stop at errors. With `--models` it also checks if your samples can answer the questions, see `checks/models/`.
 
 ## The file cannot be read
 

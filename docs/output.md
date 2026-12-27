@@ -26,10 +26,14 @@ Start with `multiqc/multiqc_report.html`. It shows the size of each dataset and 
   - `<dataset>_<n>_inspect.json`: how the file is built
   - `<dataset>_<n>_npx_harmonise_log.tsv`: every change made while reading
   - `<dataset>_<n>_olinkanalyze.tsv`: result of `check_npx()` from OlinkAnalyze
+- `checks/models/`, only with `--check_only` and `--models`
+  - `all_<model>_design.tsv`: checks of the design of a model with your samples
 
 </details>
 
 These files are written even when the run stops because of an error. The pipeline removes and corrects nothing.
+
+With `--check_only` and `--models`, the pipeline builds every model with your samples without calculating results. The last row of each table in `checks/models/` says if the model can be fitted. `serious` means that the samples cannot answer the question, for example because all cases are on one plate. All datasets are checked together, as if samples measured in both connected them.
 
 ### `<dataset>_check.tsv`
 

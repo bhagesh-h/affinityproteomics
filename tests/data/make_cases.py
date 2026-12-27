@@ -254,6 +254,21 @@ def main():
 {extra}"""
     write("models.yml", model.format(name="group_v1", extra="  subset:\n    column: timepoint\n    equals: V1\n") + model.format(name="group_all", extra="  random: [subject_id]\n"))
     write("models_repeated.yml", model.format(name="group_all", extra=""))
+    # Questions that the samples cannot answer, for --check_only
+    write("models_not_possible.yml", "".join(f"""- name: {name}
+  question: {question}
+  trait: {trait}
+  trait_type: binary
+  reference: {reference}
+  covariates: [{covariates}]
+  random: [subject_id]
+  effect_label:
+    up: higher
+    down: lower
+""" for name, question, trait, reference, covariates in [
+        ("sex", "Do proteins differ between women and men?", "reported_sex", "female", "'@batch'"),
+        ("batches", "Do proteins differ between the two batches?", "dataset", "quality", "'@batch'"),
+    ]))
     write("models_wrong_column.yml", model.format(name="group_bmi", extra="  random: [subject_id]\n").replace("[age, reported_sex]", "[bmi]"))
     with open(FOLDER / "plain.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(content)

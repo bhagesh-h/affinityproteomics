@@ -24,7 +24,10 @@ PREFIX <- option("prefix")
 MAX_CHECKED <- 200 # significant proteins that get the robustness checks
 MAX_SHOWN <- 6 # proteins of each comparison whose single values are shown in the report
 KEEP <- 0.5 # an effect counts as similar if at least half of it is left
+# With --check_only the pipeline looks only at the design and fits nothing
+DESIGN_ONLY <- option("design_only", "no") == "yes"
 fail <- function(...) {
+    if (DESIGN_ONLY) finish("not possible", paste0(...))
     message("ERROR: ", ...)
     quit(status = 2)
 }
@@ -53,7 +56,9 @@ data <- do.call(rbind, lapply(args[["npx"]], function(path) {
     names <- names(arrow::ParquetFileReader$create(path)$GetSchema())
     once <- arrow::ParquetArrowReaderProperties$create()
     for (i in which(!names %in% c("value", "below_lod", "lod", "use"))) once$set_read_dictionary(i - 1L, TRUE)
-    table <- as.data.frame(arrow::read_parquet(path, col_select = dplyr::all_of(columns), props = once))
+    table <- as.data.frame(arrow::read_parquet(path, col_select = dplyr::any_of(columns), props = once))
+    # These columns come with the limit of detection and the quality control, which are later steps
+    if (DESIGN_ONLY) for (name in setdiff(columns, names(table))) table[[name]] <- if (name == "use") TRUE else NA
     keep <- which(table[["use"]] & table[["sample_type"]] %in% "SAMPLE" & table[["assay_type"]] %in% "assay" & !is.na(table[["value"]]))
     as.data.frame(lapply(table[setdiff(columns, c("use", "sample_type", "assay_type"))], function(x) if (is.factor(x)) levels(x)[x[keep]] else x[keep]))
 }))
@@ -113,6 +118,7 @@ finish <- function(status, reason, results = NULL, robust = NULL, untested = NUL
     write_tsv(robust, "_robustness.tsv")
     write_tsv(untested, "_untested.tsv")
     write_tsv(context, "_context.tsv")
+    if (DESIGN_ONLY) check("Model", if (status == "checked") "ok" else "serious", if (status == "checked") paste("Can be fitted with", nrow(samples), "samples") else reason)
     write_tsv(if (length(checks)) do.call(rbind, checks) else empty(c("check", "status", "detail")), "_design.tsv")
     facts <- c(list(analysis = option("analysis"), name = model[["name"]], question = model[["question"]], status = status, reason = reason), facts)
     writeLines(jsonlite::toJSON(facts, auto_unbox = TRUE, null = "null", na = "null", digits = 6, pretty = TRUE), paste0(PREFIX, "_model.json"))
@@ -123,6 +129,10 @@ finish <- function(status, reason, results = NULL, robust = NULL, untested = NUL
 # --- samples of the model ----------------------------------------------------------------------------
 
 covariates <- as.character(unlist(model[["covariates"]]))
+if (DESIGN_ONLY && "@preanalytics" %in% covariates) {
+    covariates <- setdiff(covariates, "@preanalytics")
+    check("Covariate @preanalytics", "note", "Not checked, because it comes from the quality control")
+}
 random <- as.character(unlist(model[["random"]]))
 main <- if (kind == "survival") c(model[["time"]], model[["event"]]) else model[["trait"]]
 if (!is.null(model[["subset"]])) {
@@ -707,8 +717,10 @@ if (is_meta) {
     }
     parts <- lapply(sets, function(info) {
         set <- analyse(info)
+        if (DESIGN_ONLY) return(NULL)
         list(set = set, rows = censored(set, result_rows(set, fit_model(set[["values"]], info, set[["design"]]))))
     })
+    if (DESIGN_ONLY) finish("checked", "")
     results <- do.call(rbind, lapply(names(parts), function(name) cbind(dataset = name, parts[[name]][["rows"]])))
     each <- split(results, paste(results[["contrast"]], results[["feature_id"]], sep = "\r"))
     joined <- parallel::mclapply(each, function(x) {
@@ -734,6 +746,7 @@ if (is_meta) {
 } else {
     info <- samples
     set <- analyse(info)
+    if (DESIGN_ONLY) finish("checked", "")
     # The matrices have all values. Without the long table the parallel workers need much less memory
     rm(data)
     invisible(gc())

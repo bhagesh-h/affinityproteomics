@@ -6,7 +6,7 @@
 
 The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA, and peptide tables of mass spectrometry also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
 
-**Run the checks first:** `--check_only` lists every finding and does not stop at errors.
+**Run the checks first:** `--check_only` lists every finding and does not stop at errors. With `--models` it also shows if your samples can answer the questions, for example if all cases are on one plate.
 
 ## Export the files
 
@@ -526,7 +526,7 @@ Concentrations, different sample materials and products without a method in Olin
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export                     |
 | `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                                       |
-| `--check_only`       | Lists all findings and does not stop at errors                                                                          |
+| `--check_only`       | Lists all findings, also about the design of the models, and does not stop at errors                                    |
 | `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`                           |
 | `--stop_on_error`    | Stops the run if an optional analysis fails, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing) |
 

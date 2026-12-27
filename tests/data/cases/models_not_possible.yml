@@ -1,0 +1,20 @@
+- name: sex
+  question: Do proteins differ between women and men?
+  trait: reported_sex
+  trait_type: binary
+  reference: female
+  covariates: ['@batch']
+  random: [subject_id]
+  effect_label:
+    up: higher
+    down: lower
+- name: batches
+  question: Do proteins differ between the two batches?
+  trait: dataset
+  trait_type: binary
+  reference: quality
+  covariates: ['@batch']
+  random: [subject_id]
+  effect_label:
+    up: higher
+    down: lower

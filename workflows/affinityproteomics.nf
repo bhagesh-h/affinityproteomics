@@ -16,6 +16,7 @@ include { GENETICS               } from '../subworkflows/local/genetics'
 include { GENOTYPES              } from '../subworkflows/local/genotypes'
 include { INTEGRATE              } from '../subworkflows/local/integrate'
 include { SCORES                 } from '../subworkflows/local/scores'
+include { NPX_ASSOCIATION as MODEL_CHECK } from '../modules/local/npx/association'
 include { NPX_MEDIATION          } from '../modules/local/npx/mediation'
 include { NPX_PREDICTION         } from '../modules/local/npx/prediction'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
@@ -85,7 +86,37 @@ workflow AFFINITYPROTEOMICS {
     // SUBWORKFLOW: Limit of detection, before anything is removed
     //
     def ch_npx = READ_NPX.out.npx
-    if (!check_only) {
+    if (check_only) {
+        //
+        // MODULE: Can the models answer their questions with these samples? All datasets together, as if they were connected
+        //
+        MODEL_CHECK(
+            READ_NPX.out.npx.toSortedList { a, b -> a[0].id <=> b[0].id }.map { entries -> [[id: 'all'], entries.collect { _meta, npx -> npx }] }.combine(models.flatMap { entries -> entries }),
+            READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name },
+            [],
+            []
+        )
+        ch_multiqc_files = ch_multiqc_files.mix(
+            MODEL_CHECK.out.design
+                .flatMap { _meta, model, table -> table.splitCsv(header: true, sep: '\t').collect { row -> ["${model.name}: ${row.check}", row.status, row.detail].join('\t') + '\n' } }
+                .collectFile(
+                    name: 'model_check_mqc.tsv',
+                    sort: true,
+                    seed: [
+                        "# id: 'model_check'",
+                        "# section_name: 'Models'",
+                        "# description: 'Can the models answer their questions with these samples? A serious problem has to be solved before the run. With several datasets, the check assumes that samples measured in both connect them. Nothing was calculated yet.'",
+                        "# plot_type: 'table'",
+                        "# pconfig:",
+                        "#     id: 'model_check_table'",
+                        "#     title: 'Models'",
+                        "#     col1_header: 'Model and check'",
+                        "#     no_violin: true",
+                        "Check\tResult\tDetails"
+                    ].join('\n') + '\n'
+                )
+        )
+    } else {
         LOD(READ_NPX.out.npx, ch_lod_files, lod_method)
         ch_npx = LOD.out.npx
         ch_multiqc_files = ch_multiqc_files.mix(LOD.out.multiqc.map { _meta, tables -> tables })
