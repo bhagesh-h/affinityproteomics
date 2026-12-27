@@ -2,12 +2,12 @@
 // Grades the results by fixed rules, explains them in sentences and writes the study report (M23, M32 and M33)
 //
 
-include { NPX_COMPARE   } from '../../../modules/local/npx/compare'
-include { NPX_CONTEXT   } from '../../../modules/local/npx/context'
-include { NPX_EVIDENCE  } from '../../../modules/local/npx/evidence'
-include { NPX_INTERPRET } from '../../../modules/local/npx/interpret'
-include { QUARTO_REPORT } from '../../../modules/local/quarto/report'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { NPX_COMPARE     } from '../../../modules/local/npx/compare'
+include { NPX_CONTEXT     } from '../../../modules/local/npx/context'
+include { NPX_EVIDENCE    } from '../../../modules/local/npx/evidence'
+include { NPX_INTERPRET   } from '../../../modules/local/npx/interpret'
+include { QUARTO_REPORT   } from '../../../modules/local/quarto/report'
+include { unfinished      } from '../utils_nfcore_affinityproteomics_pipeline'
 include { unfinishedTable } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow INTERPRET {

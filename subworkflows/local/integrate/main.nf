@@ -14,7 +14,7 @@ include { NPX_JOINT                               } from '../../../modules/local
 include { NPX_OMICS                               } from '../../../modules/local/npx/omics'
 include { NPX_RNA                                 } from '../../../modules/local/npx/rna'
 include { NPX_SIGNATURES                          } from '../../../modules/local/npx/signatures'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { unfinished                              } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow INTEGRATE {
 

@@ -6,7 +6,8 @@
 include { NPX_ASSOCIATION as GROUP_ASSOCIATION } from '../../../modules/local/npx/association'
 include { NPX_EXPLORE                          } from '../../../modules/local/npx/explore'
 include { NPX_MODULES                          } from '../../../modules/local/npx/modules'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { NPX_VARIANCE                         } from '../../../modules/local/npx/variance'
+include { unfinished                           } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow EXPLORE {
 
@@ -29,9 +30,12 @@ workflow EXPLORE {
     }
     NPX_EXPLORE(ch_npx.map { meta, npx -> [meta.subMap('id'), npx] }, ch_tables[0], ch_tables[1], ch_traits)
 
+    // Slow with many people, so only the report waits for it
+    NPX_VARIANCE(NPX_EXPLORE.out.experiment, ch_traits)
+    def ch_unfinished = unfinished('Share of the traits', 'NPX_VARIANCE', NPX_EXPLORE.out.experiment, NPX_VARIANCE.out.variance)
+
     def ch_groups = channel.empty()
     def ch_group_results = channel.empty()
-    def ch_unfinished = channel.empty()
     if (!skip_modules) {
         NPX_MODULES(NPX_EXPLORE.out.experiment)
         ch_groups = NPX_MODULES.out.modules
@@ -39,7 +43,8 @@ workflow EXPLORE {
         def ch_input = NPX_MODULES.out.npx.combine(ch_joint)
         GROUP_ASSOCIATION(ch_input, ch_tables[0], ch_tables[1], [])
         ch_group_results = GROUP_ASSOCIATION.out.results
-        ch_unfinished = unfinished('Proteins that rise and fall together', 'NPX_MODULES', NPX_EXPLORE.out.experiment, NPX_MODULES.out.npx)
+        ch_unfinished = ch_unfinished
+            .mix(unfinished('Proteins that rise and fall together', 'NPX_MODULES', NPX_EXPLORE.out.experiment, NPX_MODULES.out.npx))
             .mix(unfinished('Models for the groups of proteins', 'GROUP_ASSOCIATION', ch_input, ch_group_results))
     }
 
@@ -50,7 +55,7 @@ workflow EXPLORE {
     features      = NPX_EXPLORE.out.features   // channel: [ val(meta), path(tsv) ]
     pca           = NPX_EXPLORE.out.pca        // channel: [ val(meta), path(tsv) ]
     pca_traits    = NPX_EXPLORE.out.pca_traits // channel: [ val(meta), path(tsv) ]
-    variance      = NPX_EXPLORE.out.variance   // channel: [ val(meta), path(tsv) ]
+    variance      = NPX_VARIANCE.out.variance  // channel: [ val(meta), path(tsv) ]
     groups        = ch_groups                  // channel: [ val(meta), path(tsv) ]
     group_results = ch_group_results           // channel: [ val(meta), val(model), path(tsv) ]
     unfinished    = ch_unfinished              // channel: [ val(what), val(step) ], tasks that stopped with an error

@@ -18,6 +18,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Documentation website, made from the files of the repository
 - Test profile with a complete study that is downloaded automatically: real data of COVID-19 patients, and made-up genotypes (`-profile test`). The former test is `-profile test_small`
 - Control wells of a plate that share one ID are told apart by the column `Index`, if the export has no wells
+- The share of the traits in the differences of each protein is calculated next to the other steps, which had to wait for it before
 - An optional analysis that fails no longer stops the run. The reports say what is missing. `--stop_on_error` turns this off
 - A model with subgroups is left out, with the reason, if the data have only one of the groups, for example RNA of a single visit
 - Validation with studies whose answer is known (`dev/validation/run.sh`, `docs/validation.md`), and a warning if the groups are not spread evenly over the plates and the model has no covariate for them

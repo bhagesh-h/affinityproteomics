@@ -1,6 +1,6 @@
 process NPX_EXPLORE {
     tag "${meta.id}"
-    label 'process_medium'
+    label 'process_low'
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
@@ -20,7 +20,6 @@ process NPX_EXPLORE {
     tuple val(meta), path("${prefix}_features.tsv")  , emit: features
     tuple val(meta), path("${prefix}_pca.tsv")       , emit: pca
     tuple val(meta), path("${prefix}_pca_traits.tsv"), emit: pca_traits
-    tuple val(meta), path("${prefix}_variance.tsv")  , emit: variance
     path "versions.yml"                              , emit: versions, topic: versions
 
     script:
@@ -34,7 +33,6 @@ process NPX_EXPLORE {
         ${samples ? "--samples ${samples}" : ''} \\
         --sample_qc ${sample_qc} \\
         ${traits ? "--traits ${traits.join(' ')}" : ''} \\
-        --cpus ${task.cpus} \\
         --prefix ${prefix} \\
         ${args}
 
@@ -42,7 +40,6 @@ process NPX_EXPLORE {
     "${task.process}":
         R: \$(Rscript -e "cat(as.character(getRversion()))")
         SummarizedExperiment: \$(Rscript -e "cat(as.character(packageVersion('SummarizedExperiment')))")
-        variancePartition: \$(Rscript -e "cat(as.character(packageVersion('variancePartition')))")
     END_VERSIONS
     """
 
@@ -50,7 +47,7 @@ process NPX_EXPLORE {
     prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}_experiment.rds
-    for name in matrix samples features pca pca_traits variance; do printf 'sample\\n' > ${prefix}_\${name}.tsv; done
+    for name in matrix samples features pca pca_traits; do printf 'sample\\n' > ${prefix}_\${name}.tsv; done
     printf '"%s":\\n    stub: stub\\n' "${task.process}" > versions.yml
     """
 }

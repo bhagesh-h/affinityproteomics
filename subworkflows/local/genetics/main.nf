@@ -4,7 +4,7 @@
 //
 
 include { NPX_GENETICS } from '../../../modules/local/npx/genetics'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { unfinished   } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow GENETICS {
 

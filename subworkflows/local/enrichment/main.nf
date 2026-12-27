@@ -4,7 +4,7 @@
 
 include { NPX_ENRICHMENT } from '../../../modules/local/npx/enrichment'
 include { NPX_GENESETS   } from '../../../modules/local/npx/genesets'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { unfinished     } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow ENRICHMENT {
 

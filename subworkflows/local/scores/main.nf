@@ -6,7 +6,7 @@
 include { NPX_ASSOCIATION as SCORE_ASSOCIATION } from '../../../modules/local/npx/association'
 include { NPX_CLOCKS                           } from '../../../modules/local/npx/clocks'
 include { NPX_SCORES                           } from '../../../modules/local/npx/scores'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { unfinished                           } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow SCORES {
 

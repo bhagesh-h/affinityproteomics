@@ -133,7 +133,8 @@ for (path in files("_pca.tsv")) {
     links <- head(links[order(-links$percent_explained), ], 8)
     for (i in seq_len(nrow(links))) cat("- ", links$trait[i], " explains ", round(links$percent_explained[i]), "% of ", links$component[i], ", which has ", signif(links$percent_of_variance[i], 2), "% of all differences\n", sep = "")
     cat("\n")
-    share <- read.delim(file.path(params$folder, paste0(name, "_variance.tsv")), quote = "", check.names = FALSE)
+    share <- file.path(params$folder, paste0(name, "_variance.tsv"))
+    share <- if (file.exists(share)) read.delim(share, quote = "", check.names = FALSE) else data.frame()
     if (nrow(share)) {
         middle <- sort(vapply(share[-(1:3)], median, numeric(1)), decreasing = TRUE)
         say("For a typical protein, the differences between samples come from: ", paste0(names(middle), " ", ifelse(middle < 1, "less than 1", round(middle)), "%", collapse = ", "), ".")

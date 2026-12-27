@@ -8,7 +8,7 @@ include { NPX_POSITIONS  } from '../../../modules/local/npx/positions'
 include { NPX_PQTL       } from '../../../modules/local/npx/pqtl'
 include { NPX_PQTLSCAN   } from '../../../modules/local/npx/pqtlscan'
 include { REGENIE_STEP1  } from '../../../modules/nf-core/regenie/step1'
-include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
+include { unfinished     } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow GENOTYPES {
 
