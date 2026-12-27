@@ -10,6 +10,14 @@ tools:
       description: Tests if two traits share a variant in a region
       homepage: https://chr1swallace.github.io/coloc/
       licence: ["GPL-2.0-or-later"]
+  - susieR:
+      description: Finds the variants that act in a region with several signals
+      homepage: https://stephenslab.github.io/susieR/
+      licence: ["BSD-3-Clause"]
+  - plink2:
+      description: Reads the linkage reference and calculates the correlation between variants
+      homepage: https://www.cog-genomics.org/plink/2.0/
+      licence: ["GPL-3.0-or-later"]
   - data.table:
       description: Reads large tables
       homepage: https://rdatatable.gitlab.io/data.table/
@@ -38,6 +46,11 @@ input:
         pattern: "*_results.tsv"
         ontologies:
           - edam: http://edamontology.org/format_3475
+    - linkage:
+        type: file
+        description: Genotypes of people with the same ancestry as the studies, PLINK files or one VCF or BCF file, or []
+        pattern: "*.{pgen,pvar,pvar.zst,psam,bed,bim,fam,vcf,vcf.gz,bcf}"
+        ontologies: []
 output:
   genetics:
     - - meta:

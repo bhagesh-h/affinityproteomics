@@ -116,13 +116,17 @@ def strobe(studies, table):
     """What the pipeline knows for the items of the STROBE-MR statement. The rest has to be written by the authors."""
     pairs = [f"  - {one['proteins']} ({'the genotypes of this study, ' if one.get('own') else ''}{one['protein_n']} people) and {one['outcome']} ({one['outcome_n']} people{', part with the disease: ' + str(one['case_fraction']) if one.get('case_fraction') else ''}). People in both studies: {one['people']}" for one in studies]
     count = table["conclusion"].value_counts()
+    panels = sorted({one["linkage"] for one in studies if one.get("linkage")})
+    chosen = "the best variant of each region (P below 5e-8, 1 million base pairs)"
+    if panels:
+        chosen += f", and further independent ones (squared correlation below 0.1, P below 5e-8 next to the others). The correlation comes from the linkage reference {', '.join(panels)}, if it fits to the studies. The column `linkage` of the tables in `genetics/` says for each protein if it was used"
     lines = [
         "# Draft for the STROBE-MR checklist", "",
         "The numbers are the items of the [STROBE-MR statement](https://doi.org/10.1136/bmj.n2233). Read the original text of each item. This draft has only what the pipeline knows.", "",
         "## Filled in", "",
         "- **4, study design and data:** two-sample Mendelian randomisation with summary statistics", *pairs,
         "- **5, assumptions:** the variants change the protein. They are not linked to the outcome through ancestry, relatives or the choice of the people. They act on the outcome only through the protein",
-        "- **6, methods:** the best variant of each region (P below 5e-8, 1 million base pairs). Variants near the gene are used alone if there are any. One variant: ratio of its two effects (Wald ratio). Several: weighted mean by inverse variance. Correction for the number of proteins: Benjamini and Hochberg",
+        f"- **6, methods:** {chosen}. Variants near the gene are used alone if there are any. One variant: ratio of its two effects (Wald ratio). Several: weighted mean by inverse variance" + (", which takes the correlation into account" if panels else "") + ". Correction for the number of proteins: Benjamini and Hochberg",
         "- **7 and 12, check of the assumptions:** `causal_assumptions.tsv`",
         "- **8 and 13, further analyses:** colocalisation with three prior probabilities, direction of the effect, weighted median, one variant left out, Egger regression from 10 variants on, comparison with the observed difference",
         "- **9a, software:** versions in `pipeline_info/`",

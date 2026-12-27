@@ -42,11 +42,15 @@ nextflow_pipeline {
             assert path("$outputDir/mediation/bridged_sex_predicted_mediation.json").json.reason.endsWith("at least 50 are needed")
             // The genetic studies are made up, so none of their proteins was measured here
             assert path("$outputDir/report/study_report.html").text.contains("supported: 2, weak: 3, no effect found: 1, not tested: 1")
+            // One linkage reference does not have the variants of the studies, the other one fits
+            assert path("$outputDir/report/study_report.html").text.contains("The linkage reference was not used: ")
+            assert path("$outputDir/report/study_report.html").text.contains("The linkage reference was used for 4 proteins, and partly for 0. 2 proteins have several independent variants.")
+            assert path("$outputDir/interpretation/strobe_mr.md").text.contains("linkage reference other_variants, similar_people")
             assert path("$outputDir/genetics/plasma_disease_genetics.tsv").readLines()[0].split("\t").contains("same_direction_as_observed")
             // Too few people for the genotypes of this study. The report says so, and the other study is still tested
             assert path("$outputDir/report/study_report.html").text.contains("has no result, because the genotypes of this study could not be tested")
             // Without a measured protein, the genetics stand alone
-            assert path("$outputDir/interpretation/causal_evidence.tsv").readLines().drop(1).collect { line -> line.split("\t", -1)[4] }.countBy { name -> name } == ["genetics only": 2, "weak genetics": 3]
+            assert path("$outputDir/interpretation/causal_evidence.tsv").readLines().drop(1).collect { line -> line.split("\t", -1)[4] }.countBy { name -> name } == ["genetics only": 4, "weak genetics": 4]
             assert path("$outputDir/report/study_report.html").text.contains("What do all results say together about a cause?")
             // The other data belong to other people, and the report says so
             assert path("$outputDir/report/study_report.html").text.contains("Not connected: no column of the data")

@@ -450,6 +450,21 @@ for (path in files("_pqtl.json")) {
         changed <- unique(table$assay[table$protein_changed == "yes"])
         if (length(changed)) say("**Be careful with ", paste(head(changed, 20), collapse = ", "), if (length(changed) > 20) " and others", ".** The variant changes the protein itself. The antibody can bind worse, although the amount is the same. Look for support from another platform or from gene expression.")
     }
+    published <- sub("[.]json$", "_published.tsv", path)
+    if (file.exists(published)) {
+        published <- read.delim(published, quote = "", colClasses = c(variant = "character"))
+        published <- published[!is.na(published$beta) & published$result != "alleles not clear", ]
+        if (nrow(published)) {
+            say("**Compared with the published study:** each point is a published variant. In a similar study the points lie near the line. Points in the upper left and lower right have the opposite direction.")
+            published$result <- factor(published$result, c("found again", "same direction, not clear", "opposite direction, not clear", "opposite direction"))
+            print(ggplot(published, aes(published_beta, beta, colour = result, shape = result)) + geom_hline(yintercept = 0, colour = "grey50") + geom_vline(xintercept = 0, colour = "grey50") + geom_abline(linetype = 2, colour = "grey60") + geom_point(size = 2) + scale_colour_manual(values = c("found again" = "#009E73", "same direction, not clear" = "#56B4E9", "opposite direction, not clear" = "#E69F00", "opposite direction" = "#D55E00"), drop = FALSE) + scale_shape_manual(values = c(16, 1, 2, 17), drop = FALSE) + labs(x = "Published effect", y = "Effect in this study (SD)", colour = NULL, shape = NULL))
+            cat("\n\n")
+        }
+        if (nrow(table)) {
+            count <- table(factor(table$published, c("known", "known, opposite direction", "known region, other variant", "known region", "new", "protein not in the published study")))
+            say("Places found in this study: ", paste0(names(count)[count > 0], ": ", count[count > 0], collapse = "; "), ".")
+        }
+    }
     swaps <- sub("[.]json$", "_swaps.tsv", path)
     if (file.exists(swaps)) {
         swaps <- read.delim(swaps, quote = "", colClasses = "character")
@@ -481,6 +496,12 @@ for (path in found) {
     say("### ", table$protein_study[1], " and ", table$outcome[1])
     count <- table(factor(table$support, c("supported", "weak", "no effect found", "not tested")))
     say(paste0(names(count), ": ", count, collapse = ", "), ".")
+    linkage <- as.character(table$linkage[!is.na(table$linkage) & table$linkage != ""])
+    if (any(startsWith(linkage, "not used"))) {
+        say("The linkage reference was ", linkage[startsWith(linkage, "not used")][1], ". Only the best variant of each region was used.")
+    } else if (length(linkage)) {
+        say("The linkage reference was used for ", sum(linkage == "used"), " proteins, and partly for ", sum(linkage != "used"), ". ", sum(table$variants > 1, na.rm = TRUE), " proteins have several independent variants.")
+    }
     shown <- head(table[table$support %in% c("supported", "weak"), ], 25)
     if (!nrow(shown)) next
     shown$name <- factor(ifelse(is.na(shown$protein) | shown$protein == "", shown$uniprot, shown$protein))

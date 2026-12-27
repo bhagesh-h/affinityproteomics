@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_genetics.json",
     "title": "bhagesh-h/affinityproteomics pipeline - params.genetic_studies schema",
-    "description": "Genetic studies with summary statistics, one row for each study.",
+    "description": "Genetic studies with summary statistics, one row for each study, and optionally genotypes that show the linkage between the variants.",
     "type": "array",
     "minItems": 2,
     "items": {
@@ -10,8 +10,8 @@
         "properties": {
             "role": {
                 "type": "string",
-                "enum": ["protein", "outcome"],
-                "errorMessage": "Column 'role' must be protein or outcome"
+                "enum": ["protein", "outcome", "linkage"],
+                "errorMessage": "Column 'role' must be protein, outcome or linkage"
             },
             "name": {
                 "type": "string",
@@ -20,8 +20,8 @@
             },
             "file": {
                 "type": "string",
-                "pattern": "^(own|\\S+\\.(tsv|csv|txt)(\\.gz)?)$",
-                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), without spaces in its path, or the word own for the results of --genotypes"
+                "pattern": "^(own|\\S+\\.(tsv|csv|txt)(\\.gz)?|\\S+\\.(pgen|bed|vcf|vcf\\.gz|bcf))$",
+                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), genotypes for a linkage reference (.pgen, .bed, .vcf, .vcf.gz or .bcf), or the word own for --genotypes. Its path must have no spaces"
             },
             "type": {
                 "type": "string",
@@ -63,6 +63,6 @@
                 "errorMessage": "Column 'source' must be given: where the summary statistics come from"
             }
         },
-        "required": ["role", "name", "file", "type", "build", "ancestry", "source"]
+        "required": ["role", "name", "file", "build", "ancestry", "source"]
     }
 }

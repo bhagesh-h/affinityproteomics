@@ -429,7 +429,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.(csv|tsv)$",
                     "description": "Table with genetic studies of proteins and of outcomes, as summary statistics.",
-                    "help_text": "Tests if genetics supports that a protein influences an outcome (Mendelian randomisation and colocalisation). One row for each study with the columns role (protein or outcome), name, file, type, n, build, ancestry and source, and case_fraction for binary outcomes. Needs --confirm_genetic_assumptions.",
+                    "help_text": "Tests if genetics supports that a protein influences an outcome (Mendelian randomisation and colocalisation). One row for each study with the columns role (protein or outcome), name, file, type, n, build, ancestry and source, and case_fraction for binary outcomes. A row with the role linkage and a file with genotypes shows how variants belong together, so that a region can have several of them. Needs --confirm_genetic_assumptions.",
                     "fa_icon": "fas fa-dna"
                 },
                 "confirm_genetic_assumptions": {
@@ -488,6 +488,15 @@
                     "description": "Table with the columns chromosome, position, ref, alt, gene and consequence, to find variants that change the protein itself.",
                     "help_text": "The consequences are named as in Ensembl VEP, for example missense_variant. Such a variant can change how well the antibody binds, although the amount of the protein is the same.",
                     "fa_icon": "fas fa-exclamation-triangle"
+                },
+                "published_pqtl": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(csv|tsv|txt)(\\.gz)?$",
+                    "description": "Variants of a published protein study, to see which are found again and which regions of your study are new.",
+                    "help_text": "Column names of the GWAS-SSF standard, with uniprot, chromosome, base_pair_location, effect_allele, other_allele, beta and p_value. The genome build must be the same as --genotype_build. A list of the significant variants is enough. Needs --genotypes.",
+                    "fa_icon": "fas fa-book"
                 },
                 "omics": {
                     "type": "string",

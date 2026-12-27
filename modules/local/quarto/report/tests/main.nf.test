@@ -223,7 +223,8 @@ nextflow_process {
                     files: [file("\${cases}/genotypes.vcf.gz", checkIfExists: true)],
                     samples: file("\${cases}/genotype_samples.csv", checkIfExists: true),
                     positions: file("\${cases}/gene_positions.csv", checkIfExists: true),
-                    consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true)
+                    consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true),
+                    published: file("\${cases}/published_pqtl.csv", checkIfExists: true)
                 ])
                 """
             }
@@ -303,6 +304,8 @@ nextflow_process {
             assert html.contains("their level: 25 of 260.")
             assert html =~ /Be careful with GENE100\./
             assert html.contains("These samples fit the genotypes of somebody else better")
+            assert html.contains("24 of 25 published variants could be tested here. 21 were found again")
+            assert html.contains("Places found in this study: known: 21; known, opposite direction: 1; known region, other variant: 1; new: 1; protein not in the published study: 2.")
             // One protein with the same direction in the genetics, one with the opposite direction
             assert html =~ /Results disagree \(1\):<\/strong> GENE1\./
             assert html =~ /Results agree \(1\):<\/strong> GENE0\./

@@ -228,6 +228,47 @@ nextflow_pipeline {
         }
     }
 
+    test("published variants without own genotypes") {
+        when {
+            params {
+                input          = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples        = "$projectDir/tests/data/cases/bridge_samples.csv"
+                published_pqtl = "$projectDir/tests/data/cases/published_pqtl.csv"
+                outdir         = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("--published_pqtl needs --genotypes")
+        }
+    }
+
+    test("genetic studies - linkage references that do not fit") {
+        when {
+            params {
+                input                       = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples                     = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models                      = "$projectDir/tests/data/cases/models_bridge.yml"
+                genetic_studies             = "$projectDir/tests/data/cases/genetic_studies_linkage_wrong.csv"
+                confirm_genetic_assumptions = true
+                outdir                      = "$outputDir"
+            }
+        }
+        then {
+            def text = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert text.contains("a linkage reference needs genotypes (.pgen, .bed, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): two") },
+                { assert text.contains("only one linkage reference is possible for each build and ancestry: GRCh38 AFR") },
+                { assert text.contains("these studies need 'type', binary or quantitative: disease") },
+                { assert text.contains("the file 'own' stands for the results of --genotypes, but no genotypes were given") },
+                { assert text.contains("no study has the same build and ancestry as the linkage reference: one, two") }
+            )
+        }
+    }
+
     test("published scores - rows that do not fit together") {
         when {
             params {

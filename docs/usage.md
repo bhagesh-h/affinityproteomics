@@ -394,6 +394,7 @@ Did you also genotype the people of your study? `--genotypes` finds the variants
 | `--genotype_covariates`  | Columns of the sample table whose effects are removed first, for example `age,reported_sex,bmi`. Without it, `age` and `reported_sex` are used if the table has them. Dataset, plate and ancestry are always included                                 |
 | `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network. Otherwise the positions come from the Human Protein Atlas                                                                                 |
 | `--variant_consequences` | Table with the columns `chromosome`, `position`, `ref`, `alt`, `gene` and `consequence`, for example made from the output of [Ensembl VEP](https://doi.org/10.1186/s13059-016-0974-4). It shows where a variant changes the protein and not its level |
+| `--published_pqtl`       | Variants of a published protein study, to see which are found again and which of your regions are new, see below                                                                                                                                      |
 
 - **How many people?** At least 50. With fewer than 500, only strong variants near the gene can be found.
 - **Impute before.** The pipeline does not impute. Remove badly imputed variants yourself (often those with an R² below 0.3 to 0.8), because the pipeline does not read the quality of the imputation.
@@ -401,11 +402,17 @@ Did you also genotype the people of your study? `--genotypes` finds the variants
 - **One sample for each person.** With several visits, the visit with the most people is used.
 - **Relatives can stay.** regenie accounts for them.
 
+**Comparison with a published study.** `--published_pqtl` takes a table (`.csv`, `.tsv` or `.txt`, also `.gz`) with the columns `uniprot`, `chromosome`, `base_pair_location`, `effect_allele`, `other_allele`, `beta` and `p_value`. These are the names of the [GWAS-SSF standard](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format). `effect_allele_frequency` is optional and helps with A/T and C/G variants.
+
+- The build must be the same as `--genotype_build`.
+- The significant variants (P below 5e-8) are enough, so the table of a supplement works. Add all studied proteins if you can, also with weak variants. Otherwise a protein without a significant variant counts as not studied.
+- Effects for one standard deviation of the protein are best. The number of variants that should be found again is calculated from them.
+
 **Data protection.** Genotypes identify a person, also without a name. The pipeline sends them nowhere, and it writes no genotype of a single person to the results folder. But copies are in the work folder. Run it only where these data may be stored, and delete the work folder afterwards (`nextflow clean -f`). Look at the consent and the rules of your study before you share the summary statistics.
 
 ## Genetic support
 
-Does a protein cause the outcome, or does it only change along with it? Variants that people inherit can help to answer this. `--genetic_studies` compares a genetic study of proteins with a genetic study of an outcome. Only summary statistics are needed, no genotypes.
+Does a protein cause the outcome, or does it only change along with it? Variants that people inherit can help to answer this. `--genetic_studies` compares a genetic study of proteins with a genetic study of an outcome. Only summary statistics are needed. Genotypes of similar people are optional, see the linkage reference below.
 
 ```csv title="genetic_studies.csv"
 role,name,file,type,n,case_fraction,build,ancestry,people,model,source
@@ -415,7 +422,7 @@ outcome,heart_failure,gwas.tsv.gz,binary,420000,0.08,GRCh38,EUR,separate,cases,d
 
 | Column          | What it means                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role`          | `protein` or `outcome`. Every protein study is compared with every outcome of the same build and ancestry                                                                                                                    |
+| `role`          | `protein`, `outcome` or `linkage` (see below). Every protein study is compared with every outcome of the same build and ancestry                                                                                             |
 | `file`          | Summary statistics with the column names of the [GWAS-SSF standard](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format). A relative path starts at the folder of the table. For a protein study also `own`, see below |
 | `type`, `n`     | `binary` or `quantitative`, and the number of people. `n` stays empty with `own`                                                                                                                                             |
 | `case_fraction` | Part of the people with the disease, only for binary outcomes                                                                                                                                                                |
@@ -434,6 +441,19 @@ protein,my_study,own,quantitative,,,GRCh38,EUR,,,this study
 - The pipeline counts the people itself. If the datasets are analysed separately, each one becomes a protein study.
 - Few proteins have a strong enough variant (P below 5e-8) if your study has only some hundred people. The others are `not tested`.
 - In a small study, the variants that are found look stronger than they are. The effect of the protein on the outcome then looks too small. Each supported result says so. A published study with many people is the better choice if it measured the same proteins.
+
+**Linkage reference.** Neighbouring variants are inherited together. This is called linkage, and summary statistics do not show it. Without it, the pipeline can only use the best variant of each region. Genotypes of similar people show the linkage. Add them as a row with the role `linkage`:
+
+```csv
+linkage,1000_genomes_eur,1000_genomes_eur.pgen,,,,GRCh38,EUR,,,doi of the publication
+```
+
+- A region can then have several independent variants, and a shared variant is also found if the outcome has a second one nearby. In [our test](validation.md#other-checks) with such regions, 26 of 28 shared variants were found, and 2 of 28 without a reference.
+- The file is `.pgen` or `.bed` of PLINK with its two other files next to it, or `.vcf`, `.vcf.gz` or `.bcf`, with all chromosomes in one file. `type`, `n` and `case_fraction` stay empty.
+- It is used for all studies with the same `build` and `ancestry`. One reference for each of these groups is possible.
+- At least 100 people are needed, and 500 or more are better. Relatives should be removed before. The [1000 Genomes Project](https://www.internationalgenome.org/) has open data with 350 to 660 people for each large region of the world.
+- With `own` in the column `file`, the genotypes of `--genotypes` are the reference. This is a good choice if you have many people of the same ancestry as the studies.
+- The pipeline compares the allele frequencies of the reference and of the protein study. If the people have another ancestry, the reference is not used, because it would invent variants. The report and the column `linkage` say so.
 
 **These points must be true, and data alone cannot show them.** Confirm with `--confirm_genetic_assumptions` that they are reasonable for your studies:
 

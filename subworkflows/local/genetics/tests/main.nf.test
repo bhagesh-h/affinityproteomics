@@ -37,8 +37,8 @@ nextflow_workflow {
                 def folder = "${projectDir}/tests/data/cases"
                 def meta = [outcome: 'disease', outcome_type: 'quantitative', outcome_n: 50000, people: 'separate', model: '']
                 input[0] = channel.of(
-                    [meta + [id: 'plasma_disease', proteins: 'plasma', protein_n: 10000], file("\${folder}/genetics_proteins.tsv.gz", checkIfExists: true), file("\${folder}/genetics_outcome.tsv.gz", checkIfExists: true)],
-                    [meta + [id: 'mine_disease', proteins: 'mine', protein_n: null, own: true], [], file("\${folder}/own_outcome.tsv.gz", checkIfExists: true)]
+                    [meta + [id: 'plasma_disease', proteins: 'plasma', protein_n: 10000], file("\${folder}/genetics_proteins.tsv.gz", checkIfExists: true), file("\${folder}/genetics_outcome.tsv.gz", checkIfExists: true), []],
+                    [meta + [id: 'mine_disease', proteins: 'mine', protein_n: null, own: true], [], file("\${folder}/own_outcome.tsv.gz", checkIfExists: true), file("\${folder}/genotypes.vcf.gz", checkIfExists: true)]
                 )
                 input[1] = GENOTYPES.out.statistics
                 input[2] = GENOTYPES.out.summary
@@ -62,6 +62,9 @@ nextflow_workflow {
             assert own.find { row -> row.uniprot == 'Q40111' }.reason.contains('found in the 90 people of this study')
             assert own.count { row -> row.support == 'no effect found' } >= 20
             assert workflow.out.absent.isEmpty()
+            // The linkage reference is not used, because the genotypes of 90 people are too few for it
+            assert own.findAll { row -> row.linkage }.every { row -> row.linkage == 'not used: it has only 90 people, and at least 100 are needed' }
+            assert own.any { row -> row.linkage }
             assert tables.plasma_disease.every { row -> !row.reason.contains('people of this study') }
         }
     }

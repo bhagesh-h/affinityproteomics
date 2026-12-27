@@ -82,6 +82,12 @@ input:
       pattern: "*.{csv,tsv}"
       ontologies:
         - edam: http://edamontology.org/format_3475
+  - published:
+      type: file
+      description: Variants of a published protein study with the column names of the GWAS-SSF standard, or []
+      pattern: "*.{csv,tsv,txt,csv.gz,tsv.gz,txt.gz}"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
 output:
   regions:
     - - meta:
@@ -129,6 +135,18 @@ output:
           type: file
           description: Samples whose proteins fit the genotypes of somebody else
           pattern: "*_pqtl_swaps.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  published:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'study' ]
+      - ${prefix}_pqtl_published.tsv:
+          type: file
+          description: Published variants, tested in the own data
+          pattern: "*_pqtl_published.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475
   statistics:

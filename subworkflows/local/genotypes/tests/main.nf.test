@@ -27,7 +27,8 @@ nextflow_workflow {
                     files: [file("\${cases}/genotypes.vcf.gz", checkIfExists: true)],
                     samples: file("\${cases}/genotype_samples.csv", checkIfExists: true),
                     positions: file("\${cases}/gene_positions.csv", checkIfExists: true),
-                    consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true)
+                    consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true),
+                    published: file("\${cases}/published_pqtl.csv", checkIfExists: true)
                 ])
                 """
             }
@@ -47,6 +48,20 @@ nextflow_workflow {
             assert regions.findAll { row -> row.type == 'trans' }.collect { row -> [row.uniprot, row.variant] } == [['Q40130', '2:9010000:A:G']]
             assert regions.find { row -> row.uniprot == 'Q40100' }.protein_changed == 'yes'
             assert regions.count { row -> row.protein_changed == 'yes' } == 1
+            // The published study: 20 proteins and one far away have the same variant, the others differ on purpose
+            def published = table.call(workflow.out.published[0][1])
+            def state = regions.collectEntries { row -> [row.uniprot, row.published] }
+            def again = published.findAll { row -> row.result == 'found again' }.collect { row -> row.uniprot }
+            assert published.size() == 25
+            assert again.intersect((100..119).collect { number -> "Q40${number}".toString() } + ['Q40130']).size() >= 20
+            assert published.find { row -> row.uniprot == 'Q40120' }.result == 'opposite direction'
+            assert published.find { row -> row.uniprot == 'Q40201' }.result == 'variant not in the genotypes'
+            assert !('Q40200' in again) && !('Q40122' in published.collect { row -> row.uniprot })
+            assert published.find { row -> row.uniprot == 'Q40130' }.type == 'trans'
+            assert regions.findAll { row -> row.uniprot in again }.every { row -> row.published == 'known' && row.published_variant == row.variant }
+            assert state.Q40120 == 'known, opposite direction' && state.Q40121 == 'protein not in the published study' && state.Q40122 == 'new'
+            assert state.Q40123 == 'known region, other variant'
+            assert path(workflow.out.summary[0][1]).json.notes.any { text -> text.startsWith('24 of 25 published variants could be tested here.') }
             assert swapped.collect { row -> [row.subject_id, row.fits_genotypes_of] }.sort() == [['S011', 'S012'], ['S012', 'S011']]
             assert snapshot(
                 regions.size(),

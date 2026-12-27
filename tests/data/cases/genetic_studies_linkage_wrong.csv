@@ -1,0 +1,6 @@
+role,name,file,type,n,case_fraction,build,ancestry,people,model,source
+protein,plasma,linkage_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,,,made up
+outcome,disease,linkage_outcome.tsv.gz,,50000,,GRCh38,EUR,separate,,made up
+linkage,one,genotypes_linkage.vcf.gz,,,,GRCh38,AFR,,,made up
+linkage,two,genetics_outcome.tsv.gz,,,,GRCh38,AFR,,,made up
+linkage,three,own,,,,GRCh38,EUR,,,this study
