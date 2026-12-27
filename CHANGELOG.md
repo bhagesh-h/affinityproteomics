@@ -39,7 +39,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with a random forest as a comparison, calibration, net benefit, datasets that are kept back, the smallest panel of proteins that is good enough, and a draft for the TRIPOD+AI checklist
 - Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)
 - Published aging clocks for Olink Explore 3072 and SomaScan, for the whole body and for single organs (`--aging_clocks`)
-- Comparison of different products that measured the same people, protein by protein
+- Comparison of different products, or of two versions of SomaScan, that measured the same people, protein by protein
 - One common format for all exports, saved as Parquet, with a log of every change
 - Checks of the values, the sample IDs and the sample table, with severity, meaning and advice for each finding
 - `check_npx()` of OlinkAnalyze as a second opinion
