@@ -587,6 +587,14 @@ class Evidence(unittest.TestCase):
         self.assertEqual(table["conclusion"].to_dict(), {"AGREE": "genetics only", "DIFFER": "genetics only", "ONLY": "genetics only", "WEAK": "weak genetics"})
         self.assertEqual(set(table["own_variants"]), {"not tested"})
 
+    def test_genotypes_of_the_same_people_are_not_a_second_proof(self):
+        questions = json.loads((self.work / "questions.json").read_text())
+        questions["genetics"][0]["own"] = True
+        (self.work / "questions.json").write_text(json.dumps(questions))
+        table, _, strobe = self.evidence("--regions", "regions.tsv")
+        self.assertEqual(table.loc[["AGREE", "ONLY", "DIFFER"], "own_variants"].tolist(), ["cis (same data as the genetics)", "trans (same data as the genetics)", "none found"])
+        self.assertIn("plasma (the genotypes of this study, 1000 people)", strobe)
+
     def test_words_do_not_claim_a_cause(self):
         for text in [*pd.read_csv(io.StringIO((self.evidence("--graded", "graded.tsv")[0]).to_csv()))["sentence"]]:
             self.assertNotRegex(text, "causes|drives|activates|proves")

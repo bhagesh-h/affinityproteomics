@@ -20,8 +20,8 @@
             },
             "file": {
                 "type": "string",
-                "pattern": "^\\S+\\.(tsv|csv|txt)(\\.gz)?$",
-                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), without spaces in its path"
+                "pattern": "^(own|\\S+\\.(tsv|csv|txt)(\\.gz)?)$",
+                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), without spaces in its path, or the word own for the results of --genotypes"
             },
             "type": {
                 "type": "string",
@@ -63,6 +63,6 @@
                 "errorMessage": "Column 'source' must be given: where the summary statistics come from"
             }
         },
-        "required": ["role", "name", "file", "type", "n", "build", "ancestry", "source"]
+        "required": ["role", "name", "file", "type", "build", "ancestry", "source"]
     }
 }

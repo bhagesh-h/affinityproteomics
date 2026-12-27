@@ -101,9 +101,12 @@ def one_outcome(study, genetics, graded, on_the_way, own, changed, drugs):
         listed = assumptions(gene, uniprot in changed) if support in ("supported", "weak") else []
         count = [sum(one[1] == name for one in listed) if listed else "" for name in ("passed", "failed", "cannot be tested")]
         assay = text(seen.get("assay")) or text(gene.get("protein"))
+        variants = own.get(uniprot, "none found" if own else "not tested")
+        if study.get("own") and uniprot in own:
+            variants += " (same data as the genetics)"
         rows.append([
             study["outcome"], study["proteins"], uniprot, assay, verdict, CONCLUSIONS[verdict], text(study.get("model")), text(seen.get("direction")), effects[1], number(seen.get("fdr")), text(seen.get("evidence")),
-            support, effects[0], number(gene.get("ci_low")), number(gene.get("ci_high")), number(gene.get("fdr")), same, number(gene.get("same_variant")), ", ".join(sorted(set(between))), own.get(uniprot, "none found" if own else "not tested"), text(drugs.get(uniprot)) or "not known", *count,
+            support, effects[0], number(gene.get("ci_low")), number(gene.get("ci_high")), number(gene.get("fdr")), same, number(gene.get("same_variant")), ", ".join(sorted(set(between))), variants, text(drugs.get(uniprot)) or "not known", *count,
         ])  # fmt: skip
         states += [[study["outcome"], study["proteins"], uniprot, assay, *one] for one in listed]
     return rows, states
@@ -111,7 +114,7 @@ def one_outcome(study, genetics, graded, on_the_way, own, changed, drugs):
 
 def strobe(studies, table):
     """What the pipeline knows for the items of the STROBE-MR statement. The rest has to be written by the authors."""
-    pairs = [f"  - {one['proteins']} ({one['protein_n']} people) and {one['outcome']} ({one['outcome_n']} people{', part with the disease: ' + str(one['case_fraction']) if one.get('case_fraction') else ''}). People in both studies: {one['people']}" for one in studies]
+    pairs = [f"  - {one['proteins']} ({'the genotypes of this study, ' if one.get('own') else ''}{one['protein_n']} people) and {one['outcome']} ({one['outcome_n']} people{', part with the disease: ' + str(one['case_fraction']) if one.get('case_fraction') else ''}). People in both studies: {one['people']}" for one in studies]
     count = table["conclusion"].value_counts()
     lines = [
         "# Draft for the STROBE-MR checklist", "",

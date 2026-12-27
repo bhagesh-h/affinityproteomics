@@ -726,7 +726,7 @@ Columns of the regions:
 | `known_region`                        | `HLA` or `ABO`. These regions change many proteins, and their variants are hard to tell apart                                                                                               |
 | `inflation`                           | 1 is right. Clearly above 1, for example 1.1, relatives or ancestry may still disturb the test                                                                                              |
 
-The summary statistics have the column names of the GWAS-SSF standard, so the file can be used as a protein study in `--genetic_studies`. It has all variants near the gene of each protein. Of the other variants, it has only those with P below 0.0001 around a found place, so it is not complete there.
+The summary statistics have the column names of the GWAS-SSF standard, so the file can be used as a protein study in `--genetic_studies`. In the same run, write `own` there instead of a file name. The column `epitope` is `yes` near a variant that changes the protein itself, and empty if this was not checked. The file has all variants near the gene of each protein. Of the other variants, it has only those with P below 0.0001 around a found place, so it is not complete there.
 
 In the table of the swaps, `probably swapped` means that two people fit to the genotypes of each other, and `fits somebody else` that only one does. `swaps_can_be_found` in the JSON file is `false` if the variants explain too little to see every swap. Nothing is corrected.
 
@@ -736,7 +736,7 @@ In the table of the swaps, `probably swapped` means that two people fit to the g
 <summary>Output files</summary>
 
 - `genetics/`, only with `--genetic_studies`
-  - `<protein study>_<outcome>_genetics.tsv`: one row for each protein of the genetic study
+  - `<protein study>_<outcome>_genetics.tsv`: one row for each protein of the genetic study. If your own genotypes are the protein study, the name is `<protein study>_<analysis>_<outcome>_genetics.tsv`
 
 </details>
 

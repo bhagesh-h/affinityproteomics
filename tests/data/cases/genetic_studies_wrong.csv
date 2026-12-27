@@ -1,0 +1,4 @@
+role,name,file,type,n,case_fraction,build,ancestry,people,model,source
+protein,mine,own,quantitative,,,GRCh37,EUR,,,this study
+outcome,also_mine,own,quantitative,,,GRCh38,EUR,separate,,this study
+outcome,disease,genetics_outcome.tsv.gz,binary,,0.3,GRCh38,EUR,separate,,made up

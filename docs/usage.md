@@ -413,16 +413,27 @@ protein,plasma,pqtl.tsv.gz,quantitative,34000,,GRCh38,EUR,,,doi of the publicati
 outcome,heart_failure,gwas.tsv.gz,binary,420000,0.08,GRCh38,EUR,separate,cases,doi of the publication
 ```
 
-| Column          | What it means                                                                                                                                                                     |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role`          | `protein` or `outcome`. Every protein study is compared with every outcome of the same build and ancestry                                                                         |
-| `file`          | Summary statistics with the column names of the [GWAS-SSF standard](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format). A relative path starts at the folder of the table |
-| `type`, `n`     | `binary` or `quantitative`, and the number of people                                                                                                                              |
-| `case_fraction` | Part of the people with the disease, only for binary outcomes                                                                                                                     |
-| `people`        | Are the people of the outcome study also in the protein study? `separate`, `shared` or `unknown`                                                                                  |
-| `model`         | Name of one of your models with the same outcome. Its results are then shown next to the genetic ones                                                                             |
+| Column          | What it means                                                                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role`          | `protein` or `outcome`. Every protein study is compared with every outcome of the same build and ancestry                                                                                                                    |
+| `file`          | Summary statistics with the column names of the [GWAS-SSF standard](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format). A relative path starts at the folder of the table. For a protein study also `own`, see below |
+| `type`, `n`     | `binary` or `quantitative`, and the number of people. `n` stays empty with `own`                                                                                                                                             |
+| `case_fraction` | Part of the people with the disease, only for binary outcomes                                                                                                                                                                |
+| `people`        | Are the people of the outcome study also in the protein study? `separate`, `shared` or `unknown`                                                                                                                             |
+| `model`         | Name of one of your models with the same outcome. Its results are then shown next to the genetic ones                                                                                                                        |
 
 A protein study needs a column `uniprot`, and can have `protein`, `rsid`, `cis` (`yes` if the variant is near the gene of the protein) and `epitope` (`yes` if the variant changes the binding of the antibody or aptamer). Give all variants of a region and not only the significant ones, because the comparison of the regions needs them. The effects should be for one standard deviation of the protein.
+
+**Your own genotypes as protein study.** With `--genotypes`, write `own` in the column `file` of one protein study. The pipeline then uses the variants that it finds in this run:
+
+```csv
+protein,my_study,own,quantitative,,,GRCh38,EUR,,,this study
+```
+
+- `build` must be the same as `--genotype_build`. Choose the `ancestry` that most of your people have.
+- The pipeline counts the people itself. If the datasets are analysed separately, each one becomes a protein study.
+- Few proteins have a strong enough variant (P below 5e-8) if your study has only some hundred people. The others are `not tested`.
+- In a small study, the variants that are found look stronger than they are. The effect of the protein on the outcome then looks too small. Each supported result says so. A published study with many people is the better choice if it measured the same proteins.
 
 **These points must be true, and data alone cannot show them.** Confirm with `--confirm_genetic_assumptions` that they are reasonable for your studies:
 

@@ -545,6 +545,10 @@ def genetics():
         text = "".join("\t".join(map(str, row)) + "\n" for row in [columns, *rows])
         (FOLDER / name).write_bytes(gzip.compress(text.encode(), mtime=0))
     write("genetic_studies.csv", "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\nprotein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
+    head = "role,name,file,type,n,case_fraction,build,ancestry,people,model,source\n"
+    mine = "protein,mine,own,quantitative,,,GRCh38,EUR,,,this study\n"
+    write("genetic_studies_own.csv", head + mine + "protein,plasma,genetics_proteins.tsv.gz,quantitative,10000,,GRCh38,EUR,separate,,made up\noutcome,disease,genetics_outcome.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,sex_all,made up\n")
+    write("genetic_studies_wrong.csv", head + mine.replace("GRCh38", "GRCh37") + "outcome,also_mine,own,quantitative,,,GRCh38,EUR,separate,,this study\noutcome,disease,genetics_outcome.tsv.gz,binary,,0.3,GRCh38,EUR,separate,,made up\n")
 
 
 def genotypes():
@@ -554,6 +558,7 @@ def genotypes():
       proteins 100 to 124   a variant 20,000 bases from the start of the gene
       protein 130           a variant on another chromosome
       G011 and G012         their genotypes are swapped
+    An outcome study of 50,000 other people has the same variants. Those of proteins 100 and 111 also change the outcome.
     """
     draw = random.Random(83)
     data, samples = effect_study()
@@ -564,6 +569,7 @@ def genotypes():
     write("gene_positions.csv", "uniprot,chromosome,start,end\n" + "".join(f"{name},{one},{start},{start + 9000}\n" for name, (one, start) in place.items()))
     planted = {(one, start - 20_000): name for name, (one, start) in place.items() if 40100 <= int(name[1:]) <= 40124}
     planted[2, 9_010_000] = "Q40130"
+    outcome, noise = [], random.Random(107)
     lines = ["##fileformat=VCFv4.2", *(f"##contig=<ID={one}>" for one in (1, 2, 3)), '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">']
     lines.append("\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT", *(f"G{person[1:]}" for person in people)]))
     for one in (1, 2, 3):
@@ -578,8 +584,14 @@ def genotypes():
             else:
                 share = draw.uniform(0.15, 0.5)
                 copies = {person: (draw.random() < share) + (draw.random() < share) for person in people}
+            frequency = sum(copies.values()) / 2 / len(people)
+            error = 1 / math.sqrt(2 * frequency * (1 - frequency) * 50000)
+            z = noise.gauss(0, 1) + (10 if protein in ("Q40100", "Q40111") else 0)
+            outcome.append([one, position, "G", "A", f"{frequency:.4f}", f"{z * error:.6f}", f"{error:.6f}", f"{math.erfc(abs(z) / math.sqrt(2)):.3e}"])
             lines.append("\t".join([str(one), str(position), ".", "A", "G", ".", "PASS", ".", "GT", *(("0/0", "0/1", "1/1")[copies[person]] for person in people)]))
     (FOLDER / "genotypes.vcf.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0))
+    head = ["chromosome", "base_pair_location", "effect_allele", "other_allele", "effect_allele_frequency", "beta", "standard_error", "p_value"]
+    (FOLDER / "own_outcome.tsv.gz").write_bytes(gzip.compress("".join("\t".join(map(str, row)) + "\n" for row in [head, *outcome]).encode(), mtime=0))
     write("study_features.tsv", "feature_id\tuniprot\tassay\n" + "".join(f"OID4{number:04d}\tQ{40000 + number}\tGENE{number}\n" for number in range(260)))
     write("genotype_samples.csv", "genotype_id,subject_id\n" + "".join(f"G{person[1:]},{person}\n" for person in people))
     one, start = place["Q40100"]

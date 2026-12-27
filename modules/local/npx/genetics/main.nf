@@ -22,6 +22,7 @@ process NPX_GENETICS {
         --proteins ${proteins} \\
         --protein_study ${meta.proteins} \\
         --protein_n ${meta.protein_n} \\
+        ${meta.own ? '--own yes' : ''} \\
         --outcome ${outcome} \\
         --outcome_name ${meta.outcome} \\
         --outcome_type ${meta.outcome_type} \\

@@ -180,6 +180,54 @@ nextflow_pipeline {
         }
     }
 
+    test("genetic studies - own genotypes without --genotypes") {
+        when {
+            params {
+                input                       = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples                     = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models                      = "$projectDir/tests/data/cases/models_bridge.yml"
+                genetic_studies             = "$projectDir/tests/data/cases/genetic_studies_wrong.csv"
+                confirm_genetic_assumptions = true
+                outdir                      = "$outputDir"
+            }
+        }
+        then {
+            def text = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert text.contains("these studies need 'n', the number of people: disease") },
+                { assert text.contains("the file 'own' is only possible for one protein study: mine, also_mine") },
+                { assert text.contains("but no genotypes were given") }
+            )
+        }
+    }
+
+    test("genetic studies - own genotypes with another genome build") {
+        when {
+            params {
+                input                       = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples                     = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models                      = "$projectDir/tests/data/cases/models_bridge.yml"
+                genetic_studies             = "$projectDir/tests/data/cases/genetic_studies_wrong.csv"
+                confirm_genetic_assumptions = true
+                genotypes                   = "$projectDir/tests/data/cases/genotypes.vcf.gz"
+                genotype_build              = "GRCh38"
+                gene_positions              = "$projectDir/tests/data/cases/gene_positions.csv"
+                outdir                      = "$outputDir"
+            }
+        }
+        then {
+            def text = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert text.contains("the genotypes have the build GRCh38 (--genotype_build), but the row with the file 'own' has another one") },
+                { assert !text.contains("but no genotypes were given") }
+            )
+        }
+    }
+
     test("published scores - rows that do not fit together") {
         when {
             params {

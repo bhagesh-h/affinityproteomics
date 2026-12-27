@@ -1,0 +1,68 @@
+nextflow_workflow {
+
+    name "Test Subworkflow GENETICS"
+    script "../main.nf"
+    workflow "GENETICS"
+    config "../../../../conf/modules.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "genetics"
+    tag "genotypes"
+    tag "npx/genetics"
+
+    test("a published protein study, and the genotypes of the same run") {
+        setup {
+            run("GENOTYPES") {
+                script "../../genotypes/main.nf"
+                workflow {
+                    """
+                    def cases = "${projectDir}/tests/data/cases"
+                    input[0] = channel.of([[id: 'study'], file("\${cases}/study.parquet", checkIfExists: true)])
+                    input[1] = channel.of([[id: 'study'], file("\${cases}/study_samples.tsv", checkIfExists: true)])
+                    input[2] = channel.of([[id: 'study'], file("\${cases}/study_features.tsv", checkIfExists: true)])
+                    input[3] = channel.value([
+                        files: [file("\${cases}/genotypes.vcf.gz", checkIfExists: true)],
+                        samples: file("\${cases}/genotype_samples.csv", checkIfExists: true),
+                        positions: file("\${cases}/gene_positions.csv", checkIfExists: true),
+                        consequences: file("\${cases}/variant_consequences.csv", checkIfExists: true)
+                    ])
+                    """
+                }
+            }
+        }
+        when {
+            workflow {
+                """
+                def folder = "${projectDir}/tests/data/cases"
+                def meta = [outcome: 'disease', outcome_type: 'quantitative', outcome_n: 50000, people: 'separate', model: '']
+                input[0] = channel.of(
+                    [meta + [id: 'plasma_disease', proteins: 'plasma', protein_n: 10000], file("\${folder}/genetics_proteins.tsv.gz", checkIfExists: true), file("\${folder}/genetics_outcome.tsv.gz", checkIfExists: true)],
+                    [meta + [id: 'mine_disease', proteins: 'mine', protein_n: null, own: true], [], file("\${folder}/own_outcome.tsv.gz", checkIfExists: true)]
+                )
+                input[1] = GENOTYPES.out.statistics
+                input[2] = GENOTYPES.out.summary
+                input[3] = channel.empty()
+                """
+            }
+        }
+        then {
+            def tables = workflow.out.genetics.collectEntries { meta, file ->
+                def lines = path(file).readLines().collect { line -> line.split('\t', -1) }
+                [meta.id, lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }]
+            }
+            def own = tables.mine_study_disease
+            assert workflow.success
+            assert tables.keySet().sort() == ['mine_study_disease', 'plasma_disease']
+            assert workflow.out.genetics.find { meta, _file -> meta.own }[0].protein_n == 90
+            // Two of the planted proteins act on the outcome. One of their variants changes the protein itself, so it proves less
+            assert own.findAll { row -> row.support == 'supported' }.collect { row -> row.uniprot } == ['Q40111']
+            assert own.findAll { row -> row.support == 'weak' }.collect { row -> row.uniprot } == ['Q40100']
+            assert own.find { row -> row.uniprot == 'Q40100' }.reason.contains('changes the binding of the test')
+            assert own.find { row -> row.uniprot == 'Q40111' }.reason.contains('found in the 90 people of this study')
+            assert own.count { row -> row.support == 'no effect found' } >= 20
+            assert workflow.out.absent.isEmpty()
+            assert tables.plasma_disease.every { row -> !row.reason.contains('people of this study') }
+        }
+    }
+}
