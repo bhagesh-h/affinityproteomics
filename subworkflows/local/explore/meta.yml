@@ -84,6 +84,11 @@ output:
       description: |
         Groups of proteins with size and stability
         Structure: [ val(meta), path(tsv) ]
+  - members:
+      type: file
+      description: |
+        Group of each protein
+        Structure: [ val(meta), path(tsv) ]
   - group_results:
       type: file
       description: |

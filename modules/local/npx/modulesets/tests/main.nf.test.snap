@@ -1,0 +1,57 @@
+{
+    "stub": {
+        "content": [
+            {
+                "sets": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_group_sets.tsv:md5,2c8c9759d4bf4ac392bea195273eecd8"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,6a7316cad138f6f61d4a9715013afdac"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T16:45:19.25463104",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "a group with a known gene set": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_group_sets.tsv:md5,28f8a3ef11089b53bf0d549cab6f0e65"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,7db34dae7f1e82f39c527c5c73b0bd5d"
+                ],
+                "sets": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_group_sets.tsv:md5,28f8a3ef11089b53bf0d549cab6f0e65"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,7db34dae7f1e82f39c527c5c73b0bd5d"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T16:45:11.424896707",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

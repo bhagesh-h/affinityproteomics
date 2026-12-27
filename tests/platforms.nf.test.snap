@@ -70,6 +70,10 @@
                     "R": "4.5.3",
                     "WGCNA": 1.74
                 },
+                "NPX_MODULESETS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -153,7 +157,7 @@
                 "other\tvendor_qc_warnings\tnote\t40\tmeasurements"
             ]
         ],
-        "timestamp": "2026-12-27T16:15:45.567509704",
+        "timestamp": "2026-12-27T16:51:49.862019807",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

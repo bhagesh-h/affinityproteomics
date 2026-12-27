@@ -7,12 +7,18 @@ keywords:
 components:
   - npx/enrichment
   - npx/genesets
+  - npx/modulesets
 input:
   - ch_results:
       type: file
       description: |
         One row for each protein and comparison
         Structure: [ val(meta), val(model), path(tsv) ]
+  - ch_members:
+      type: file
+      description: |
+        Group of each protein, can be empty
+        Structure: [ val(meta), path(tsv) ]
   - gene_sets:
       type: list
       description: |
@@ -32,6 +38,11 @@ output:
       description: |
         How many gene sets were tested, and why others were not
         Structure: [ val(meta), val(model), path(tsv) ]
+  - group_sets:
+      type: file
+      description: |
+        Gene sets that describe the groups of proteins
+        Structure: [ val(meta), path(tsv) ]
   - collections:
       type: file
       description: |

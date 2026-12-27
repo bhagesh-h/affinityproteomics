@@ -342,15 +342,15 @@
                 "fixed_plate_effects.tsv:md5,64f04034216d82bea89de435cee7ef57",
                 "controls_members.tsv:md5,f85370b9450995cede1c70d2ea4a213e",
                 "controls_module_scores.tsv:md5,472f437efb68d9be85c91f231b6e2e6e",
-                "controls_modules.tsv:md5,92f58c3ec5238504b16d3deced750827",
+                "controls_modules.tsv:md5,e2966eba050ba6debf97ba7545891702",
                 "controls_modules_note.txt:md5,f574a4e99e03fdcca874691388e2b250",
                 "exported_members.tsv:md5,f85370b9450995cede1c70d2ea4a213e",
                 "exported_module_scores.tsv:md5,472f437efb68d9be85c91f231b6e2e6e",
-                "exported_modules.tsv:md5,92f58c3ec5238504b16d3deced750827",
+                "exported_modules.tsv:md5,e2966eba050ba6debf97ba7545891702",
                 "exported_modules_note.txt:md5,ba8100cd41fd122f161c3b73e8c6e7fb",
                 "fixed_members.tsv:md5,f85370b9450995cede1c70d2ea4a213e",
                 "fixed_module_scores.tsv:md5,472f437efb68d9be85c91f231b6e2e6e",
-                "fixed_modules.tsv:md5,92f58c3ec5238504b16d3deced750827",
+                "fixed_modules.tsv:md5,e2966eba050ba6debf97ba7545891702",
                 "fixed_modules_note.txt:md5,f574a4e99e03fdcca874691388e2b250",
                 "controls.parquet:md5,563174de5434d759d072d8e9005b8064",
                 "controls_assay_metrics.tsv:md5,9331fca9c82296a6e885d6dcd06ced4c",
@@ -387,7 +387,7 @@
                 "fixed_vendor_default.tsv:md5,1b12db000fc96927cc5ab93ae9a19436"
             ]
         ],
-        "timestamp": "2026-12-27T16:30:30.370681939",
+        "timestamp": "2026-12-27T16:50:19.5461181",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

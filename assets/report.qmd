@@ -222,8 +222,16 @@ for (path in groups) {
     table <- read.delim(path, quote = "")
     say("### ", name)
     say("These groups were found without looking at any trait. The stability is the share of protein pairs that are together again in random halves of the samples.")
-    print(knitr::kable(table, format = "pipe", digits = 2))
+    print(knitr::kable(setNames(table[setdiff(names(table), "red_cell_p")], sub("_", " ", sub("red_cell_correlation", "link to red blood cells", setdiff(names(table), "red_cell_p")))), format = "pipe", digits = 2))
     cat("\n\n")
+    sets <- file.path(params$folder, paste0(name, "_group_sets.tsv"))
+    sets <- if (file.exists(sets)) read.delim(sets, quote = "") else data.frame()
+    for (group in intersect(table$module, sets$module)) {
+        one <- head(sets[sets$module == group, ], 3)
+        say("- Group ", group, " has more proteins of these gene sets than expected: ", paste0(one$gene_set, " (", one$proteins_in_set, " of its ", one$proteins_in_group, " proteins, ", signif(one$times_expected, 2), " times the expected number)", collapse = ", "), ".")
+    }
+    handled <- table$module[!is.na(table$red_cell_correlation) & table$red_cell_correlation >= 0.5 & table$red_cell_p < 0.01]
+    if (length(handled)) say("**", if (length(handled) > 1) "Groups " else "Group ", paste(handled, collapse = ", "), if (length(handled) > 1) " follow" else " follows", " the score for broken red blood cells.** Such a group is most likely caused by the handling of the samples, and not by the people.")
     results <- files("_groups_results.tsv")
     results <- results[startsWith(basename(results), paste0(name, "_"))]
     for (result in results) {

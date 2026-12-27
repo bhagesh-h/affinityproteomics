@@ -17,7 +17,7 @@ nextflow_process {
                 """
                 input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
-                input[2] = []
+                input[2] = file("${projectDir}/tests/data/cases/study_red_cells.tsv", checkIfExists: true)
                 input[3] = ['group', 'age', 'reported_sex', 'stage']
                 input[4] = []
                 """
@@ -36,7 +36,10 @@ nextflow_process {
         then {
             def lines = path(process.out.members[0][1]).readLines().collect { line -> line.split('\t', -1) }
             def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            def group = path(process.out.modules[0][1]).readLines().collect { line -> line.split('\t', -1).toList() }.transpose().collectEntries { name, value -> [name, value] }
             assert process.success
+            // The made-up red blood cell score follows the planted group
+            assert group.red_cell_correlation.toDouble() > 0.6 && group.red_cell_p.toDouble() < 1e-6
             assert snapshot(
                 rows.findAll { row -> row.module }.collect { row -> row.assay }.sort(),
                 path(process.out.note[0][1]).readLines(),

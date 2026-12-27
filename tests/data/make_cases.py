@@ -232,6 +232,10 @@ def main():
     plates = data.drop_duplicates("sample_id").set_index("sample_id")["plate_id"]
     turn = people.groupby(people["sample_id"].map(plates)).cumcount()
     clinic = ["north" if place % 10 < {"Plate1": 8, "Plate2": 5, "Plate3": 2}[plates[sample]] else "south" for sample, place in zip(people["sample_id"], turn, strict=True)]
+    # A red blood cell score that follows the proteins that rise and fall together
+    together = data[data["assay"].isin([f"GENE{number}" for number in range(40, 70)])].groupby("sample_id")["value"].mean()
+    noise = random.Random(97)
+    people[["dataset", "sample_id"]].assign(status="PASS", red_cell_score=[round(together[sample] - together.mean() + noise.gauss(0, 0.3), 3) for sample in people["sample_id"]]).to_csv(FOLDER / "study_red_cells.tsv", sep="\t", index=False, lineterminator="\n")
     # One assay was measured well in one dataset and not in the other
     write("study_assay_qc.tsv", "dataset\tfeature_id\tstatus\tfindings\tintra_cv\tinter_cv\tused\nstudy\tOID40000\tPASS\t\t5\t8\tyes\nother\tOID40000\tFLAG\thigh_intra_cv; low_detectability\t31\t\tyes\nstudy\tOID40001\tPASS\t\t\t\tyes\n")
     # Patients were collected in other tubes and stored longer. The number of thaw cycles does not differ, and the time to the freezer is known for the controls only

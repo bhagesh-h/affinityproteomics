@@ -98,6 +98,10 @@
                     "R": "4.5.3",
                     "WGCNA": 1.74
                 },
+                "NPX_MODULESETS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -324,7 +328,7 @@
                 ""
             ]
         ],
-        "timestamp": "2026-12-27T16:09:01.412833631",
+        "timestamp": "2026-12-27T16:47:09.048378795",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

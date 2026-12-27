@@ -1,0 +1,71 @@
+nextflow_process {
+
+    name "Test Process NPX_MODULESETS"
+    script "../main.nf"
+    process "NPX_MODULESETS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/modulesets"
+
+    test("a group with a known gene set") {
+        when {
+            process {
+                """
+                def table = { name, lines -> def one = file("${launchDir}/\${name}"); one.text = lines.join('\\n') + '\\n'; one }
+                // 100 proteins. The first 20 are a group. Protein 1 is measured by two assays and counts once
+                def rows = (1..100).collect { n -> ["OID\${n}", "P\${n}", "GENE\${n}", n <= 20 ? 'M1' : '', n <= 20 ? '0.9' : ''].join('\\t') } + ['OID900\\tP1\\tGENE1\\tM1\\t0.6']
+                def set = { name, members -> ([name, 'made up'] + members).join('\\t') }
+                input[0] = [[id: 'study'], table.call('study_members.tsv', ['feature_id\\tuniprot\\tassay\\tmodule\\tmembership'] + rows)]
+                input[1] = [
+                    table.call('names.gmt', [set.call('MOSTLY_THE_GROUP', (1..10).collect { n -> "GENE\${n}" } + ['GENE50', 'NOT_MEASURED']), set.call('BY_CHANCE', (16..60).collect { n -> "GENE\${n}" }), set.call('TOO_SMALL', (1..4).collect { n -> "GENE\${n}" })]),
+                    table.call('ids.gmt', [set.call('WITH_UNIPROT', (11..18).collect { n -> "P\${n}" })])
+                ]
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.sets[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            assert process.success
+            assert rows.collect { row -> [row.gene_set, row.collection, row.proteins_in_set, row.proteins_in_group, row.set_measured, row.proteins_compared] } == [['MOSTLY_THE_GROUP', 'names', '10', '20', '11', '100'], ['WITH_UNIPROT', 'ids', '8', '20', '8', '100']]
+            // The same as phyper(9, 20, 80, 11, lower.tail = FALSE) in R, and three tests for the FDR
+            assert Math.abs(rows[0].p.toDouble() / 1.056e-7 - 1) < 0.01
+            assert Math.abs(rows[0].fdr.toDouble() / rows[0].p.toDouble() - 3) < 0.01
+            assert snapshot(process.out).match()
+        }
+    }
+
+    test("no group - empty table") {
+        when {
+            process {
+                """
+                def table = { name, lines -> def one = file("${launchDir}/\${name}"); one.text = lines.join('\\n') + '\\n'; one }
+                input[0] = [[id: 'study'], table.call('empty_members.tsv', ['feature_id\\tassay\\tmodule\\tmembership'])]
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert path(process.out.sets[0][1]).readLines().size() == 1
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study_features.tsv", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/gene_sets_genes.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

@@ -30,6 +30,7 @@
                 "NPX_LOD",
                 "NPX_MEDIATION",
                 "NPX_MODULES",
+                "NPX_MODULESETS",
                 "NPX_NORMALISE",
                 "NPX_OMICS",
                 "NPX_PHENOTYPES",
@@ -186,6 +187,10 @@
                 "NPX_MODULES": {
                     "R": "4.5.3",
                     "WGCNA": 1.74
+                },
+                "NPX_MODULESETS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
                 },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
@@ -631,6 +636,7 @@
                 "protein_groups/bridged_course_groups_results.tsv",
                 "protein_groups/bridged_covid_groups_results.tsv",
                 "protein_groups/bridged_discharge_groups_results.tsv",
+                "protein_groups/bridged_group_sets.tsv",
                 "protein_groups/bridged_members.tsv",
                 "protein_groups/bridged_module_scores.parquet",
                 "protein_groups/bridged_module_scores.tsv",
@@ -665,7 +671,7 @@
                 "report/study_report.html"
             ]
         ],
-        "timestamp": "2026-12-27T16:42:21.312818887",
+        "timestamp": "2026-12-27T17:02:12.691295661",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

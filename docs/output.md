@@ -831,6 +831,7 @@ An assumption is `passed`, `failed` or `cannot be tested`. A passed test only me
 
 - `protein_groups/`
   - `<analysis>_modules.tsv`: one row for each group with its size, its stability and its top proteins
+  - `<analysis>_group_sets.tsv`: known gene sets that describe a group, at most ten for each. Only with `--models`
   - `<analysis>_members.tsv`: the group of each protein and how closely the protein follows it (`membership`, 0 to 1)
   - `<analysis>_module_scores.tsv`: one number for each sample and group
   - `<analysis>_modules_note.txt`: what was found, or why nothing was calculated
@@ -844,7 +845,10 @@ Many proteins in blood rise and fall together, because they come from the same c
 2. The groups are searched again in 20 random halves of the samples. `stability` is the share of the protein pairs that are together again. Groups below 0.5 are listed with `kept` = `no` and are not tested.
 3. Each group gets one score per sample, its first principal component, in standard deviations. A higher score means that the proteins of the group are higher.
 
-The names `M1`, `M2` and so on only show the order by size. A group can also come from the handling of the samples, for example from broken red blood cells. Look at its proteins before you explain it with biology.
+The names `M1`, `M2` and so on only show the order by size. Two things help to understand a group:
+
+- **Known gene sets.** `<analysis>_group_sets.tsv` lists the gene sets of which the group has more proteins than expected (`times_expected`), compared with all proteins in which the groups were searched. It uses the gene sets of the [enrichment](#enrichment), the hypergeometric test, and the false discovery rate over all groups and sets (below 0.05). It describes the group, and says nothing about your traits.
+- **Broken red blood cells.** `red_cell_correlation` compares the group with the red blood cell score of the samples (Spearman correlation, one sample of each person). The report shows a warning from 0.5 on. Such a group most likely comes from the handling of the samples.
 
 ## Enrichment
 
