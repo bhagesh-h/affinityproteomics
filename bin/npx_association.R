@@ -46,9 +46,16 @@ check <- function(name, status, detail) checks[[length(checks) + 1]] <<- data.fr
 
 # --- data ----------------------------------------------------------------------------------------
 
+# RNA of a large study has more than ten million values. Each name is read once and not for every value, and only the needed rows are kept
 columns <- c("dataset", "sample_id", "sample_type", "assay_type", "feature_id", "uniprot", "assay", "panel", "plate_id", "value", "unit", "below_lod", "lod", "use")
-data <- do.call(rbind, lapply(args[["npx"]], function(path) as.data.frame(arrow::read_parquet(path, col_select = dplyr::all_of(columns)))))
-data <- data[data[["use"]] & data[["sample_type"]] == "SAMPLE" & data[["assay_type"]] == "assay" & !is.na(data[["value"]]), ]
+data <- do.call(rbind, lapply(args[["npx"]], function(path) {
+    names <- names(arrow::ParquetFileReader$create(path)$GetSchema())
+    once <- arrow::ParquetArrowReaderProperties$create()
+    for (i in which(!names %in% c("value", "below_lod", "lod", "use"))) once$set_read_dictionary(i - 1L, TRUE)
+    table <- as.data.frame(arrow::read_parquet(path, col_select = dplyr::all_of(columns), props = once))
+    keep <- which(table[["use"]] & table[["sample_type"]] %in% "SAMPLE" & table[["assay_type"]] %in% "assay" & !is.na(table[["value"]]))
+    as.data.frame(lapply(table[setdiff(columns, c("use", "sample_type", "assay_type"))], function(x) if (is.factor(x)) levels(x)[x[keep]] else x[keep]))
+}))
 # All values are on a log2 scale. The name of the unit is only used in texts
 value_unit <- unique(stats::na.omit(data[["unit"]]))
 value_unit <- if (length(value_unit) == 1) value_unit else if (any(value_unit %in% c("SD", "score"))) "score" else "on the log2 scale"
@@ -78,11 +85,17 @@ if (!is.null(quality)) {
     samples[["red_cell_score"]] <- quality[["red_cell_score"]][at]
 }
 # A sample can be on several plates, one for each panel. The most frequent one is used
-plates <- unique(data[!is.na(data[["plate_id"]]), c("key", "plate_id", "feature_id")])
+# Counted with numbers, because names for millions of rows need much memory
+placed <- which(!is.na(data[["plate_id"]]) & data[["key"]] %in% samples[["key"]])
+plate_names <- sort(unique(data[["plate_id"]][placed]))
+cell <- (match(data[["key"]][placed], samples[["key"]]) - 1) * length(plate_names) + match(data[["plate_id"]][placed], plate_names)
+assays <- unique(data[["feature_id"]])
+once <- !duplicated((cell - 1) * length(assays) + match(data[["feature_id"]][placed], assays))
+counts <- matrix(tabulate(cell[once], nrow(samples) * length(plate_names)), nrow = length(plate_names))
 # Some exports have no plate names
-plates <- if (nrow(plates)) aggregate(feature_id ~ key + plate_id, plates, length) else data.frame(key = character(), plate_id = character(), feature_id = integer())
-plates <- plates[order(plates[["key"]], -plates[["feature_id"]], plates[["plate_id"]]), ]
-samples[["plate_of_sample"]] <- paste(samples[["dataset"]], plates[["plate_id"]][match(samples[["key"]], plates[["key"]])])
+most <- if (length(plate_names)) apply(counts, 2, function(n) if (any(n > 0)) which.max(n) else NA_integer_) else rep(NA_integer_, nrow(samples))
+samples[["plate_of_sample"]] <- paste(samples[["dataset"]], plate_names[most])
+rm(placed, cell, once)
 
 # The skipped model still gets a row in every table, so that the report can name the reason
 finish <- function(status, reason, results = NULL, robust = NULL, untested = NULL, context = NULL, facts = list()) {
@@ -129,7 +142,17 @@ if (is_meta) {
     if (length(sets) < 2) finish("skipped", paste("strategy meta needs two datasets with at least", min_n, "samples each"))
     samples <- samples[samples[["dataset"]] %in% names(sets), ]
 }
+# Data of another kind, for example RNA, can have fewer visits or groups than the proteins
+one_group <- function(table) length(unique(table[[modifier]])) < 2
+if (is_meta && !is.null(modifier)) {
+    alone <- vapply(sets, one_group, logical(1))
+    if (any(alone)) check("Groups", "warning", paste0("Not used, because all samples have the same value of ", modifier, ": ", paste(names(sets)[alone], collapse = ", ")))
+    sets <- sets[!alone]
+    if (length(sets) < 2) finish("skipped", paste("fewer than two datasets have several groups of", modifier))
+    samples <- samples[samples[["dataset"]] %in% names(sets), ]
+}
 if (nrow(samples) < min_n) finish("skipped", paste0("only ", nrow(samples), " samples have the information that the model needs (min_n is ", min_n, ")"))
+if (!is.null(modifier) && one_group(samples)) finish("skipped", paste0("all samples have the same value of ", modifier, ", so its groups cannot be compared"))
 
 transformed <- function(x) {
     x <- suppressWarnings(as.numeric(x))
@@ -280,7 +303,15 @@ fit_model <- function(values, info, design, moderate = TRUE) {
         whole <- rowSums(is.na(values)) == 0
         if (sum(whole) > 1) {
             workers <- if (CPUS > 1) BiocParallel::MulticoreParam(CPUS, progressbar = FALSE) else BiocParallel::SerialParam()
-            fit <- suppressMessages(suppressWarnings(variancePartition::dream(values[whole, , drop = FALSE], as.formula(right), frame, L = rows, BPPARAM = workers, quiet = TRUE)))
+            fit <- tryCatch(
+                suppressMessages(suppressWarnings(variancePartition::dream(values[whole, , drop = FALSE], as.formula(right), frame, L = rows, BPPARAM = workers, quiet = TRUE))),
+                error = function(e) {
+                    # BiocParallel stops with this error if the system ended a worker. With this exit status the task is repeated with more memory
+                    if (!grepl("argument is of length zero", conditionMessage(e), fixed = TRUE)) stop(e)
+                    message("A parallel worker was stopped, most likely because the memory was not enough.")
+                    quit(status = 137)
+                }
+            )
             at <- match(rownames(fit), rownames(values))
             coefficient[at, ] <- fit[["coefficients"]][, colnames(rows)]
             spread[at, ] <- fit[["stdev.unscaled"]][, colnames(rows)]
@@ -432,7 +463,9 @@ technical <- if (length(args[["assay_qc"]])) {
 }
 
 analyse <- function(info, loud = TRUE) {
-    rows <- data[data[["key"]] %in% info[["key"]], ]
+    # Not a data frame, because R would make a name for each of the millions of rows
+    wanted <- which(data[["key"]] %in% info[["key"]])
+    rows <- lapply(data[c("key", "feature_id", "value", "below_lod", "lod")], function(x) x[wanted])
     values <- matrix_of(rows, info[["key"]])
     below <- matrix_of(rows, info[["key"]], "below_lod")
     lod <- matrix_of(rows, info[["key"]], "lod")
@@ -696,6 +729,9 @@ if (is_meta) {
 } else {
     info <- samples
     set <- analyse(info)
+    # The matrices have all values. Without the long table the parallel workers need much less memory
+    rm(data)
+    invisible(gc())
     untested <- set[["untested"]]
     if (nrow(set[["values"]]) == 0) finish("skipped", "no protein has enough values", untested = untested)
     if (kind == "survival") {

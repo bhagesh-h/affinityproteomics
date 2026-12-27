@@ -77,11 +77,13 @@ No value is deleted, and by default no value is changed. Values that should not 
 
 You need [Nextflow](https://www.nextflow.io/docs/latest/install.html) 26.04.2 or later and [Docker](https://docs.docker.com/engine/install/).
 
-Test the pipeline with the small dataset that comes with it. It shows the checks and the quality control. It has no models, so there is no study report:
+Test the pipeline with a complete study. Its files are downloaded automatically (3.5 MB):
 
 ```bash
 nextflow run bhagesh-h/affinityproteomics -r main -profile test,docker --outdir results
 ```
+
+The study has real data of 183 COVID-19 patients (Olink Explore 1536, RNA and SomaScan, [CC BY 4.0](https://doi.org/10.17632/nf853r8xsj.2)), and made-up genotypes and genetic studies, see [its description](tests/data/study/README.md). It uses all steps for Olink data. Afterwards, open `results/report/study_report.html`. For a short test without models, use `-profile test_small,docker`.
 
 ## Use it on your data
 

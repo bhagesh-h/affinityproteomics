@@ -222,6 +222,26 @@ nextflow_process {
         }
     }
 
+    test("study - subgroups of which only one was measured") {
+        when {
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { model -> model.name == 'group_by_sex' } + [stratify_by: 'timepoint']]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        then {
+            def model = path(process.out.model[0][2]).json
+            assert process.success
+            assert path(process.out.results[0][2]).readLines().size() == 1
+            assert model.status == 'skipped'
+            assert model.reason == 'all samples have the same value of timepoint, so its groups cannot be compared'
+        }
+    }
+
     test("study - stub") {
         options "-stub"
         when {

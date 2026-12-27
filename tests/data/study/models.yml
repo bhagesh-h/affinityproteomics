@@ -1,0 +1,94 @@
+- name: covid
+  question: Do proteins differ between patients with and without COVID-19 on the first day?
+  trait: covid
+  trait_type: binary
+  reference: negative
+  effect_label:
+    up: higher in COVID-19
+    down: lower in COVID-19
+  covariates: [age, heart, kidney, diabetes]
+  subset:
+    column: timepoint
+    equals: D0
+- name: severity
+  question: Which proteins of the first day go with severe COVID-19 later?
+  trait: severity
+  trait_type: binary
+  reference: mild
+  effect_label:
+    up: higher in severe disease
+    down: lower in severe disease
+  covariates: [age, heart, kidney, diabetes]
+  subset:
+    column: patients_first_day
+    equals: "yes"
+  prediction: true
+- name: severity_each_batch
+  question: Is the difference between severe and mild COVID-19 similar in both batches?
+  trait: severity
+  trait_type: binary
+  reference: mild
+  effect_label:
+    up: higher in severe disease
+    down: lower in severe disease
+  covariates: [age]
+  strategy: meta
+  subset:
+    column: patients_first_day
+    equals: "yes"
+- name: visits
+  question: Does the difference between severe and mild COVID-19 change over the visits?
+  trait: severity
+  trait_type: binary
+  reference: mild
+  effect_label:
+    up: higher in severe disease
+    down: lower in severe disease
+  covariates: [age]
+  random: [subject_id]
+  stratify_by: timepoint
+  subset:
+    column: covid
+    equals: positive
+- name: course
+  question: Which proteins rise with the worst state of the patient?
+  trait: course
+  trait_type: ordinal
+  levels: [discharged, hospital, oxygen, ventilated, died]
+  effect_label:
+    up: rises with severity
+    down: falls with severity
+  covariates: [age]
+  subset:
+    column: patients_first_day
+    equals: "yes"
+- name: age
+  question: Which proteins could lie between age and severe COVID-19?
+  trait: age
+  trait_type: continuous
+  unit: years
+  unit_size: 10
+  effect_label:
+    up: rises with age
+    down: falls with age
+  covariates: [heart, kidney, diabetes]
+  subset:
+    column: patients_first_day
+    equals: "yes"
+  mediation:
+    outcome: severe
+    outcome_type: binary
+    order: in_time
+- name: discharge
+  question: Which proteins of the first day go with an earlier discharge?
+  trait: discharged
+  trait_type: survival
+  time: days
+  event: discharged
+  effect_label:
+    up: earlier discharge if higher
+    down: later discharge if higher
+  covariates: [age]
+  subset:
+    column: patients_first_day
+    equals: "yes"

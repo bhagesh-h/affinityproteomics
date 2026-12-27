@@ -1,0 +1,5 @@
+role,name,file,type,n,case_fraction,build,ancestry,people,model,source
+protein,this_study,own,quantitative,,,GRCh38,EUR,,,made up
+protein,other_study,protein_study.tsv.gz,quantitative,10000,,GRCh38,EUR,,,made up
+outcome,made_up_disease,disease_study.tsv.gz,binary,50000,0.3,GRCh38,EUR,separate,severity,made up
+linkage,these_people,own,,,,GRCh38,EUR,,,made up

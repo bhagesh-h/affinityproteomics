@@ -1,0 +1,3 @@
+name,type,matrix,is_log_scale,sample_column
+neutrophil_rna,rna,rna.tsv.gz,false,omics_id
+somascan,other,somascan.tsv.gz,true,omics_id
