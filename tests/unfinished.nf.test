@@ -42,7 +42,10 @@ nextflow_pipeline {
                 { assert missing.every { what -> report.contains(what) } },
                 // A section names the error, and not an option that was not used
                 { assert !report.contains("No other data were given") && !report.contains("No model has ") && !report.contains("No genetic studies were given") && !report.contains("No two traits of the models") },
-                { assert snapshot(missing).match() }
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                    missing
+                ).match() }
             )
         }
     }
