@@ -125,7 +125,7 @@ load_panel <- function(file) {
     near <- unique(strong[, best_variants(.SD[, .(chromosome, base_pair_location, p_value = i.p_value, z = i.beta / i.standard_error)]), by = uniprot][, .(chromosome, from = pmax(0, base_pair_location - REGION - 1), to = base_pair_location + REGION)])
     fwrite(near, "regions.bed", sep = "\t", col.names = FALSE, scipen = 50)
     stem <- shQuote(sub("[.](pgen|bed)$", "", file))
-    source <- if (grepl("[.]bcf$", file)) c("--bcf", shQuote(file)) else if (grepl("[.]vcf([.]gz)?$", file)) c("--vcf", shQuote(file)) else if (grepl("[.]bed$", file)) c("--bfile", stem) else c("--pfile", stem, if (file.exists(sub("[.]pgen$", ".pvar.zst", file))) "vzs")
+    source <- if (grepl("[.]bcf$", file)) c("--bcf", shQuote(file)) else if (grepl("[.]vcf([.]gz)?$", file)) c("--vcf", shQuote(file)) else if (grepl("[.]bgen$", file)) c("--bgen", shQuote(file), "ref-first", "--sample", shQuote(sub("[.]bgen$", ".sample", file))) else if (grepl("[.]bed$", file)) c("--bfile", stem) else c("--pfile", stem, if (file.exists(sub("[.]pgen$", ".pvar.zst", file))) "vzs")
     if (!plink(source, "--allow-extra-chr", "--autosome", "--max-alleles", "2", "--extract", "bed1", "regions.bed", "--set-all-var-ids", "'@:#:$r:$a'", "--new-id-max-allele-len", "50", "truncate", "--rm-dup", "exclude-all", "--geno", "0.05", "--maf", "0.01", "--make-pgen", "--sort-vars", "--out", "panel", threads = option("cpus", "1"))) return(NULL)
     plink("--pfile", "panel", "--freq", "--out", "panel")
     table <- fread("panel.afreq", colClasses = list(character = c("ID", "REF", "ALT")))

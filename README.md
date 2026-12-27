@@ -34,17 +34,17 @@ Each station on the map is a tool or a data resource. A line shows the way of on
 
 The file icons are the files that you give and the files that you get:
 
-| File                          | What it is                                                                 | Option        |
-| ----------------------------- | -------------------------------------------------------------------------- | ------------- |
-| Protein data                  | Exports of the measured proteins                                           | `--input`     |
-| Sample table                  | One row for each sample, with the traits of the person                     | `--samples`   |
-| Your models                   | The questions that you ask                                                 | `--models`    |
-| Genotypes                     | Optional. Genotypes of the people in your study as VCF, BCF or PLINK files | `--genotypes` |
-| RNA, methylation, metabolites | Optional. Tables with other data of the same people                        | `--omics`     |
-| Check results                 | Result: findings in the files, with advice                                 |               |
-| Normalised data               | Result: all values as one R object                                         |               |
-| Model results                 | Result: one table for each model                                           |               |
-| Study report, Quality report  | Result: the answers to your questions, and the quality of the data         |               |
+| File                          | What it is                                                                       | Option        |
+| ----------------------------- | -------------------------------------------------------------------------------- | ------------- |
+| Protein data                  | Exports of the measured proteins                                                 | `--input`     |
+| Sample table                  | One row for each sample, with the traits of the person                           | `--samples`   |
+| Your models                   | The questions that you ask                                                       | `--models`    |
+| Genotypes                     | Optional. Genotypes of the people in your study as VCF, BCF, BGEN or PLINK files | `--genotypes` |
+| RNA, methylation, metabolites | Optional. Tables with other data of the same people                              | `--omics`     |
+| Check results                 | Result: findings in the files, with advice                                       |               |
+| Normalised data               | Result: all values as one R object                                               |               |
+| Model results                 | Result: one table for each model                                                 |               |
+| Study report, Quality report  | Result: the answers to your questions, and the quality of the data               |               |
 
 ## What works today
 

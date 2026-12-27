@@ -662,6 +662,8 @@ def genotypes():
       proteins 100 to 124   a variant 20,000 bases from the start of the gene
       protein 130           a variant on another chromosome
       G011 and G012         their genotypes are swapped
+    genotypes.bgen has the same genotypes. It was made with PLINK 2, and not by this script:
+      plink2 --vcf genotypes.vcf.gz --export bgen-1.2 bits=8 ref-first --out genotypes
     An outcome study of 50,000 other people has the same variants. Those of proteins 100 and 111 also change the outcome.
     """
     draw = random.Random(83)

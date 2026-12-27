@@ -447,9 +447,9 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "pattern": "^\\S+\\.(pgen|bed|vcf|vcf\\.gz|bcf)$",
+                    "pattern": "^\\S+\\.(pgen|bed|bgen|vcf|vcf\\.gz|bcf)$",
                     "description": "Genotypes of the people of the study, to find variants that change the level of a protein.",
-                    "help_text": "PLINK files (`.pgen` or `.bed`, with the two other files next to it) or one VCF or BCF file with all chromosomes. At least 50 people with proteins are needed, and 500 or more are better. Needs --samples and --genotype_build.",
+                    "help_text": "PLINK files (`.pgen` or `.bed`, with the two other files next to it), a BGEN file (with the `.sample` file next to it), or one VCF or BCF file with all chromosomes. At least 50 people with proteins are needed, and 500 or more are better. Needs --samples and --genotype_build.",
                     "fa_icon": "fas fa-dna"
                 },
                 "genotype_build": {

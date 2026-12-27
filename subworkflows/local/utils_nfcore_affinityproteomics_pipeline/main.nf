@@ -523,11 +523,11 @@ def validateOmics(omics, sample_rows) {
 }
 
 //
-// All files of genotypes in PLINK format, or the one VCF or BCF file
+// All files of genotypes in PLINK or BGEN format, or the one VCF or BCF file
 //
 def genotypeFiles(main_file) {
-    def stem = main_file.name.replaceFirst(/\.(pgen|bed|vcf|vcf\.gz|bcf)$/, '')
-    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : []
+    def stem = main_file.name.replaceFirst(/\.(pgen|bed|bgen|vcf|vcf\.gz|bcf)$/, '')
+    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : main_file.name.endsWith('.bgen') ? [['sample']] : []
     return [main_file] + partners.collect { endings ->
         def found = endings.collect { ending -> main_file.parent.resolve("${stem}.${ending}") }.find { one -> one.exists() }
         if (!found) {
@@ -603,10 +603,10 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build, own_file
     }
     def panels = rows.findAll { row -> row.role == 'linkage' }
     def studies = rows - panels
-    def genotyped = ~/.*\.(pgen|bed|vcf|vcf\.gz|bcf)$/
+    def genotyped = ~/.*\.(pgen|bed|bgen|vcf|vcf\.gz|bcf)$/
     def misplaced = rows.findAll { row -> row.file != 'own' && (row.role == 'linkage') != (row.file ==~ genotyped) }.collect { row -> row.name }
     if (misplaced) {
-        problems << "a linkage reference needs genotypes (.pgen, .bed, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): ${shortList(misplaced)}"
+        problems << "a linkage reference needs genotypes (.pgen, .bed, .bgen, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): ${shortList(misplaced)}"
     }
     def several = panels.countBy { row -> "${row.build} ${row.ancestry}".toString() }.findAll { _group, n -> n > 1 }.keySet()
     if (several) {
