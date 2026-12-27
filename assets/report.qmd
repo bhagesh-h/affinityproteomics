@@ -33,6 +33,8 @@ say <- function(...) cat(..., "\n\n", sep = "")
 # Steps that stopped with an error. A section without results then names this reason, and not a missing option
 unfinished <- do.call(rbind, lapply(files("not_finished_mqc.tsv"), read.delim, quote = "", comment.char = "#"))
 none <- function(steps, sentence) say(if (any(steps %in% unfinished$Step)) "This is missing, because a step stopped with an error. The beginning of this report lists it." else sentence)
+# The axis fits the model: a trait that was changed with a logarithm gets a logarithmic axis
+log_axis <- function(one) if (isTRUE(one$transform %in% c("log2", "log10", "log1p"))) scale_x_continuous(transform = one$transform)
 ```
 
 ## In short
@@ -104,6 +106,7 @@ single_values <- function(name, one, contrast) {
     data$below <- ifelse(data$below_lod == "yes", "below the detection limit", "measured well")
     if (one$trait_type == "continuous") {
         plot <- ggplot(data, aes(trait, value, colour = if (several) group else NULL)) + geom_point(aes(shape = below), alpha = 0.5, size = 1) + geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.7)
+        plot <- plot + log_axis(one)
     } else {
         data$trait <- factor(data$trait, unique(data$trait))
         plot <- ggplot(data, aes(trait, value, colour = if (several) group else NULL)) + geom_boxplot(outlier.shape = NA, width = 0.6) +
@@ -276,7 +279,7 @@ for (path in found) {
         data <- data[!is.na(data$trait) & data$trait != "" & !is.na(data$score), ]
         if (!nrow(data)) next
         data$set <- factor(data$set, shown)
-        plot <- if (one$trait_type == "continuous") ggplot(data, aes(trait, score)) + geom_point(alpha = 0.5, colour = "#0072B2") + geom_smooth(method = "lm", formula = y ~ x, colour = "black") else
+        plot <- if (one$trait_type == "continuous") ggplot(data, aes(trait, score)) + geom_point(alpha = 0.5, colour = "#0072B2") + geom_smooth(method = "lm", formula = y ~ x, colour = "black") + log_axis(one) else
             ggplot(data, aes(factor(trait), score)) + geom_boxplot(outlier.shape = NA, colour = "grey50") + geom_point(alpha = 0.5, colour = "#0072B2", position = position_jitter(width = 0.15, height = 0, seed = 1))
         say("**", one$question, "**")
         print(plot + facet_wrap(~set, scales = "free_y", labeller = label_wrap_gen(30)) + labs(x = one$trait, y = "Score") + theme_minimal(base_size = 12))

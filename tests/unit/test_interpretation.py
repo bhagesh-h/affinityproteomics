@@ -53,6 +53,15 @@ class Results(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return pd.read_csv(self.work / "out_graded.tsv", sep="\t", keep_default_na=False), json.loads((self.work / "out_summary.json").read_text())
 
+    def test_step_of_a_trait(self):
+        """The text must not call one step of a logarithm one unit."""
+        self.model |= {"trait": "dose", "trait_type": "continuous", "unit": None}
+        words = {None: "for each unit", "log2": "for each doubling of dose", "log10": "for each tenfold rise of dose", "log1p": "for each step of 1 in the natural logarithm of dose + 1", "zscore": "for each 1 standard deviation of dose"}
+        for how, text in words.items():
+            self.model["transform"] = how
+            self.interpret()
+            self.assertIn(text, (self.work / "out_summary.md").read_text())
+
     def test_no_grade_a_without_an_independent_study(self):
         graded, _ = self.interpret()
         self.assertEqual(graded["evidence"].tolist(), ["B"] * 5 + [""])

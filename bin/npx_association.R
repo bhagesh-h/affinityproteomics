@@ -917,7 +917,8 @@ if (!is.null(shown) && kind != "continuous") {
 # Level and spread of each protein. The spread should not depend much on the level
 noise <- if (!is_meta && kind != "survival") data.frame(rows_of_features(rownames(set[["values"]]))[c("feature_id", "assay")], mean = rowMeans(set[["values"]], na.rm = TRUE), residual_sd = fit[["sigma"]], row.names = NULL)
 
-verb <- switch(kind, binary = "was compared between the groups with", categorical = "was compared between the groups with", continuous = paste0("was related to ", model[["trait"]], " with"), ordinal = paste0("was tested for a steady change over the levels of ", model[["trait"]], " with"), survival = "was related to the time to the event with")
+changed <- !is.null(model[["transform"]]) && model[["transform"]] != "none"
+verb <- switch(kind, binary = "was compared between the groups with", categorical = "was compared between the groups with", continuous = paste0("was related to ", model[["trait"]], if (changed) paste0(" (changed with ", model[["transform"]], ")"), " with"), ordinal = paste0("was tested for a steady change over the levels of ", model[["trait"]], " with"), survival = "was related to the time to the event with")
 what <- switch(sub(" .*", "", engine), limma = "a linear model", dream = "a mixed model for repeated measurements", Cox = "a Cox model", "a model in each dataset, and the results were joined with a random-effects meta-analysis")
 used <- accounted(set[["design"]])
 sentence <- paste0("Each protein ", verb, " ", what, if (length(used)) paste0(" that accounts for ", listing(used)), if (!is.null(modifier)) paste0(", separately by ", modifier), ".")
@@ -925,8 +926,8 @@ order <- order(match(results[["contrast"]], unique(results[["contrast"]])), resu
 if (is_score) results <- results[setdiff(names(results), c("fold_change", "percent_change"))]
 first <- c("analysis", "model", "contrast", "kind", "feature_id", "uniprot", "assay", "panel", "direction", "effect", "ci_low", "ci_high", "fold_change", "percent_change", "hazard_ratio", "hazard_ratio_per_sd", "p", "fdr", "significant", "overall_p", "overall_fdr", "percent_below_lod", "lod_check")
 results <- results[order, c(intersect(first, names(results)), setdiff(names(results), first))]
-finish("done", "", results, robust, untested, context, list(
+finish("done", "", results, robust, untested, context, c(if (changed) list(transform = model[["transform"]]), list(
     method = engine, sentence = sentence, trait = model[["trait"]], trait_type = kind, effect_label = model[["effect_label"]], unit = model[["unit"]], unit_size = model[["unit_size"]], value_unit = value_unit, samples = nrow(info),
     people = length(unique(if (is.null(info[["subject_id"]])) info[["key"]] else info[["subject_id"]])), datasets = as.list(unique(info[["dataset"]])), accounted_for = as.list(used), modifier = modifier, fdr = FDR, min_effect = min_effect,
     checked = if (is.null(robust)) 0 else length(unique(robust[["feature_id"]]))
-), shown, noise)
+)), shown, noise)

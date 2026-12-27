@@ -98,6 +98,18 @@ def grade(row, checks, flagged, poor, serious, limits):
     return ("D" if bad else "C" if weak else "A" if row.get("replicated") == "yes" else "B"), "; ".join(bad + weak)
 
 
+def step(model):
+    """What one step of a trait with numbers is, in words. A transformed trait has no units of its own."""
+    size, how = model["unit_size"], model.get("transform") or "none"
+    if how == "none":
+        return "unit" if size == 1 and not model.get("unit") else f"{number(size)} {model.get('unit') or 'units'}"
+    if size == 1 and how in ("log2", "log10"):
+        return {"log2": "doubling", "log10": "tenfold rise"}[how] + f" of {model['trait']}"
+    if how in ("rint", "zscore"):
+        return f"{number(size)} standard deviation{'' if size == 1 else 's'} of {model['trait']}"
+    return f"step of {number(size)} in {'the natural logarithm' if how == 'log1p' else how} of {model['trait']}{' + 1' if how == 'log1p' else ''}"
+
+
 def sentence(row, model):
     """One result as a sentence. The numbers are the ones of the result table."""
     name = row["assay"]
@@ -112,7 +124,7 @@ def sentence(row, model):
     else:
         size = f"{number(2 ** abs(row['effect']))} times"
         low, high = sorted(2 ** (value if row["effect"] > 0 else -value) for value in (row["ci_low"], row["ci_high"]))
-        per = "" if model["trait_type"] not in ("continuous", "ordinal") else f" for each {number(model['unit_size'])} {model.get('unit') or 'units'}" if model["trait_type"] == "continuous" else " for each level"
+        per = {"continuous": f" for each {step(model)}", "ordinal": " for each level"}.get(model["trait_type"], "")
         where = f" ({row['contrast'].split(' in ', 1)[1]})" if row["kind"] == "subgroup" else ""
         text = f"{name}{where}: {row['direction']}, {size}{per} (95% interval {number(low)} to {number(high)})."
     return text + share + end
