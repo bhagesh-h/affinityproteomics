@@ -232,6 +232,17 @@ def main():
     plates = data.drop_duplicates("sample_id").set_index("sample_id")["plate_id"]
     turn = people.groupby(people["sample_id"].map(plates)).cumcount()
     clinic = ["north" if place % 10 < {"Plate1": 8, "Plate2": 5, "Plate3": 2}[plates[sample]] else "south" for sample, place in zip(people["sample_id"], turn, strict=True)]
+    # One assay was measured well in one dataset and not in the other
+    write("study_assay_qc.tsv", "dataset\tfeature_id\tstatus\tfindings\tintra_cv\tinter_cv\tused\nstudy\tOID40000\tPASS\t\t5\t8\tyes\nother\tOID40000\tFLAG\thigh_intra_cv; low_detectability\t31\t\tyes\nstudy\tOID40001\tPASS\t\t\t\tyes\n")
+    # Patients were collected in other tubes and stored longer. The number of thaw cycles does not differ, and the time to the freezer is known for the controls only
+    case = people["group"] == "case"
+    handled = random.Random(89)
+    people.assign(
+        tube_type=["citrate" if one else "EDTA" for one in case],
+        storage_time=[round(handled.uniform(2, 6) + 1.5 * one, 1) for one in case],
+        time_to_freezer=["" if one else handled.randrange(1, 9) for one in case],
+        freeze_thaw=[handled.randrange(1, 4) for _ in case],
+    ).to_csv(FOLDER / "study_handling.tsv", sep="\t", index=False, lineterminator="\n")
     people.assign(pressure=pressure, high=[int(value > 120) for value in pressure], clinic=clinic).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---

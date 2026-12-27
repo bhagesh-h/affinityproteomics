@@ -60,6 +60,16 @@ if (length(args[["experiment"]])) {
     features[["percent_below_lod"]] <- 100 * rowMeans(ifelse(is.na(npx), NA, below), na.rm = TRUE)
     features[["percent_below_lod"]][!is.finite(features[["percent_below_lod"]])] <- NA
 
+    # Result of the quality control. An assay in several datasets gets the worst one
+    if (length(args[["assay_qc"]])) {
+        quality <- read_tables(args[["assay_qc"]])
+        by <- factor(quality[["feature_id"]], features[["feature_id"]])
+        order <- c("FAIL", "FLAG", "NOT_AVAILABLE", "PASS")
+        features[["quality"]] <- order[tapply(match(quality[["status"]], order), by, min)]
+        features[["quality_findings"]] <- unname(tapply(quality[["findings"]], by, function(x) paste(sort(unique(unlist(strsplit(x, "; "))), method = "radix"), collapse = "; ")))
+        for (name in c("intra_cv", "inter_cv")) features[[name]] <- unname(tapply(suppressWarnings(as.numeric(quality[[name]])), by, function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)))
+    }
+
     # Sample table: identity, plate, what the user gave, and the results of the quality control
     # Some exports have no plate names
     plates <- if (all(is.na(data[["plate_id"]]))) data.frame(key = character(), plate_id = character(), feature_id = integer()) else aggregate(feature_id ~ key + plate_id, data, length)
@@ -88,6 +98,7 @@ if (length(args[["experiment"]])) {
 
 # --- well measured assays and useful traits ------------------------------------------------------------------------
 
+SAME_COLUMNS <- c("component", "percent_of_variance", "assays", "all_assays", "nearest_component", "nearest_percent_of_variance", "correlation")
 empty <- function(names) as.data.frame(setNames(rep(list(character()), length(names)), names))
 stop_here <- function(reason) {
     if (length(args[["experiment"]])) {
@@ -97,17 +108,27 @@ stop_here <- function(reason) {
         message(PREFIX, ": no principal components, ", reason)
         write_tsv(empty(c("sample", "PC1", "PC2")), "_pca.tsv")
         write_tsv(empty(c("component", "trait", "percent_explained", "p", "fdr")), "_pca_traits.tsv")
+        write_tsv(empty(SAME_COLUMNS), "_pca_stability.tsv")
     }
     quit(status = 0)
 }
 values <- npx[, filled, drop = FALSE]
 info <- info[filled, ]
-values <- values[rowMeans(is.na(values)) < 0.1 & !(features[["percent_below_lod"]] > MAX_BELOW & !is.na(features[["percent_below_lod"]])), , drop = FALSE]
-spread <- apply(values, 1, sd, na.rm = TRUE)
-values <- values[is.finite(spread) & spread > 0, , drop = FALSE]
+varies <- function(values) {
+    spread <- apply(values, 1, sd, na.rm = TRUE)
+    is.finite(spread) & spread > 0
+}
+standardised <- function(values) {
+    scaled <- t(scale(t(values)))
+    scaled[is.na(scaled)] <- 0
+    scaled
+}
+all_values <- values[rowMeans(is.na(values)) < 0.1, , drop = FALSE]
+all_values <- all_values[varies(all_values), , drop = FALSE]
+poor <- features[["feature_id"]][features[["percent_below_lod"]] > MAX_BELOW & !is.na(features[["percent_below_lod"]])]
+values <- all_values[!(rownames(all_values) %in% poor), , drop = FALSE]
 if (ncol(values) < 10 || nrow(values) < 10) stop_here("fewer than 10 samples or 10 well detected assays")
-scaled <- t(scale(t(values)))
-scaled[is.na(scaled)] <- 0
+scaled <- standardised(values)
 
 traits <- unique(c("dataset", "plate", unlist(args[["traits"]])))
 traits <- traits[traits %in% names(info)]
@@ -135,6 +156,20 @@ if (!length(args[["experiment"]])) {
     if (!is.null(rows)) rows[["fdr"]] <- p.adjust(rows[["p"]], "BH")
     write_tsv(data.frame(info[c("sample", "dataset", "sample_id")], scores, check.names = FALSE), "_pca.tsv")
     write_tsv(if (is.null(rows)) empty(c("component", "trait", "percent_explained", "p", "fdr")) else rows, "_pca_traits.tsv")
+
+    # Do the main directions stay the same with the assays that are often below the LOD?
+    same <- empty(SAME_COLUMNS)
+    if (nrow(all_values) > nrow(values)) {
+        other <- prcomp(t(standardised(all_values)), rank. = min(10, dim(all_values) - 1))
+        links <- abs(cor(scores, other[["x"]]))
+        other_share <- 100 * other[["sdev"]]^2 / sum(other[["sdev"]]^2)
+        same <- do.call(rbind, lapply(seq_len(min(3, ncol(scores))), function(k) {
+            near <- which.max(links[k, ])
+            data.frame(paste0("PC", k), share[k], nrow(values), nrow(all_values), paste0("PC", near), other_share[near], links[k, near])
+        }))
+        names(same) <- SAME_COLUMNS
+    }
+    write_tsv(same, "_pca_stability.tsv")
     quit(status = 0)
 }
 

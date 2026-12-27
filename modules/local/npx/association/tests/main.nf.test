@@ -208,6 +208,28 @@ nextflow_process {
         }
     }
 
+    test("study - groups that were collected and stored in another way") {
+        when {
+            process {
+                """
+                def model = [name: 'handling', question: 'Do protein levels differ?', trait: 'group', trait_type: 'binary', reference: 'control', subset: [column: 'timepoint', equals: 'V1']]
+                input[0] = channel.of(model, model + [name: 'handling_covariate', covariates: ['storage_time']], model + [name: 'handling_age', trait: 'age', trait_type: 'continuous']).map { one -> [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), one] }
+                input[1] = file("${projectDir}/tests/data/cases/study_handling.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        then {
+            def found = process.out.design.collectEntries { _meta, model, table -> [model.name, path(table).readLines().drop(1).collectEntries { line -> [line.split('\t')[0], line.split('\t')[1]] }.findAll { check, _status -> check =~ /tube|storage|freez|thaw/ }] }
+            assert process.success
+            assert found.handling == ['Trait and tube type': 'serious', 'Trait and storage time': 'warning', 'Trait and freeze and thaw cycles': 'ok', 'Trait and time to the freezer': 'warning']
+            // As a covariate it is solved
+            assert found.handling_covariate['Trait and storage time'] == 'ok'
+            assert found.handling_age.values().every { status -> status == 'ok' }
+        }
+    }
+
     test("study - trait that is mixed up with a covariate") {
         when {
             process {

@@ -65,6 +65,14 @@
                         "study_pca.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
                     ]
                 ],
+                "pca_stability": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_pca_stability.tsv:md5,5177a58dc65c8a14dc90c69db3bf3dd2"
+                    ]
+                ],
                 "pca_traits": [
                     [
                         {
@@ -86,7 +94,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-27T15:43:28.186881341",
+        "timestamp": "2026-12-27T16:25:58.974019495",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

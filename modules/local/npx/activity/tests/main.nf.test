@@ -20,6 +20,7 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = ['group', 'age']
+                input[4] = []
                 """
             }
         }

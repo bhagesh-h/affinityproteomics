@@ -37,6 +37,12 @@ input:
   - traits:
       type: list
       description: Names of the columns of the sample table to compare with the components
+  - assay_qc:
+      type: file
+      description: Results of the quality control for each assay, or []
+      pattern: "*_assay_qc.tsv"
+      ontologies:
+        - edam: http://edamontology.org/format_3475
 output:
   experiment:
     - - meta:
@@ -107,6 +113,18 @@ output:
           type: file
           description: Traits that the principal components follow
           pattern: "*_pca_traits.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  pca_stability:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_pca_stability.tsv:
+          type: file
+          description: First components next to those with all assays, also the ones that are often below the LOD
+          pattern: "*_pca_stability.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475
   versions:

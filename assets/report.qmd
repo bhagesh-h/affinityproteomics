@@ -167,6 +167,14 @@ for (path in files("_pca.tsv")) {
     links <- head(links[order(-links$percent_explained), ], 8)
     for (i in seq_len(nrow(links))) cat("- ", links$trait[i], " explains ", round(links$percent_explained[i]), "% of ", links$component[i], ", which has ", signif(links$percent_of_variance[i], 2), "% of all differences\n", sep = "")
     cat("\n")
+    same <- file.path(params$folder, paste0(name, "_pca_stability.tsv"))
+    same <- if (file.exists(same)) read.delim(same, quote = "") else data.frame()
+    if (nrow(same)) {
+        # Only components with a noticeable share. The order of the small ones is chance
+        same <- same[same$percent_of_variance >= 5 | same$component == "PC1", ]
+        changed <- same$component[same$correlation < 0.8]
+        say(same$all_assays[1] - same$assays[1], " assays are not used here, because many of their values are below the detection limit. ", if (length(changed)) paste0("With them, ", paste(changed, collapse = " and "), " would look different, so these assays add differences of their own, mostly noise.") else "With them, the main directions stay the same.")
+    }
     share <- file.path(params$folder, paste0(name, "_variance.tsv"))
     share <- if (file.exists(share)) read.delim(share, quote = "", check.names = FALSE) else data.frame()
     if (nrow(share)) {

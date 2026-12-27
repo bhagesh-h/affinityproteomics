@@ -396,6 +396,7 @@
                 "explore/bridged_features.tsv",
                 "explore/bridged_matrix.tsv",
                 "explore/bridged_pca.tsv",
+                "explore/bridged_pca_stability.tsv",
                 "explore/bridged_pca_traits.tsv",
                 "explore/bridged_samples.tsv",
                 "explore/bridged_variance.tsv",
@@ -664,7 +665,7 @@
                 "report/study_report.html"
             ]
         ],
-        "timestamp": "2026-12-27T16:20:21.726831142",
+        "timestamp": "2026-12-27T16:42:21.312818887",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

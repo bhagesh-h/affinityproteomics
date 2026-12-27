@@ -417,6 +417,57 @@ cramer <- function(a, b) {
 
 # --- checks of the design -----------------------------------------------------------------------------------
 
+# Samples of one group that were collected or stored in another way differ for this reason, which can look like biology
+HANDLING <- c(tube_type = "tube type", time_to_centrifugation = "time to centrifugation", time_to_freezer = "time to the freezer", storage_time = "storage time", freeze_thaw = "freeze and thaw cycles")
+check_handling <- function(info, place) {
+    trait <- info[[model[["trait"]]]]
+    groups <- if (kind == "continuous") NULL else factor(trait)
+    for (name in setdiff(intersect(names(HANDLING), names(info)), c(model[["trait"]], modifier))) {
+        title <- paste0("Trait and ", HANDLING[[name]], place)
+        value <- info[[name]]
+        known <- nzchar(value) & !is.na(value)
+        if (!any(known)) next
+        absent <- if (is.null(groups)) character() else levels(groups)[tapply(known, groups, sum) == 0]
+        if (length(absent)) {
+            check(title, "warning", paste0("The ", HANDLING[[name]], " is not known for any sample of the group ", paste(absent, collapse = ", "), ", so the groups cannot be compared"))
+            next
+        }
+        value <- value[known]
+        if (length(unique(value)) < 2 || length(value) < 10) next
+        is_number <- name != "tube_type" && numeric_column(value)
+        if (is_number) value <- as.numeric(value)
+        ranked <- function(x, by) {
+            test <- kruskal.test(x, factor(by))
+            c(test[["p.value"]], test[["statistic"]] / (length(x) - 1))
+        }
+        found <- if (is.null(groups) && is_number) {
+            test <- suppressWarnings(cor.test(transformed(trait)[known], value, method = "spearman", exact = FALSE))
+            c(test[["p.value"]], test[["estimate"]]^2)
+        } else if (is.null(groups)) {
+            ranked(transformed(trait)[known], value)
+        } else if (is_number) {
+            ranked(value, groups[known])
+        } else {
+            c(suppressWarnings(chisq.test(groups[known], value, correct = FALSE))[["p.value"]], cramer(groups[known], value)^2)
+        }
+        # With many samples a small difference is significant too. It has to explain a noticeable part
+        clear <- all(is.finite(found)) && found[1] < 0.01 && found[2] >= 0.04
+        numbers <- if (!is.null(groups) && is_number) paste0(" (median ", paste0(levels(groups), ": ", signif(tapply(value, groups[known], median), 3), collapse = ", "), ")") else ""
+        if (!clear) {
+            check(title, "ok", paste0("No clear link between '", model[["trait"]], "' and the ", HANDLING[[name]], numbers))
+        } else if (name %in% covariates) {
+            check(title, "ok", paste0("The ", HANDLING[[name]], " differs with '", model[["trait"]], "'", numbers, ". It is a covariate of the model"))
+        } else {
+            apart <- !is.null(groups) && !is_number && found[2] >= 0.99
+            check(title, if (apart) "serious" else "warning", paste0(
+                "The ", HANDLING[[name]], " differs with '", model[["trait"]], "'", numbers, ". This can look like a difference in biology",
+                if (apart) ", and no calculation can tell the two apart" else paste0(". Consider the covariate ", name)
+            ))
+        }
+    }
+}
+
+
 check_design <- function(info, design) {
     place <- if (is_meta) paste0(" (", info[["dataset"]][1], ")") else ""
     if (isTRUE(design[["confounded"]])) {
@@ -460,6 +511,7 @@ check_design <- function(info, design) {
         }
     }
     if (kind != "survival") {
+        check_handling(info, place)
         first <- design[["X"]][, design[["trait_columns"]][1]]
         others <- design[["X"]][, !(colnames(design[["X"]]) %in% rownames(design[["L"]])[rowSums(abs(design[["L"]])) > 0]), drop = FALSE]
         explained <- 1 - sum(lm.fit(others, first)[["residuals"]]^2) / sum((first - mean(first))^2)

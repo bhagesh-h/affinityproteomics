@@ -147,7 +147,7 @@ workflow AFFINITYPROTEOMICS {
             //
             // SUBWORKFLOW: Data object, principal components and groups of proteins
             //
-            EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, skip_differential ? channel.value([]) : models, skip_modules)
+            EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, QUALITY_CONTROL.out.assays, skip_differential ? channel.value([]) : models, skip_modules)
 
             //
             // SUBWORKFLOW: Genetic variants that change the level of a protein
@@ -248,7 +248,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }, BRIDGE.out.plots, ASSOCIATION.out.plots),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.pca_stability, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }, BRIDGE.out.plots, ASSOCIATION.out.plots),
                     READ_NPX.out.samples,
                     models,
                     replication,

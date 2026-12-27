@@ -92,6 +92,7 @@
                 "explore/reveal_features.tsv",
                 "explore/reveal_matrix.tsv",
                 "explore/reveal_pca.tsv",
+                "explore/reveal_pca_stability.tsv",
                 "explore/reveal_pca_traits.tsv",
                 "explore/reveal_samples.tsv",
                 "explore/reveal_variance.tsv",
@@ -200,7 +201,7 @@
                 "reveal_check.tsv:md5,b96f71c970e1cdee4c9115e7154159c9",
                 "reveal_completeness.tsv:md5,669bd91fd3efcb43f5e2867557209550",
                 "reveal_samples.tsv:md5,2959e173c93309ed97881f585007e767",
-                "reveal_features.tsv:md5,c936ed2e90dd96d53b2ba97c281d1675",
+                "reveal_features.tsv:md5,99b14f012c402ad3f2cd796763545a88",
                 "reveal_matrix.tsv:md5,5d529c965c86ff9a04f41cd07bee8ae7",
                 "reveal_samples.tsv:md5,646e04f20ffd6b6006a77ac5be77b3ab",
                 "reveal.parquet:md5,2adf02f47028522d4ba8407668cfa879",
@@ -240,7 +241,7 @@
                 "reveal_vendor_default.tsv:md5,83922242ea27ed1fec662b07cf02a59c"
             ]
         ],
-        "timestamp": "2026-12-27T16:21:42.365952068",
+        "timestamp": "2026-12-27T16:32:20.801413189",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -470,9 +470,10 @@ Do not interpret an assay with the result `poor` from the joined data alone. In 
   - `<analysis>_experiment.rds`: all values, samples and proteins in one R object (`SummarizedExperiment`)
   - `<analysis>_matrix.tsv`: values that are used, one row for each assay and one column for each sample
   - `<analysis>_samples.tsv`: the samples of the matrix with your traits and the results of the quality control
-  - `<analysis>_features.tsv`: the assays of the matrix with their names and the share of values below the LOD
+  - `<analysis>_features.tsv`: the assays of the matrix with their names, the share of values below the LOD, and the result of the quality control (`quality`, `quality_findings`, `intra_cv`, `inter_cv`). With several datasets it is the worst result
   - `<analysis>_pca.tsv`: position of each sample on the first ten principal components
   - `<analysis>_pca_traits.tsv`: which traits the components follow
+  - `<analysis>_pca_stability.tsv`: the first three components next to those with all assays, also the poorly detected ones
   - `<analysis>_variance.tsv`: how much of the differences of each protein a trait explains, in percent
 
 </details>
@@ -481,7 +482,7 @@ This step answers one question: **what do the samples differ by?** A principal c
 
 - **Traits of the components.** `percent_of_variance` is the share of all differences that belongs to the component. `percent_explained` is the share of the component that the trait explains. Traits are the dataset, the plate and the variables of your models.
 - **Share of each trait.** variancePartition divides the differences of each protein between the traits and the person ([Hoffman and Schadt 2016](https://doi.org/10.1186/s12859-016-1323-z)). `unexplained` is the rest. Samples without a value for one of the traits are left out. It needs 20 samples.
-- **Which assays are used.** Assays with more than 25% of the values below the LOD or more than 10% missing values are left out here, because they show mainly noise.
+- **Which assays are used.** Assays with more than 25% of the values below the LOD or more than 10% missing values are left out here, because they show mainly noise. `<analysis>_pca_stability.tsv` shows what changes with the poorly detected assays: `nearest_component` is the most similar component with all assays, and `correlation` says how similar it is (1 is the same).
 
 The R object has three tables of values: `npx` (values that are used), `npx_all` (also the values that the quality control left out) and `below_lod`. Open it like this:
 
@@ -490,6 +491,7 @@ library(SummarizedExperiment)
 study <- readRDS("cohort_a_experiment.rds")
 assay(study, "npx")[1:5, 1:5]
 colData(study)
+rowData(study) # with the quality of each assay
 ```
 
 ## Association
@@ -563,6 +565,19 @@ The most significant proteins (up to 200) are tested again under other condition
 | `with_red_cell_score` \*     | With the score for broken red blood cells as covariate           |
 
 ### Checks of the design
+
+`<analysis>_<model>_design.tsv` shows if the samples can answer the question.
+
+| Check                                  | What is compared                                                                                                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Complete information                   | Samples that are not used, because a value is missing                                                                                                                                                 |
+| Samples per group                      | Size of the groups. Fewer than 10 samples are a warning                                                                                                                                               |
+| Repeated people                        | Several samples of one person need `random` in the model                                                                                                                                              |
+| Trait and dataset, trait and plate     | Are the groups spread evenly over the datasets and plates?                                                                                                                                            |
+| Trait and tube type, storage time etc. | Were the samples of the groups collected and stored in the same way? Uses the columns `tube_type`, `time_to_centrifugation`, `time_to_freezer`, `storage_time` and `freeze_thaw` of your sample table |
+| Trait and covariates                   | How much of the trait the covariates explain                                                                                                                                                          |
+
+A difference in the handling of the samples is a warning if it is significant (P < 0.01) and explains at least 4% of the variation. Add the column to the `covariates` of the model, or explain why it does not matter.
 
 The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. If all groups are on different plates, this is reported as `serious`, and no calculation can repair it. If the groups are only spread unevenly, there is a `warning`. Then add the covariate `@plate` to the model: in made-up studies, about 4% of the significant proteins were wrong with it, and 28% without it ([validation](validation.md)).
 

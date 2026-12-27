@@ -12,15 +12,17 @@ process NPX_EXPLORE {
     path samples  , stageAs: 'samples/*'
     path sample_qc, stageAs: 'sample_qc/*'
     val traits
+    path assay_qc , stageAs: 'assay_qc/*'
 
     output:
-    tuple val(meta), path("${prefix}_experiment.rds"), emit: experiment
-    tuple val(meta), path("${prefix}_matrix.tsv")    , emit: matrix
-    tuple val(meta), path("${prefix}_samples.tsv")   , emit: samples
-    tuple val(meta), path("${prefix}_features.tsv")  , emit: features
-    tuple val(meta), path("${prefix}_pca.tsv")       , emit: pca
-    tuple val(meta), path("${prefix}_pca_traits.tsv"), emit: pca_traits
-    path "versions.yml"                              , emit: versions, topic: versions
+    tuple val(meta), path("${prefix}_experiment.rds")   , emit: experiment
+    tuple val(meta), path("${prefix}_matrix.tsv")       , emit: matrix
+    tuple val(meta), path("${prefix}_samples.tsv")      , emit: samples
+    tuple val(meta), path("${prefix}_features.tsv")     , emit: features
+    tuple val(meta), path("${prefix}_pca.tsv")          , emit: pca
+    tuple val(meta), path("${prefix}_pca_traits.tsv")   , emit: pca_traits
+    tuple val(meta), path("${prefix}_pca_stability.tsv"), emit: pca_stability
+    path "versions.yml"                                 , emit: versions, topic: versions
 
     script:
     def args = task.ext.args ?: ''
@@ -32,6 +34,7 @@ process NPX_EXPLORE {
         --npx ${npx} \\
         ${samples ? "--samples ${samples}" : ''} \\
         --sample_qc ${sample_qc} \\
+        ${assay_qc ? "--assay_qc ${assay_qc}" : ''} \\
         ${traits ? "--traits ${traits.join(' ')}" : ''} \\
         --prefix ${prefix} \\
         ${args}
@@ -47,7 +50,7 @@ process NPX_EXPLORE {
     prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}_experiment.rds
-    for name in matrix samples features pca pca_traits; do printf 'sample\\n' > ${prefix}_\${name}.tsv; done
+    for name in matrix samples features pca pca_traits pca_stability; do printf 'sample\\n' > ${prefix}_\${name}.tsv; done
     printf '"%s":\\n    stub: stub\\n' "${task.process}" > versions.yml
     """
 }

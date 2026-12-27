@@ -105,6 +105,8 @@ cohort_a,0078,P02,V1,male,control,64
 | `exclude`, `exclude_reason` | no       | `true` leaves a sample out of the models. A reason is then required                             |
 | any other column            | no       | Phenotypes and covariates                                                                       |
 
+The columns from `tube_type` to `freeze_thaw` are compared between the groups of your models. If the samples of the patients were stored longer than those of the controls, the report shows a warning.
+
 IDs are compared as text. If they agree only after leading zeros and spaces at the ends are removed, the run stops and shows the pairs. Correct the table, or accept the pairs with `--id_match relaxed`.
 
 The log and the error messages never show phenotype values.

@@ -18,6 +18,8 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Documentation website, made from the files of the repository
 - Test profile with a complete study that is downloaded automatically: real data of COVID-19 patients, and made-up genotypes (`-profile test`). The former test is `-profile test_small`
 - Control wells of a plate that share one ID are told apart by the column `Index`, if the export has no wells
+- The models check if the groups differ in tube type, processing times, storage time or freeze and thaw cycles
+- The R object and the table of the assays have the result of the quality control, and the report says if the poorly detected assays would change the main directions
 - `--check_only` also checks if the samples can answer the questions of the models, before anything is calculated
 - The report shows single values of the clearest proteins, all samples before and after the bridging, and the spread of the values over their level
 - The share of the traits in the differences of each protein is calculated next to the other steps, which had to wait for it before

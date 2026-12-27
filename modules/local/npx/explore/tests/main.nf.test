@@ -17,13 +17,22 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = ['group', 'age', 'reported_sex', 'stage']
+                input[4] = file("${projectDir}/tests/data/cases/study_assay_qc.tsv", checkIfExists: true)
                 """
             }
         }
         then {
             def lines = path(process.out.pca_traits[0][1]).readLines().collect { line -> line.split('\t', -1) }
             def rows = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            def assays = path(process.out.features[0][1]).readLines().take(4).collect { line -> line.split('\t', -1).toList() }
+            def features = assays.drop(1).collect { line -> [assays[0], line].transpose().collectEntries() }
+            def stable = path(process.out.pca_stability[0][1]).readLines().drop(1).collect { line -> line.split('\t') }
             assert process.success
+            // The worst result of the datasets counts. An assay without a result stays empty
+            assert features.collect { row -> [row.quality, row.quality_findings, row.intra_cv, row.inter_cv] } == [['FLAG', 'high_intra_cv; low_detectability', '31', '8'], ['PASS', '', '', ''], ['', '', '', '']]
+            // One of the 260 assays is mostly below the detection limit. It cannot change the first component
+            assert stable[0][0] == 'PC1' && stable[0][4] == 'PC1' && stable[0][6].toDouble() > 0.99
+            assert stable[0][3].toInteger() - stable[0][2].toInteger() == 1
             assert snapshot(
                 rows.findAll { row -> row.fdr.toDouble() < 1e-6 }.collect { row -> [row.component, row.trait, Math.round(row.percent_explained.toDouble())] },
                 path(process.out.matrix[0][1]).readLines().size(),
@@ -43,6 +52,7 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = []
                 input[3] = ['group', 'age', 'reported_sex', 'stage']
+                input[4] = []
                 """
             }
         }

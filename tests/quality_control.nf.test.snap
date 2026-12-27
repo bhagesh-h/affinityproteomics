@@ -118,6 +118,7 @@
                 "explore/quality_features.tsv",
                 "explore/quality_matrix.tsv",
                 "explore/quality_pca.tsv",
+                "explore/quality_pca_stability.tsv",
                 "explore/quality_pca_traits.tsv",
                 "explore/quality_samples.tsv",
                 "explore/quality_variance.tsv",
@@ -226,7 +227,7 @@
                 "quality_check.tsv:md5,92290a71fa1be0e3ea021e34b708b726",
                 "quality_completeness.tsv:md5,9254b0533bb62bdc1290d37df16e1734",
                 "quality_samples.tsv:md5,b531ca3b6891c27c355cb762efb3f838",
-                "quality_features.tsv:md5,4a9db38b506aff5efa3a63c00f3b1ec8",
+                "quality_features.tsv:md5,b77d2203e784c91bd390933154bac3c8",
                 "quality_matrix.tsv:md5,8b565269c573f9aa7bf27e9f78fdef51",
                 "quality_samples.tsv:md5,0038a3f9649d407dbd67118556c7cf56",
                 "quality.parquet:md5,42c117adff5b2a51ac801038d11e99be",
@@ -266,7 +267,7 @@
                 "quality_vendor_default.tsv:md5,c6f47b1455c9000db079d02a4ff727d9"
             ]
         ],
-        "timestamp": "2026-12-27T16:22:25.49208624",
+        "timestamp": "2026-12-27T16:26:28.295636383",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
