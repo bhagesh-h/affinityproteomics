@@ -31,6 +31,7 @@
 - [coloc](https://doi.org/10.1371/journal.pgen.1004383), only with `--genetic_studies`. With a linkage reference also [coloc with several variants in a region](https://doi.org/10.1371/journal.pgen.1009440), and the [weighted mean of correlated variants](https://doi.org/10.1002/sim.6835)
 - [PLINK 2](https://doi.org/10.1186/s13742-015-0047-8), [regenie](https://doi.org/10.1038/s41588-021-00870-7) and [susieR](https://doi.org/10.1111/rssb.12388), only with `--genotypes` or a linkage reference
 - [STROBE-MR statement](https://doi.org/10.1136/bmj.n2233), for the draft of the checklist with `--genetic_studies`
+- [TRIPOD+AI statement](https://doi.org/10.1136/bmj-2023-078378), for the draft of the checklist with `prediction: true`
 - [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) and [DIABLO of mixOmics](https://doi.org/10.1093/bioinformatics/bty1054), only with `--omics`
 - [decoupleR](https://doi.org/10.1093/bioadv/vbac016), [CytoSig](https://doi.org/10.1038/s41592-021-01274-5), [PROGENy](https://doi.org/10.1038/s41467-017-02391-6) and [CollecTRI](https://doi.org/10.1093/nar/gkad841), only with RNA in `--omics`
 - Joint test of gene sets over proteins and RNA: own calculation with the method of Stouffer. The idea to give each kind of data its own background is from [ActivePathways](https://doi.org/10.1038/s41467-019-13983-9), which is not used itself

@@ -598,6 +598,7 @@ The run stops if the trait cannot be separated from a covariate or the dataset, 
   - `<analysis>_<model>_people.tsv`: the prediction for each person
   - `<analysis>_<model>_final.tsv`: the final model, fitted to all people
   - `<analysis>_<model>_score_model.tsv`: the proteins alone and the small panel, as a table for `--score_models` in another study
+  - `<analysis>_<model>_tripod_ai.md`: a draft for the [TRIPOD+AI checklist](https://doi.org/10.1136/bmj-2023-078378), with what the pipeline knows, a description of the people, and a list of what you have to write
 
 </details>
 
@@ -610,6 +611,7 @@ Three predictions are compared: the clinical variables alone, the proteins alone
 - **`chosen_percent`**: in how many repetitions a protein was chosen. Proteins that rise and fall together can replace each other, so a low number does not mean that a protein is not related to the trait.
 - **`loss`** of the panels: how much worse a small panel is than all proteins. The smallest panel that loses at most 0.01 is reported. In each repetition, its proteins are chosen again without the people who are predicted. If the proteins add nothing, no panel is reported.
 - The table of the final model has the weight for one standard deviation. `center` and `spread` are the mean and the standard deviation of the study.
+- The draft for the checklist is not a finished text. It says which data, methods and numbers belong to which item. The original items explain what readers need to know about each of them.
 
 The interval describes the people who were drawn, not the choice of the study. A prediction is usually worse in another hospital or population.
 

@@ -342,6 +342,84 @@ if (kind == "binary") note("The predicted probabilities belong to the mixture of
 if (length(unique(people[["dataset"]])) > 1) note("The datasets were connected with samples of all people before the validation. This step does not know the trait")
 note("For research only, not for decisions about patients")
 
+# --- a draft for the report of the study ------------------------------------------------------------------------
+
+# What the pipeline knows for the items of the TRIPOD+AI statement. The rest has to be written by the authors
+tripod <- function() {
+    short <- function(x) formatC(x, digits = 3, format = "fg", flag = "#") |> sub(pattern = "\\.$", replacement = "")
+    middle <- function(x) if (all(is.na(x))) "" else paste0(short(median(x, na.rm = TRUE)), " (", paste(short(quantile(x, c(0.25, 0.75), na.rm = TRUE)), collapse = " to "), ")")
+    share <- function(x) paste0(sum(x), " (", round(100 * mean(x)), "%)")
+    several <- length(unique(people[["dataset"]])) > 1
+    # People, outcome, clinical variables and the strongest proteins, for each source of people
+    sources <- c(list(`Model development` = training), if (several) split(seq_len(nrow(people)), paste("Dataset", people[["dataset"]])), if (any(held)) list(`Kept back` = which(held)))
+    strongest <- proteins[order(-abs(proteins[["weight"]]))[seq_len(min(5, sum(proteins[["weight"]] != 0)))], ]
+    row <- function(name, value) paste0("| ", name, " | ", paste(vapply(sources, value, ""), collapse = " | "), " |")
+    described <- c(
+        paste0("| | ", paste(names(sources), collapse = " | "), " |"), paste0("| --- |", strrep(" --- |", length(sources))),
+        row("People", function(i) as.character(length(i))),
+        if (kind == "binary") row(paste0(main, ": ", level), function(i) share(outcome[i] == 1)),
+        if (kind == "continuous") row(main, function(i) middle(outcome[i])),
+        if (kind == "survival") c(row(paste0("With the event (", main[2], ")"), function(i) share(outcome[i, "status"] == 1)), row(paste0("Time of observation (", main[1], ")"), function(i) middle(outcome[i, "time"]))),
+        unlist(lapply(clinical, function(name) {
+            x <- numeric_or_na(people[[name]])
+            if (!anyNA(x)) return(row(name, function(i) middle(x[i])))
+            vapply(sort(unique(people[[name]]), method = "radix"), function(one) row(paste0(name, ": ", one), function(i) share(people[[name]][i] == one)), "")
+        })),
+        row("Missing protein values", function(i) paste0(short(100 * mean(is.na(X[i, , drop = FALSE]))), "%")),
+        vapply(seq_len(nrow(strongest)), function(k) row(paste("Protein", strongest[["assay"]][k]), function(i) middle(X[i, strongest[["feature_id"]][k]])), "")
+    )
+    count <- function(i) paste0(length(i), " people", if (kind == "binary") paste0(" (", sum(outcome[i]), " ", level, ")") else if (kind == "survival") paste0(" (", sum(outcome[i, "status"]), " with the event)"))
+    file <- function(name) paste0("`", PREFIX, "_", name, ".tsv`")
+    link <- c(binary = "The result x becomes a probability with 1 / (1 + exp(-x))", continuous = "The result is the predicted value", survival = "The result is a risk compared with other people, on the logarithmic scale. It is not the probability of an event until a certain time")[[kind]]
+    across <- results[startsWith(results[["validation"]], "dataset ") & results[["uses"]] == NAMES[[best]], ]
+    tested <- !is.null(external)
+    lines <- c(
+        "# Draft for the TRIPOD+AI checklist", "",
+        paste0("Question: ", model[["question"]]), "",
+        "The numbers are the items of the [TRIPOD+AI statement](https://doi.org/10.1136/bmj-2023-078378). Read the original text of each item. This draft has only what the pipeline knows. The other files that are named here are in the same folder.", "",
+        "## Filled in", "",
+        paste0("- **4, objectives:** development of a prediction model with internal validation", if (tested) paste0(", and evaluation in people who were kept back (dataset ", paste(unique(people[["dataset"]][held]), collapse = ", "), ")")),
+        if (!is.null(model[["subset"]])) paste0("- **6b, who was included:** only samples with ", model[["subset"]][["column"]], " = ", paste(unlist(c(model[["subset"]][["equals"]], model[["subset"]][["in"]])), collapse = " or ")),
+        "- **7, preparation of the data:** only values that passed the quality control, see the folder `quality_control/`",
+        paste0("- **8a, outcome:** ", switch(kind, binary = paste0(main, ", ", level, " compared with ", reference), continuous = paste0(main, ", a number"), survival = paste0("time until the event, columns ", main[1], " and ", main[2]))),
+        paste0("- **9a, choice of the predictors:** ", if (length(clinical)) paste0("clinical variables that were chosen by the authors: ", paste(clinical, collapse = ", ")) else "no clinical variables", ". All ", ncol(X), " proteins with a value for at least 80% of the people of the development were offered. If a protein was measured by several assays, the one with the fewest values below the limit of detection was used"),
+        paste0("- **10, size of the study:** ", training_events, " ", what, if (ncol(Z)) paste0(", ", round(per_variable), " for each clinical variable"), ". The pipeline needs at least ", SMALLEST, ", and 10 for each clinical variable. It does not calculate a sample size"),
+        "- **11, missing data:** people without a value for the outcome or a clinical variable are not used. A missing protein value is replaced by the mean of the people of the training",
+        paste0("- **12a, use of the data:** ", count(training), " for the development, ", REPEATS, " times cross-validation with ", FOLDS, " parts", if (any(held)) paste0(". Kept back: ", count(which(held)), if (!tested) ", too few for an evaluation")),
+        "- **12b, handling of the predictors:** each predictor has a linear effect. Mean and standard deviation come from the people of the training only",
+        paste0("- **12c, type of the model:** elastic net (glmnet ", packageVersion("glmnet"), "). The mixture (", paste(ALPHAS, collapse = " or "), ") and the strength of the penalty were chosen with 10 parts of the training", if (ncol(Z)) ". The clinical variables have no penalty", ". All steps were repeated in each part of the cross-validation"),
+        if (nrow(across)) "- **12d, differences between the datasets:** each dataset was predicted by a model of the others",
+        paste0("- **12e, measures:** ", measure, " with a 95% interval from ", RESAMPLES, " samples of the people (bootstrap)", if (kind == "binary") ", calibration and net benefit" else " and calibration", if (ncol(Z)) ". The model with proteins is compared with the clinical variables alone"),
+        if (tested) "- **12f and 24, updating:** the model was not changed after the evaluation",
+        if (kind == "binary") "- **13, class imbalance:** no method was used",
+        paste0("- **14, fairness:** no method was used. ", if (is.null(subgroups)) "The study has no groups by sex or age that are large enough for a separate result" else paste0("The performance by sex or age is in ", file("subgroups"))),
+        paste0("- **15, output:** ", c(binary = "a probability. No threshold was chosen", continuous = "a number", survival = "a relative risk. No threshold was chosen")[[kind]]),
+        "- **18f, code:** the pipeline is public, https://github.com/bhagesh-h/affinityproteomics. The versions are in `pipeline_info/`",
+        paste0("- **20a, people:** ", length(unique(data[["key"]])), " samples passed the quality control. ", nrow(people), " people are used, each with one sample and without a gap in the outcome and the clinical variables"),
+        "- **20b, description of the people:** see the table below", if (tested) "- **20c, comparison of development and evaluation:** see the table below",
+        paste0("- **21, people in each analysis:** about ", round(length(training) * (1 - 1 / FOLDS)), " for each model of the cross-validation, ", length(training), " for the final model", if (tested) paste0(", ", sum(held), " for the evaluation")),
+        paste0("- **12g and 22, full model:** start value + sum of weight x (value - center) / spread, see ", file("final"), ". ", link),
+        paste0("- **23a, performance:** ", paste(sentences, collapse = " "), " All values are in ", file("performance")),
+        if (nrow(across)) paste0("- **23b, performance by dataset:** ", paste0(sub(" predicted.*", "", across[["validation"]]), " ", vapply(seq_len(nrow(across)), function(k) shown(across[k, ]), ""), collapse = ", ")),
+        "- **26, limits that the pipeline found:**", paste0("  - ", notes),
+        "- **27a, missing input:** a missing protein counts like the mean of this study. Check the quality of new samples first", "",
+        "### Description of the people", "", "Numbers are the median and the middle half, or people and their share.", "", described, "",
+        "## To be written by you", "",
+        "- **1 to 3:** title, abstract, medical background, existing models, intended use and users, known inequalities between groups of people",
+        "- **5a and 5b:** where the data come from, why they represent the people for whom the prediction is meant, dates",
+        "- **6a to 6c:** places, who could take part, treatments",
+        "- **7:** was the quality of the data similar for different groups of people?",
+        paste0("- **8a to 8c:** how and when the outcome was assessed", if (kind == "survival") ", the time for which the prediction is meant", ", by whom, and did they know the protein values?"),
+        "- **9b and 9c:** how and when the clinical variables and the proteins were measured",
+        "- **10:** why the study is large enough",
+        if (tested) "- **16:** differences between the people of the development and the people who were kept back",
+        "- **17 to 19:** ethics, funding, conflicts of interest, protocol, registration, access to the data, involvement of patients and the public",
+        "- **25 to 27:** meaning of the results, fairness, limits, who can use the model, next steps", ""
+    )
+    writeLines(lines, paste0(PREFIX, "_tripod_ai.md"))
+}
+tripod()
+
 finish("done", "", list(
     trait = paste(main, collapse = ", "), trait_type = kind, measure = measure, sentences = as.list(sentences), clinical = as.list(clinical), people = length(training), events = training_events, proteins_offered = ncol(X), proteins_in_final_model = sum(proteins[["weight"]] != 0),
     folds = FOLDS, repeats = REPEATS, calibration_slope = slope, kept_back = as.list(unique(people[["dataset"]][held]))

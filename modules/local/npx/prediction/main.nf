@@ -23,6 +23,7 @@ process NPX_PREDICTION {
     tuple val(meta), val(model), path("${prefix}_people.tsv")      , emit: people
     tuple val(meta), val(model), path("${prefix}_final.tsv")       , emit: final_model
     tuple val(meta), val(model), path("${prefix}_score_model.tsv") , emit: score_model, optional: true
+    tuple val(meta), val(model), path("${prefix}_tripod_ai.md")    , emit: checklist, optional: true
     path "versions.yml"                                            , emit: versions, topic: versions
 
     script:
@@ -59,6 +60,7 @@ process NPX_PREDICTION {
     for name in performance calibration decisions subgroups proteins panels small_panel people final; do
         printf 'model\\n' > ${prefix}_\${name}.tsv
     done
+    printf '# Draft\\n' > ${prefix}_tripod_ai.md
     printf '"%s":\\n    stub: stub\\n' "${task.process}" > versions.yml
     """
 }
