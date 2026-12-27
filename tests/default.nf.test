@@ -3,29 +3,59 @@ nextflow_pipeline {
     name "Test pipeline"
     script "../main.nf"
     tag "pipeline"
+    profile "test"
 
+    // The complete study with all steps. tests/data/study/README.md tells which answers are known
     test("-profile test") {
 
         when {
             params {
-                outdir = "$outputDir"
+                // The files of this version instead of the download
+                pipelines_testdata_base_path = "$projectDir/tests/data/"
+                outdir                       = "$outputDir"
             }
         }
 
         then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
-            // stable_content: All files in ${params.outdir}/ with stable content
-            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            // The rows of a table as maps, with the names of the columns
+            def table = { name ->
+                def lines = path("$outputDir/$name").readLines()
+                def columns = lines[0].split("\t", -1)
+                lines.drop(1).collect { line -> [columns, line.split("\t", -1)].transpose().collectEntries() }
+            }
+            def steps = workflow.trace.succeeded().collect { task -> task.name.tokenize(' ')[0].tokenize(':')[-1] }.unique().sort()
+
+            def bridge = table("bridging/bridged_bridge_summary.tsv")[0]
+            def true_shift = path("$projectDir/tests/data/study/batch_shift.csv").readLines().drop(1).collectEntries { line -> line.split(",") as List }
+            def shifts = table("bridging/bridged_bridge_quality.tsv").findAll { row -> row.shift && true_shift[row.feature_id] }
+            def shift_errors = shifts.collect { row -> Math.abs((row.shift as double) + (true_shift[row.feature_id] as double)) }.sort()
+
+            def covid = table("interpretation/bridged_covid_graded.tsv").findAll { row -> row.significant == "yes" }
+            def severity = table("prediction/bridged_severity_performance.tsv").find { row -> row.validation == "cross-validation" && row.uses == "Proteins" }
+            def support = table("genetics/this_study_bridged_made_up_disease_genetics.tsv").collectEntries { row -> [row.protein, row.support] }
+
             assert workflow.success
             assertAll(
+                // Bridging finds the shift of the second batch
+                { assert (bridge["Difference in new samples"] as double) < 0.1 },
+                { assert shifts.size() > 1400 },
+                { assert shift_errors[shift_errors.size().intdiv(2)] < 0.1 },
+                // Most differences of COVID-19 are also found in the other patients of the hospital
+                { assert covid.size() > 300 },
+                { assert covid.count { row -> row.replicated == "yes" } > 0.8 * covid.size() },
+                // Severity can be predicted
+                { assert (severity.value as double) > 0.8 },
+                // All eight made-up variants are found
+                { assert table("pqtl/bridged_pqtl_regions.tsv")*.assay.containsAll(["IL6R", "PCSK9", "CD33", "VEGFA", "CCL2", "TNFRSF1A", "MMP3", "CD40"]) },
+                // Only the two proteins that share their variant with the disease are supported
+                { assert support.findAll { entry -> entry.value == "supported" }.keySet().sort() == ["IL6R", "PCSK9"] },
                 { assert snapshot(
+                    // All steps that ran
+                    steps,
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
                     removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
                     // All stable path name, with a relative path
-                    stable_path,
-                    // All files with stable contents
-                    stable_content
+                    getAllFilesFromDir("$outputDir", relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
                 ).match() }
             )
         }

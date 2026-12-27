@@ -618,8 +618,13 @@ The profile `cohort25` sets stricter filters, as used in published cohort studie
 If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended, since it can lead to different results on different machines dependent on the computer environment.
 
 - `test`
-  - A profile with a complete configuration for automated testing
-  - Includes links to test data so needs no other parameters
+  - A complete study that uses all steps for Olink data, with seven models, RNA, genotypes and genetic studies
+  - Its files are downloaded automatically (3.5 MB), so it needs no other parameters. They are [described here](https://github.com/bhagesh-h/affinityproteomics/blob/main/tests/data/study/README.md)
+  - Without network access, copy the folder `tests/data/` and give it with `--pipelines_testdata_base_path '<folder>/'`
+- `test_small`
+  - A small file of reference plasma (Olink Reveal) for a short test of the first steps, without models
+- `test_full`
+  - The complete file of this reference plasma, downloaded from PRIDE
 - `docker`
   - A generic configuration profile to be used with [Docker](https://docker.com/)
 - `singularity`

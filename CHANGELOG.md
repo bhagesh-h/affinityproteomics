@@ -16,6 +16,9 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - The same models and gene sets for the RNA, and a joint test of each gene set over proteins and RNA that respects the background of both
 - Activity of cytokines, pathways and transcription factors from the RNA of the same people, with your models, and a comparison of the cytokines in plasma with the response of the cells (decoupleR, CytoSig, PROGENy, CollecTRI). The container has the published responses, so this step needs no network
 - Documentation website, made from the files of the repository
+- Test profile with a complete study that is downloaded automatically: real data of COVID-19 patients, and made-up genotypes (`-profile test`). The former test is `-profile test_small`
+- Control wells of a plate that share one ID are told apart by the column `Index`, if the export has no wells
+- A model with subgroups is left out, with the reason, if the data have only one of the groups, for example RNA of a single visit
 - Validation with studies whose answer is known (`dev/validation/run.sh`, `docs/validation.md`), and a warning if the groups are not spread evenly over the plates and the model has no covariate for them
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
 - Genetic variants that change the level of a protein (`--genotypes`), with PLINK 2, regenie and susieR: near the gene and far away, the variants that could be the reason, variants that change the protein itself, and swapped samples
