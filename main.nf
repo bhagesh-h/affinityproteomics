@@ -49,6 +49,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.panel_annotation ? file(params.panel_annotation, checkIfExists: true) : [],
         params.id_match,
         params.check_only,
+        params.sdrf,
         params.lod_method,
         params.qc_only,
         params.within_normalisation,

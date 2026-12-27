@@ -1,0 +1,45 @@
+nextflow_process {
+
+    name "Test Process NPX_SDRF"
+    script "../main.nf"
+    process "NPX_SDRF"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/sdrf"
+
+    test("quality - with sample table") {
+        when {
+            process {
+                """
+                input[0] = channel.fromPath("${projectDir}/tests/data/cases/quality_samples.csv", checkIfExists: true)
+                    .map { table -> table.text.replace(',', '\\t') }
+                    .collectFile(name: 'quality_samples.tsv')
+                    .map { samples -> [[id: 'quality', product: 'explore_ht', matrix: 'serum'], file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), samples] }
+                input[1] = ['group', 'timepoint']
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out), path(process.out.sdrf[0][1]).readLines().take(3)).match()
+        }
+    }
+
+    test("quality - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [[id: 'quality', product: 'explore_ht', matrix: 'serum'], file("${projectDir}/tests/data/cases/checked1.parquet", checkIfExists: true), []]
+                input[1] = []
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

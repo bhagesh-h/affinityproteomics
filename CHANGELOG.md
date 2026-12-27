@@ -23,6 +23,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Groups of proteins that rise and fall together are described by known gene sets, and compared with the score for broken red blood cells
 - The models check if the groups differ in tube type, processing times, storage time or freeze and thaw cycles
 - The R object and the table of the assays have the result of the quality control, and the report says if the poorly detected assays would change the main directions
+- Draft of the sample table (SDRF) that PRIDE asks for when the data are submitted (`--sdrf`)
 - `--check_only` also checks if the samples can answer the questions of the models, before anything is calculated
 - The report shows single values of the clearest proteins, all samples before and after the bridging, and the spread of the values over their level
 - The share of the traits in the differences of each protein is calculated next to the other steps, which had to wait for it before

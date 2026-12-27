@@ -19,6 +19,7 @@ include { SCORES                 } from '../subworkflows/local/scores'
 include { NPX_ASSOCIATION as MODEL_CHECK } from '../modules/local/npx/association'
 include { NPX_MEDIATION          } from '../modules/local/npx/mediation'
 include { NPX_PREDICTION         } from '../modules/local/npx/prediction'
+include { NPX_SDRF               } from '../modules/local/npx/sdrf'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -42,6 +43,7 @@ workflow AFFINITYPROTEOMICS {
     panel_annotation     //    path: table with corrected names, or []
     id_match             //  string: exact or relaxed
     check_only           // boolean: report errors in the data and stop after the checks
+    sdrf                 // boolean: write a draft of the sample table for a submission to PRIDE
     lod_method           //  string: auto, negative_controls, fixed, imported or none
     qc_only              // boolean: stop after the quality control
     within_normalisation //  string: none or intensity
@@ -81,6 +83,18 @@ workflow AFFINITYPROTEOMICS {
     //
     READ_NPX(ch_samplesheet, samples, panel_annotation, id_match, check_only)
     ch_multiqc_files = ch_multiqc_files.mix(READ_NPX.out.multiqc.map { _meta, tables -> tables })
+
+    //
+    // MODULE: Draft of the sample table for a submission to PRIDE. Mass spectrometry has other rules
+    //
+    if (sdrf) {
+        def ch_described = READ_NPX.out.npx
+            .join(READ_NPX.out.samples, remainder: true)
+            .map { meta, npx, table -> [meta, npx, table ?: []] }
+            .filter { meta, _npx, _table -> meta.platform != 'massspec' }
+        NPX_SDRF(ch_described, models.map { entries -> entries.collectMany { model -> [model.trait, model.time, model.event, model.stratify_by] }.findAll().unique() })
+        ch_unfinished = ch_unfinished.mix(unfinished('Draft of the sample table for PRIDE', 'NPX_SDRF', ch_described, NPX_SDRF.out.sdrf))
+    }
 
     //
     // SUBWORKFLOW: Limit of detection, before anything is removed

@@ -69,6 +69,12 @@
                     "help_text": "Reports every problem without stopping at errors in the data. With `--models` it also checks if the samples can answer the questions. Recommended before the first full run.",
                     "fa_icon": "fas fa-clipboard-check"
                 },
+                "sdrf": {
+                    "type": "boolean",
+                    "description": "Write a draft of the sample table (SDRF) that PRIDE asks for when the data are submitted.",
+                    "help_text": "One table for each dataset, in the folder `sdrf`. Works together with `--check_only`. The draft has the age and the sex of each person, so check with your ethics approval what you may publish.",
+                    "fa_icon": "fas fa-share-square"
+                },
                 "qc_only": {
                     "type": "boolean",
                     "description": "Stop after the quality control.",

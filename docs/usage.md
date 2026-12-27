@@ -549,6 +549,7 @@ Concentrations, different sample materials and products without a method in Olin
 | `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export                     |
 | `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                                       |
 | `--check_only`       | Lists all findings, also about the design of the models, and does not stop at errors                                    |
+| `--sdrf` | Writes a draft of the sample table that PRIDE asks for, see [the output documentation](output.md#draft-for-a-submission-to-pride) |
 | `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`                           |
 | `--stop_on_error`    | Stops the run if an optional analysis fails, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing) |
 

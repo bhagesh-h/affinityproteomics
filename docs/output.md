@@ -153,6 +153,33 @@ Read it with `pandas.read_parquet()` in Python or `arrow::read_parquet()` in R. 
 | `software_version`           | Version of the vendor software                                                                                                                                                                                                                                                                                               |
 | `source_file`, `source_row`  | Where the value comes from                                                                                                                                                                                                                                                                                                   |
 
+## Draft for a submission to PRIDE
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `sdrf/`, only with `--sdrf`
+  - `<dataset>.sdrf.tsv`: one row for each measured sample and file, control wells included
+
+</details>
+
+The public archive [PRIDE](https://www.ebi.ac.uk/pride/) asks for a table that describes each sample, in the format [SDRF-Proteomics](https://github.com/bigbio/proteomics-sample-metadata). The draft follows version 2.0.0 with the templates `affinity-proteomics` and `human`. There is no draft for mass spectrometry, which has other rules.
+
+What the pipeline does not know is written as `not available`. Before you submit the table:
+
+- Fill in the disease with a name from an ontology such as MONDO, or give a column `disease` in the sample table. Healthy people are `normal`.
+- Check the organism. The draft assumes people.
+- Check the column `comment[data file]`. It must name the files that you upload.
+- Decide which information about the people you may publish. An exact age together with other information can identify a person.
+- Test the table with `parse_sdrf validate-sdrf` of [sdrf-pipelines](https://github.com/bigbio/sdrf-pipelines).
+
+| Column in the draft | Where it comes from |
+| --- | --- |
+| `characteristics[age]`, `characteristics[sex]`, `characteristics[individual]`, `characteristics[disease]` | `age` in years, `reported_sex`, `subject_id` and `disease` of the sample table |
+| Other `characteristics`, `factor value` | Traits of your models |
+| `comment[platform]`, `characteristics[sample matrix]` | `product` and `matrix` of the samplesheet |
+| `comment[panel name]`, `comment[plate]`, `comment[normalization method]`, `comment[quantification unit]` | The export |
+
 ## Limit of detection
 
 <details markdown="1">
