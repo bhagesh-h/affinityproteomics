@@ -255,6 +255,13 @@ def main():
         freeze_thaw=[handled.randrange(1, 4) for _ in case],
     ).to_csv(FOLDER / "study_handling.tsv", sep="\t", index=False, lineterminator="\n")
     people.assign(pressure=pressure, high=[int(value > 120) for value in pressure], clinic=clinic).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
+    # A common cause that was measured: "pace" changes protein 31 and the outcome. Protein 30 is really on the way from age to the outcome, protein 31 is not
+    cause = random.Random(101)
+    other_protein = data[data["assay"] == "GENE31"].set_index("sample_id")["value"]
+    pace = [other_protein[sample] - 0.04 * (age - 55) + cause.gauss(0, 0.1) for sample, age in zip(people["sample_id"], people["age"].astype("float"), strict=True)]
+    level = fmean(pace)
+    outcome = [round(120 + 8 * (protein[sample] - protein.mean()) + 8 * (one - level) + cause.gauss(0, 2), 1) for sample, one in zip(people["sample_id"], pace, strict=True)]
+    people.assign(pace=[round(one - level, 3) for one in pace], pressure=outcome).to_csv(FOLDER / "study_common_cause.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)
@@ -291,7 +298,7 @@ def main():
         ("sex", "Do proteins differ between women and men?", "reported_sex", "female", "'@batch'"),
         ("batches", "Do proteins differ between the two batches?", "dataset", "quality", "'@batch'"),
     ]))
-    write("models_wrong_column.yml", model.format(name="group_bmi", extra="  random: [subject_id]\n").replace("[age, reported_sex]", "[bmi]"))
+    write("models_wrong_column.yml", model.format(name="group_bmi", extra="  mediation:\n    outcome: age\n    outcome_type: continuous\n    order: exploratory\n    common_causes:\n      protein_outcome: [statins]\n").replace("[age, reported_sex]", "[bmi]"))
     with open(FOLDER / "plain.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(content)
 

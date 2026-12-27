@@ -49,6 +49,32 @@ nextflow_process {
         }
     }
 
+    test("study - common cause of one relation") {
+        when {
+            process {
+                """
+                def model = [name: 'plain', question: 'Which proteins lie between age and blood pressure?', trait: 'age', trait_type: 'continuous', subset: [column: 'timepoint', equals: 'V1'], mediation: [outcome: 'pressure', outcome_type: 'continuous', order: 'in_time']]
+                def known = model + [name: 'known', mediation: model.mediation + [common_causes: [protein_outcome: ['pace']]]]
+                input[0] = channel.of([[id: 'study'], model], [[id: 'study'], known], [[id: 'study_groups', groups: true], known]).map { meta, one -> [meta, file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), one] }
+                input[1] = file("${projectDir}/tests/data/cases/study_common_cause.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            def possible = process.out.mediation.collectEntries { meta, model, table ->
+                def lines = path(table).readLines().collect { line -> line.split('\t', -1).toList() }
+                [[meta.id, model.name].join(' '), lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }.findAll { row -> row.on_the_way == 'possible' }.collect { row -> row.assay }.sort()]
+            }
+            // Without the common cause a second protein is named by mistake
+            assert possible['study plain'] == ['GENE30', 'GENE31']
+            assert possible['study known'] == ['GENE30']
+            // Groups of proteins have the same calculation and their own words
+            assert possible['study_groups known'] == ['GENE30']
+            assert path(process.out.json.find { meta, _model, _file -> meta.groups }[2]).json.sentence == '1 of 260 groups of proteins could lie on the way from age to pressure.'
+        }
+    }
+
     test("study - stub") {
         options "-stub"
         when {

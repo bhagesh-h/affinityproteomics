@@ -8,4 +8,9 @@
     down: lower in cases
   covariates: [bmi]
   min_n: 6
-  random: [subject_id]
+  mediation:
+    outcome: age
+    outcome_type: continuous
+    order: exploratory
+    common_causes:
+      protein_outcome: [statins]

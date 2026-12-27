@@ -492,9 +492,10 @@ for (path in found) {
     table <- head(table[!is.na(table$indirect_effect), ], 20)
     if (nrow(table)) {
         table$assay <- reorder(factor(table$assay), table$indirect_effect)
-        print(ggplot(table, aes(indirect_effect, assay)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = indirect_low, xmax = indirect_high), colour = "#0072B2") + labs(x = paste0("Change of ", one$outcome, " through the protein, for ", one$step), y = NULL) + theme_minimal(base_size = 12))
+        print(ggplot(table, aes(indirect_effect, assay)) + geom_vline(xintercept = 0, linetype = 2, colour = "grey60") + geom_pointrange(aes(xmin = indirect_low, xmax = indirect_high), colour = "#0072B2") + labs(x = paste0("Change of ", one$outcome, " through the ", if (is.null(one$thing)) "protein" else one$thing, ", for ", one$step), y = NULL) + theme_minimal(base_size = 12))
         cat("\n\n")
-        print(knitr::kable(table[order(table$p), c("assay", "fdr", "indirect_effect", "total_effect", "percent_through_protein", "e_value_of_interval")], digits = 3, row.names = FALSE, col.names = c("Protein", "FDR", "Through the protein", "Whole effect", "Percent through the protein", "E-value")))
+        thing <- if (identical(one$thing, "group of proteins")) "group" else "protein"
+        print(knitr::kable(table[order(table$p), c("assay", "fdr", "indirect_effect", "total_effect", "percent_through_protein", "e_value_of_interval")], digits = 3, row.names = FALSE, col.names = c(tools::toTitleCase(thing), "FDR", paste("Through the", thing), "Whole effect", paste("Percent through the", thing), "E-value")))
         cat("\n\n")
     }
     cat("**Limits:**\n\n", paste0("- ", one$notes, "\n"), "\n", sep = "")

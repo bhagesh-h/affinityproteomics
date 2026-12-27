@@ -466,6 +466,8 @@
                 "mediation",
                 "mediation/bridged_age_mediation.json",
                 "mediation/bridged_age_mediation.tsv",
+                "mediation/bridged_groups_age_mediation.json",
+                "mediation/bridged_groups_age_mediation.tsv",
                 "multiomics",
                 "multiomics/activity",
                 "multiomics/activity/activity_signatures.tsv.gz",
@@ -671,7 +673,7 @@
                 "report/study_report.html"
             ]
         ],
-        "timestamp": "2026-12-27T17:02:12.691295661",
+        "timestamp": "2026-12-27T18:39:35.187417307",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

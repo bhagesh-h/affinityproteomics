@@ -699,6 +699,7 @@ The activity says how much a sample looks like cells after contact with a cytoki
 
 - `mediation/`, only for models with `mediation`
   - `<analysis>_<model>_mediation.tsv`: one row for each protein
+  - `<analysis>_groups_<model>_mediation.tsv`: the same for the [groups of proteins](#protein-groups) that rise and fall together
   - `<analysis>_<model>_mediation.json`: the result in words, with its limits
 
 </details>

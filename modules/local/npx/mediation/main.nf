@@ -31,6 +31,7 @@ process NPX_MEDIATION {
         --samples ${samples} \\
         --model model.json \\
         --analysis ${meta.id} \\
+        ${meta.groups ? '--groups yes' : ''} \\
         --cpus ${task.cpus} \\
         --prefix ${prefix} \\
         ${args}
