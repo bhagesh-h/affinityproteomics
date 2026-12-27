@@ -196,7 +196,21 @@ An exposure can change a protein, and the protein can change an outcome. `mediat
 
 - `outcome` is a column of the sample table, `outcome_type` is `binary` (0 or 1) or `continuous`.
 - `order: in_time` confirms that the exposure came before the protein, and the protein before the outcome. If everything was measured on the same day, use `exploratory`. The data cannot show the order, and the result is marked.
-- The covariates must contain every known common cause of the exposure, the protein and the outcome.
+- The covariates must contain every known common cause of the exposure, the protein and the outcome. They are used in both steps.
+- `common_causes` (optional) lists columns that belong to one relation only, for example a drug that changes a protein and the outcome, but not the exposure. The lists are `exposure_protein`, `exposure_outcome` and `protein_outcome`:
+
+  ```yaml title="models.yml"
+  mediation:
+    outcome: diabetes
+    outcome_type: binary
+    order: in_time
+    common_causes:
+      protein_outcome: [statins]
+  ```
+
+  Never list something that the exposure itself changes. Then the result is wrong, with or without it.
+
+- The [groups of proteins](output.md#protein-groups) that rise and fall together are tested in the same way. This needs fewer tests than single proteins.
 - Each person counts once, and at least 50 people are needed.
 
 ## Limit of detection

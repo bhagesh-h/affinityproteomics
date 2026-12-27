@@ -400,7 +400,8 @@ def validateModels(models, sample_rows) {
     }
     entries.each { model ->
         def fixed = (model.covariates ?: []).findAll { covariate -> !covariate.startsWith('@') }
-        def named = [model.trait, model.time, model.event, model.interaction, model.stratify_by, model.subset?.column, model.mediation?.outcome] + fixed + (model.random ?: [])
+        def causes = (model.mediation?.common_causes ?: [:]).values().flatten().unique()
+        def named = [model.trait, model.time, model.event, model.interaction, model.stratify_by, model.subset?.column, model.mediation?.outcome] + fixed + causes + (model.random ?: [])
         def missing = named.findAll { column -> column && !(column in columns) }.unique()
         if (missing) {
             problems << "model '${model.name}' uses columns that are not in the sample table: ${missing.join(', ')}"
@@ -423,6 +424,9 @@ def validateModels(models, sample_rows) {
         }
         if (model.mediation && model.mediation.outcome in [model.trait] + fixed) {
             problems << "model '${model.name}': the outcome of the mediation is also the trait or a covariate"
+        }
+        if (causes.any { cause -> cause in [model.trait, model.mediation.outcome] }) {
+            problems << "model '${model.name}': the exposure or the outcome of the mediation is also among its 'common_causes'"
         }
         if (model.prediction && model.random) {
             problems << "model '${model.name}': a prediction needs one sample for each person. Choose one time point with 'subset' and leave out 'random'"

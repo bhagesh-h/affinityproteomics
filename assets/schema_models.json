@@ -196,10 +196,28 @@
                     "order": {
                         "type": "string",
                         "enum": ["in_time", "exploratory"]
+                    },
+                    "common_causes": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "exposure_protein": {
+                                "type": "array",
+                                "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._]*$" }
+                            },
+                            "exposure_outcome": {
+                                "type": "array",
+                                "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._]*$" }
+                            },
+                            "protein_outcome": {
+                                "type": "array",
+                                "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._]*$" }
+                            }
+                        }
                     }
                 },
                 "required": ["outcome", "outcome_type", "order"],
-                "errorMessage": "mediation needs outcome (a column), outcome_type (binary or continuous) and order: in_time if the exposure came before the protein and the protein before the outcome, otherwise exploratory"
+                "errorMessage": "mediation needs outcome (a column), outcome_type (binary or continuous) and order: in_time if the exposure came before the protein and the protein before the outcome, otherwise exploratory. common_causes can list columns under exposure_protein, exposure_outcome and protein_outcome"
             },
             "min_n": {
                 "type": "integer",

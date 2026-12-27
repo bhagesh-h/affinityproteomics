@@ -196,6 +196,13 @@ def main():
     with open(FOLDER / "quality2.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(text(second).encode())
     write("bridge_samples.csv", "\n".join(",".join(row) for row in both) + "\n")
+    # Two products that are connected with the tables of OlinkAnalyze
+    products, people = two_products()
+    for name, rows_of_product in products.items():
+        with open(FOLDER / f"product_{name}.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
+            handle.write(text(rows_of_product).encode())
+    write("products_samples.csv", "\n".join(",".join(row) for row in people) + "\n")
+    write("samplesheet_products.csv", "dataset,npx_file,product,matrix\nolder,product_older.csv.gz,explore3072,serum\nnewest,product_newest.csv.gz,explore_ht,serum\n")
     # Independent study for the artificial one: assays 0 to 59 except 5. Number 3 is lower instead of higher, number 7 hardly differs
     other = random.Random(5)
     lines = [("group_v1", f"Q{40000 + assay}", (-0.7 if assay == 3 else 0.1 if assay == 7 else 0.8 * (assay < 20) - 0.6 * (20 <= assay < 30)) + other.gauss(0, 0.05), 0.15) for assay in range(60) if assay != 5]
@@ -248,6 +255,13 @@ def main():
         freeze_thaw=[handled.randrange(1, 4) for _ in case],
     ).to_csv(FOLDER / "study_handling.tsv", sep="\t", index=False, lineterminator="\n")
     people.assign(pressure=pressure, high=[int(value > 120) for value in pressure], clinic=clinic).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
+    # A common cause that was measured: "pace" changes protein 31 and the outcome. Protein 30 is really on the way from age to the outcome, protein 31 is not
+    cause = random.Random(101)
+    other_protein = data[data["assay"] == "GENE31"].set_index("sample_id")["value"]
+    pace = [other_protein[sample] - 0.04 * (age - 55) + cause.gauss(0, 0.1) for sample, age in zip(people["sample_id"], people["age"].astype("float"), strict=True)]
+    level = fmean(pace)
+    outcome = [round(120 + 8 * (protein[sample] - protein.mean()) + 8 * (one - level) + cause.gauss(0, 2), 1) for sample, one in zip(people["sample_id"], pace, strict=True)]
+    people.assign(pace=[round(one - level, 3) for one in pace], pressure=outcome).to_csv(FOLDER / "study_common_cause.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
     ages = random.Random(3)
@@ -284,7 +298,7 @@ def main():
         ("sex", "Do proteins differ between women and men?", "reported_sex", "female", "'@batch'"),
         ("batches", "Do proteins differ between the two batches?", "dataset", "quality", "'@batch'"),
     ]))
-    write("models_wrong_column.yml", model.format(name="group_bmi", extra="  random: [subject_id]\n").replace("[age, reported_sex]", "[bmi]"))
+    write("models_wrong_column.yml", model.format(name="group_bmi", extra="  mediation:\n    outcome: age\n    outcome_type: continuous\n    order: exploratory\n    common_causes:\n      protein_outcome: [statins]\n").replace("[age, reported_sex]", "[bmi]"))
     with open(FOLDER / "plain.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(content)
 
@@ -403,6 +417,44 @@ def second_batch(table, samples):
     for number, new in enumerate(others.values(), 21):
         people.append(["quality2", new, f"P{number}", "V1", "male" if number % 2 else "female", "case" if number % 4 < 2 else "control", "", "false", ""])
     return batch, [head, *rows, *people]
+
+
+def two_products():
+    """The same samples on Explore 3072 and Explore HT: 40 people on both, 20 others on each. Made-up values, real Olink IDs.
+
+    Returns both exports and the sample table. What is planted:
+      every assay   its own difference between the products
+      ATF4          the two products do not measure the same
+      TNF, CXCL8    on four panels of Explore 3072. The panel with the ID of BEST fits best to Explore HT
+    """
+    numbers = random.Random(61)
+    single = "OID40770 OID20117 P08319 ADH4,OID40835 OID31162 P18848 ATF4,OID40981 OID30796 O76039 CDKL5,OID40986 OID20052 P17676 CEBPB,OID41012 OID20054 O96017 CHEK2,OID41032 OID20118 P09496 CLTA,OID41054 OID20055 P34998 CRHR1,OID41077 OID30420 Q8N907 DAND5,OID41129 OID20059 Q9NRD8 DUOX2,OID41142 OID30421 P24530 EDNRB,OID41215 OID20791 P53539 FOSB,OID41296 OID20051 P61978 HNRNPK"
+    several = "OID43204 OID20074 P01375 TNF,OID43204 OID20473 P01375 TNF,OID43204 OID20848 P01375 TNF,OID43204 OID21237 P01375 TNF,OID43586 OID20153 P10145 CXCL8,OID43586 OID20631 P10145 CXCL8,OID43586 OID20997 P10145 CXCL8,OID43586 OID21430 P10145 CXCL8"
+    best = {"OID20848", "OID20153"}
+    assays = [entry.split() for entry in f"{single},{several}".split(",")]
+    panel = {"OID20": "Cardiometabolic", "OID21": "Oncology", "OID30": "Cardiometabolic_II", "OID31": "Neurology_II"}
+    tables, people = {"older": [], "newest": []}, [["dataset", "sample_id", "subject_id", "timepoint"]]
+    own = {(person, gene): numbers.gauss(0, 1) for person in range(80) for *_, gene in assays}
+    for dataset, group in (("older", range(60)), ("newest", [*range(40), *range(60, 80)])):
+        new = dataset == "newest"
+        wells = [(f"{'N' if new else 'E'}{person:03d}", person) for person in group] + [(f"SAMPLE_CONTROL_{number}", None) for number in (1, 2, 3)]
+        people += [[dataset, sample, f"P{person:03d}", "V1"] for sample, person in wells if person is not None]
+        seen = set()
+        for ht, older, uniprot, gene in assays:
+            name = ht if new else older
+            if name in seen:
+                continue
+            seen.add(name)
+            level = numbers.uniform(1, 5)
+            noise = 0.15 if new or gene not in ("TNF", "CXCL8") or older in best else 0.8
+            for sample, person in wells:
+                value = level + (numbers.gauss(0, 1) if gene == "ATF4" and new and person is not None else own.get((person, gene), 0)) + numbers.gauss(0, noise)
+                tables[dataset].append({
+                    "SampleID": sample, "SampleType": "SAMPLE" if person is not None else "SAMPLE_CONTROL", "WellID": "", "PlateID": f"{dataset}_1", "OlinkID": name, "UniProt": uniprot, "Assay": gene, "AssayType": "assay",
+                    "Panel": "Explore_HT" if new else panel[older[:5]], "Block": "1", "Panel_Lot_Nr": "B1", "NPX": f"{value:.4f}", "LOD": f"{level - 9:.4f}", "Normalization": "Plate control",
+                    "SampleQC": "PASS", "AssayQC": "PASS",
+                })  # fmt: skip
+    return tables, people
 
 
 def effect_study():

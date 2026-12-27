@@ -172,9 +172,11 @@ workflow AFFINITYPROTEOMICS {
                 )
 
                 //
-                // MODULE: Proteins that could lie between an exposure and an outcome, for the models that ask for it
+                // MODULE: Proteins, and groups of them, that could lie between an exposure and an outcome, for the models that ask for it
                 //
-                def ch_mediation = BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.mediation } })
+                def ch_mediation = BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }
+                    .mix(EXPLORE.out.group_npx.map { meta, npx -> [[id: "${meta.id}_groups".toString(), groups: true], npx] })
+                    .combine(models.flatMap { entries -> entries.findAll { model -> model.mediation } })
                 NPX_MEDIATION(
                     ch_mediation,
                     READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
@@ -259,7 +261,7 @@ workflow AFFINITYPROTEOMICS {
                     context_annotation,
                     disease_profiles,
                     GENETICS.out.genetics,
-                    NPX_MEDIATION.out.mediation.map { meta, _model, table -> [meta, table] },
+                    NPX_MEDIATION.out.mediation.filter { meta, _model, _table -> !meta.groups }.map { meta, _model, table -> [meta, table] },
                     GENOTYPES.out.regions,
                     ch_unfinished
                 )

@@ -1,0 +1,107 @@
+{
+    "two products with 40 shared samples": {
+        "content": [
+            {
+                "NPX_ASSAYQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_BRIDGE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_BRIDGEPLAN": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_CHECK": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_EXPLORE": {
+                    "R": "4.5.3",
+                    "SummarizedExperiment": "1.40.0"
+                },
+                "NPX_HARMONISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_IDENTITY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_INSPECT": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_LOD": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_MODULES": {
+                    "R": "4.5.3",
+                    "WGCNA": 1.74
+                },
+                "NPX_NORMALISE": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_PLATFORMS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
+                "NPX_QCSUMMARY": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_SAMPLEQC": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
+                "NPX_VARIANCE": {
+                    "R": "4.5.3",
+                    "variancePartition": "1.40.2"
+                },
+                "OLINKANALYZE_BRIDGE": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_CLEANNPX": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "OLINKANALYZE_LOD": {
+                    "OlinkAnalyze": "5.1.0",
+                    "R": "4.5.3",
+                    "arrow": "26.0.1.1"
+                },
+                "Workflow": {
+                    "bhagesh-h/affinityproteomics": "v0.1.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-27T17:57:58.724939064",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

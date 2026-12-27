@@ -1,0 +1,38 @@
+nextflow_pipeline {
+
+    name "Test the bridging of two products"
+    script "../main.nf"
+    tag "pipeline"
+    tag "bridge"
+
+    test("two products with 40 shared samples") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_products.csv"
+                samples = "$projectDir/tests/data/cases/products_samples.csv"
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            def table = { name ->
+                def lines = path("$outputDir/bridging/${name}").readLines().collect { line -> line.split("\t", -1) }
+                lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            }
+            def plan = table("bridged_bridge_plan.tsv")
+            def pairs = table("bridged_bridge_quality.tsv").findAll { row -> row.used == "yes" }
+            assert workflow.success
+            // The newer product is the reference
+            assert plan.collect { row -> [row.dataset, row.reference, row.kind, row.bridge_samples, row.connected] } == [["older", "newest", "different products", "40", "yes"]]
+            // Every protein is used once, and of the four assays on the older product the best one
+            assert pairs.size() == 14
+            assert pairs.findAll { row -> row.assay in ["TNF", "CXCL8"] }.collect { row -> row.feature_id }.sort() == ["OID20153", "OID20848"]
+            assert pairs.every { row -> row.method == "median centring" }
+            // The products do not measure the same for one protein. All others are connected well
+            assert pairs.findAll { row -> row.result == "poor" }*.assay == ["ATF4"]
+            assert pairs.findAll { row -> row.result == "good" }.every { row -> (row.difference_held_out as double) < 0.15 }
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml")
+            ).match()
+        }
+    }
+}

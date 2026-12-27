@@ -18,6 +18,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Documentation website, made from the files of the repository
 - Test profile with a complete study that is downloaded automatically: real data of COVID-19 patients, and made-up genotypes (`-profile test`). The former test is `-profile test_small`
 - Control wells of a plate that share one ID are told apart by the column `Index`, if the export has no wells
+- Mediation with groups of proteins, and with common causes of single relations (`common_causes`). A mediation without covariates no longer stops with an error
 - Genotypes can be a BGEN file
 - Groups of proteins that rise and fall together are described by known gene sets, and compared with the score for broken red blood cells
 - The models check if the groups differ in tube type, processing times, storage time or freeze and thaw cycles

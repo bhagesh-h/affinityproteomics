@@ -1,8 +1,9 @@
 #!/usr/bin/env Rscript
 #
 # How much of the effect of an exposure on an outcome could run through a protein?
-#   exposure to protein   linear model with the covariates of the model
-#   protein to outcome    linear or logistic model with the exposure, the covariates, and exposure times protein
+#   exposure to protein   linear model with the covariates of the model and the common causes of exposure and protein
+#   protein to outcome    linear or logistic model with the exposure, exposure times protein, the covariates, and the common causes
+#                         of the outcome with the exposure or the protein
 #   indirect effect       averaged over the people: what changes if only the protein changes as the exposure changes it
 #   interval              the people are drawn again with repetition
 #   weak point            how strong an unknown common cause of protein and outcome must be to explain the result (E-value)
@@ -14,6 +15,9 @@ FDR <- as.numeric(option("fdr", "0.05"))
 DRAWS <- as.integer(option("draws", "1000"))
 MOST <- 50 # proteins that get an indirect effect with an interval
 SMALLEST <- 50 # people
+# The same for groups of proteins that rise and fall together. Only the words differ
+THING <- if (identical(option("groups"), "yes")) "group of proteins" else "protein"
+THINGS <- if (identical(option("groups"), "yes")) "groups of proteins" else "proteins"
 RNGkind("L'Ecuyer-CMRG")
 set.seed(as.integer(option("seed", "1")))
 
@@ -34,7 +38,8 @@ finish <- function(status, reason, facts = list(), results = NULL) {
 data <- load_values(args[["npx"]])
 covariates <- as.character(unlist(model[["covariates"]]))
 covariates <- covariates[!startsWith(covariates, "@")]
-people <- load_people(args[["samples"]], data[["key"]], model, c(model[["trait"]], asked[["outcome"]], covariates))
+causes <- lapply(asked[["common_causes"]], function(x) as.character(unlist(x)))
+people <- load_people(args[["samples"]], data[["key"]], model, unique(c(model[["trait"]], asked[["outcome"]], covariates, unlist(causes, use.names = FALSE))))
 if (nrow(people) < SMALLEST) finish("skipped", paste0("only ", nrow(people), " people have all values, and at least ", SMALLEST, " are needed"))
 if (model[["trait_type"]] == "binary") {
     level <- setdiff(unique(people[[model[["trait"]]]]), as.character(model[["reference"]]))
@@ -51,23 +56,26 @@ if (anyNA(outcome)) finish("skipped", paste0("the outcome '", asked[["outcome"]]
 if (binary && !all(outcome %in% 0:1)) finish("skipped", paste0("the outcome '", asked[["outcome"]], "' must be 0 or 1"))
 if (binary && min(table(factor(outcome, 0:1))) < 20) finish("skipped", "fewer than 20 people with or without the outcome")
 if (length(unique(exposure)) < 2 || length(unique(outcome)) < 2) finish("skipped", "the exposure or the outcome is the same for everybody")
-Z <- design_of(people, covariates)
-if (length(unique(people[["dataset"]])) > 1) Z <- cbind(Z, model.matrix(~dataset, people)[, -1, drop = FALSE])
+batch <- if (length(unique(people[["dataset"]])) > 1) model.matrix(~dataset, people)[, -1, drop = FALSE]
+# One set of columns for each of the two steps
+Z_protein <- cbind(design_of(people, unique(c(covariates, causes[["exposure_protein"]]))), batch)
+Z_outcome <- cbind(design_of(people, unique(c(covariates, causes[["exposure_outcome"]], causes[["protein_outcome"]]))), batch)
 known <- one_assay(data)
 X <- matrix_of(data, people, known)
 X <- X[, colSums(!is.na(X)) >= SMALLEST, drop = FALSE]
 X <- X[, apply(X, 2, sd, na.rm = TRUE) > 0, drop = FALSE]
-if (!ncol(X)) finish("skipped", "no protein has enough values")
+if (!ncol(X)) finish("skipped", paste("no", THING, "has enough values"))
 
 # --- which proteins lie on the way? ------------------------------------------------------------------------
 
 # Both steps must be there. The larger P value of the two is a careful test of both together
 family <- if (binary) binomial() else gaussian()
+# One matrix for each step, because lm() cannot use a matrix without columns, as in a model without covariates
 steps <- do.call(rbind, parallel::mclapply(seq_len(ncol(X)), function(j) {
     ok <- !is.na(X[, j])
     m <- (X[ok, j] - mean(X[ok, j])) / sd(X[ok, j])
-    first <- summary(lm(m ~ exposure[ok] + Z[ok, , drop = FALSE]))[["coefficients"]]
-    second <- summary(suppressWarnings(glm(outcome[ok] ~ m + exposure[ok] + Z[ok, , drop = FALSE], family = family)))[["coefficients"]]
+    first <- summary(lm(m ~ cbind(exposure, Z_protein)[ok, , drop = FALSE]))[["coefficients"]]
+    second <- summary(suppressWarnings(glm(outcome[ok] ~ cbind(m, cbind(exposure, Z_outcome)[ok, , drop = FALSE]), family = family)))[["coefficients"]]
     c(people = sum(ok), exposure_to_protein = first[2, 1], exposure_to_protein_p = first[2, 4], protein_to_outcome = second[2, 1], protein_to_outcome_p = second[2, 4])
 }, mc.cores = CPUS))
 at <- match(colnames(X), known[["feature_id"]])
@@ -82,9 +90,10 @@ results[["on_the_way"]] <- ifelse(results[["fdr"]] < FDR, "possible", "not shown
 effects <- function(i, j) {
     m <- X[i, j]
     x <- exposure[i]
-    z <- cbind(1, Z[i, , drop = FALSE])
-    one <- lm.fit(cbind(x, z), m)
-    M <- cbind(m, x, m * x, z)
+    z_protein <- cbind(1, Z_protein[i, , drop = FALSE])
+    z_outcome <- cbind(1, Z_outcome[i, , drop = FALSE])
+    one <- lm.fit(cbind(x, z_protein), m)
+    M <- cbind(m, x, m * x, z_outcome)
     two <- if (binary) suppressWarnings(glm.fit(M, outcome[i], family = binomial())) else lm.fit(M, outcome[i])
     a <- ifelse(is.na(coef(one)), 0, coef(one))
     b <- ifelse(is.na(coef(two)), 0, coef(two))
@@ -92,8 +101,8 @@ effects <- function(i, j) {
     rest <- if (binary) quantile(one[["residuals"]], (seq_len(15) - 0.5) / 15, names = FALSE) else 0
     low <- if (all(x %in% 0:1)) 0 else mean(x) - 0.5
     mean_of <- function(at, protein_at) {
-        base <- drop(a[1] * protein_at + z %*% a[-1])
-        line <- drop(b[2] * at + z %*% b[-(1:3)])
+        base <- drop(a[1] * protein_at + z_protein %*% a[-1])
+        line <- drop(b[2] * at + z_outcome %*% b[-(1:3)])
         mean(vapply(rest, function(r) mean((if (binary) plogis else identity)(line + (b[1] + b[3] * at) * (base + r))), 0))
     }
     with_all <- mean_of(low + 1, low + 1)
@@ -103,7 +112,7 @@ effects <- function(i, j) {
 }
 chosen <- which(results[["fdr"]] < FDR)
 chosen <- chosen[order(results[["p"]][chosen])][seq_len(min(MOST, length(chosen)))]
-if (length(chosen) < sum(results[["fdr"]] < FDR)) note("The size of the effect was calculated for the ", MOST, " proteins with the smallest P values")
+if (length(chosen) < sum(results[["fdr"]] < FDR)) note("The size of the effect was calculated for the ", MOST, " ", THINGS, " with the smallest P values")
 found <- parallel::mclapply(chosen, function(j) {
     ok <- which(!is.na(X[, j]))
     now <- effects(ok, j)
@@ -128,9 +137,9 @@ results <- results[order(results[["p"]], results[["feature_id"]], method = "radi
 
 possible <- sum(results[["fdr"]] < FDR)
 in_time <- asked[["order"]] == "in_time"
-sentence <- paste0(if (possible) paste0(possible, " of ", nrow(results), " proteins could lie on the way from ", model[["trait"]], " to ", asked[["outcome"]]) else paste0("No protein was found on the way from ", model[["trait"]], " to ", asked[["outcome"]]), ".")
+sentence <- paste0(if (possible) paste0(possible, " of ", nrow(results), " ", THINGS, " could lie on the way from ", model[["trait"]], " to ", asked[["outcome"]]) else paste0("No ", THING, " was found on the way from ", model[["trait"]], " to ", asked[["outcome"]]), ".")
 if (!in_time) note("Exploratory only: it is not confirmed that the exposure came before the protein and the protein before the outcome. The outcome may have changed the protein, and the data would look the same")
-if (!length(covariates)) note("The model has no covariates. Every common cause of exposure, protein and outcome, for example age, can look like an effect through the protein")
-note("Each protein was tested alone. Proteins that rise and fall together share the same effect, so the percentages must not be added")
+if (!length(c(covariates, unlist(causes)))) note("The model has no covariates. Every common cause of exposure, protein and outcome, for example age, can look like an effect through the protein")
+note(if (THING == "protein") "Each protein was tested alone. Proteins that rise and fall together share the same effect, so the percentages must not be added" else "Each group is one number for a person, which stands for all proteins of the group. It does not show which of them matters")
 note("Common causes that were not measured can explain the result. The E-value says how strong they must be: close to 1 means that a weak one is enough")
-finish("done", "", list(step = step, outcome_type = asked[["outcome_type"]], sentence = sentence, people = nrow(people), tested = nrow(results), possible = possible, covariates = as.list(covariates)), results)
+finish("done", "", list(step = step, outcome_type = asked[["outcome_type"]], sentence = sentence, people = nrow(people), tested = nrow(results), possible = possible, covariates = as.list(covariates), common_causes = if (length(causes)) lapply(causes, as.list), thing = THING), results)

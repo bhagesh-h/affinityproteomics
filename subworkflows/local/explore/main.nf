@@ -38,10 +38,12 @@ workflow EXPLORE {
     def ch_groups = channel.empty()
     def ch_members = channel.empty()
     def ch_group_results = channel.empty()
+    def ch_group_npx = channel.empty()
     if (!skip_modules) {
         NPX_MODULES(NPX_EXPLORE.out.experiment)
         ch_groups = NPX_MODULES.out.modules
         ch_members = NPX_MODULES.out.members
+        ch_group_npx = NPX_MODULES.out.npx
         def ch_joint = models.flatMap { entries -> entries.findAll { model -> model.strategy != 'meta' } }
         def ch_input = NPX_MODULES.out.npx.combine(ch_joint)
         GROUP_ASSOCIATION(ch_input, ch_tables[0], ch_tables[1], [])
@@ -62,6 +64,7 @@ workflow EXPLORE {
     variance      = NPX_VARIANCE.out.variance     // channel: [ val(meta), path(tsv) ]
     groups        = ch_groups                     // channel: [ val(meta), path(tsv) ]
     members       = ch_members                    // channel: [ val(meta), path(tsv) ]
+    group_npx     = ch_group_npx                  // channel: [ val(meta), path(parquet) ]
     group_results = ch_group_results              // channel: [ val(meta), val(model), path(tsv) ]
     unfinished    = ch_unfinished                 // channel: [ val(what), val(step) ], tasks that stopped with an error
 }
