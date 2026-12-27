@@ -70,6 +70,31 @@ nextflow_workflow {
         }
     }
 
+    test("a BGEN file gives the same results as the VCF file") {
+        when {
+            workflow {
+                """
+                def cases = "${projectDir}/tests/data/cases"
+                def common = [samples: file("\${cases}/genotype_samples.csv", checkIfExists: true), positions: file("\${cases}/gene_positions.csv", checkIfExists: true), consequences: [], published: []]
+                input[0] = channel.of([[id: 'study'], file("\${cases}/study.parquet", checkIfExists: true)])
+                input[1] = channel.of([[id: 'study'], file("\${cases}/study_samples.tsv", checkIfExists: true)])
+                input[2] = channel.of([[id: 'study'], file("\${cases}/study_features.tsv", checkIfExists: true)])
+                input[3] = channel.value(common + [files: [file("\${cases}/genotypes.bgen", checkIfExists: true), file("\${cases}/genotypes.sample", checkIfExists: true)]])
+                """
+            }
+        }
+        then {
+            def lines = path(workflow.out.regions[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            def regions = lines.drop(1).collect { line -> [lines[0], line].transpose().collectEntries() }
+            def near = regions.findAll { row -> row.type == 'cis' }.collect { row -> row.uniprot }
+            assert workflow.success
+            assert near.intersect((100..124).collect { number -> "Q40${number}".toString() }).size() >= 23
+            // The alleles are the right way round
+            assert regions.find { row -> row.type == 'trans' }.variant == '2:9010000:A:G'
+            assert snapshot(regions.collect { row -> [row.uniprot, row.variant] }).match()
+        }
+    }
+
     test("variants near the gene - stub") {
         options "-stub"
         when {

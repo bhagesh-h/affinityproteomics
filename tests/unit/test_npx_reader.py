@@ -84,7 +84,7 @@ class Reader(unittest.TestCase):
                 step, "--input", CASES / file, "--inspect", "i.json", "--dataset", "cases", "--prefix", "x",
                 "--platforms", REPO / "assets/platforms.yml", "--synonyms", REPO / "assets/column_synonyms.tsv", *arguments, cwd=self.work,
             )  # fmt: skip
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 2)  # a mistake in the input always stops the run
         self.assertTrue(result.stderr.startswith("ERROR: "), result.stderr)
         self.assertNotIn("Traceback", result.stderr)
         return result.stderr
@@ -413,7 +413,7 @@ class Lod(Reader):
         self.assertTrue(data["below_lod"].isna().all())
 
     def test_requested_source_that_is_not_possible(self):
-        message = self.lod("negative_controls.csv", product="explore_ht", method="imported", expect=1)
+        message = self.lod("negative_controls.csv", product="explore_ht", method="imported", expect=2)
         self.assertIn("--lod_method imported is not possible: the export has no LOD values", message)
 
     def test_no_value_is_changed(self):
@@ -453,9 +453,9 @@ class Programs(unittest.TestCase):
 
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as folder:
-            for body, code, message in (("print('done')", 0, ""), ("raise InputError('wrong file')", 1, "ERROR: wrong file\n"), ("raise ValueError('bug')", 1, "ValueError: bug\n")):
+            for body, code, message in (("print('done')", 0, ""), ("raise InputError('wrong file')", 2, "ERROR: wrong file\n"), ("raise SourceError('no network')", 1, "ERROR: no network\n"), ("raise ValueError('bug')", 1, "ValueError: bug\n")):
                 path = Path(folder) / "program.py"
-                path.write_text(f"import sys\nsys.path.insert(0, {str(REPO / 'bin')!r})\nfrom npx_common import InputError, run\n\n\ndef main():\n    {body}\n\n\nrun(main)\n")
+                path.write_text(f"import sys\nsys.path.insert(0, {str(REPO / 'bin')!r})\nfrom npx_common import InputError, SourceError, run\n\n\ndef main():\n    {body}\n\n\nrun(main)\n")
                 result = subprocess.run([sys.executable, path], capture_output=True, text=True, check=False, timeout=60)
                 self.assertEqual(result.returncode, code)
                 self.assertTrue(result.stderr.endswith(message), result.stderr)

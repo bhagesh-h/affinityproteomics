@@ -25,7 +25,7 @@ write_tsv <- function(table, name) {
     write.table(table, paste0(PREFIX, name), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
 }
 empty <- function(names) as.data.frame(setNames(rep(list(character()), length(names)), names))
-finish <- function(note, members = empty(c("feature_id", "assay", "module", "membership")), modules = empty(c("module", "proteins", "stability", "kept", "top_proteins")), scores = empty(c("sample", "module"))) {
+finish <- function(note, members = empty(c("feature_id", "assay", "module", "membership")), modules = empty(c("module", "proteins", "stability", "kept", "red_cell_correlation", "red_cell_p", "top_proteins")), scores = empty(c("sample", "module"))) {
     write_tsv(members, "_members.tsv")
     write_tsv(modules, "_modules.tsv")
     write_tsv(scores, "_module_scores.tsv")
@@ -119,9 +119,18 @@ colnames(eigen) <- names[as.character(found)]
 member <- vapply(seq_len(nrow(values)), function(i) if (label[i] == 0) NA_real_ else cor(values[i, ], eigen[first, names[as.character(label[i])]]), numeric(1))
 members <- data.frame(features[match(rownames(values), features[["feature_id"]]), c("feature_id", "uniprot", "assay")], module = ifelse(label == 0, "", names[as.character(label)]), membership = member)
 members <- members[order(members[["module"]] == "", nchar(members[["module"]]), members[["module"]], -members[["membership"]], members[["feature_id"]], method = "radix"), ]
+# Broken red blood cells make a group of their own, which is not biology of the people
+red_cells <- suppressWarnings(as.numeric(info[["red_cell_score"]]))[first]
+red_cell_link <- function(score) {
+    ok <- is.finite(red_cells)
+    if (sum(ok) < 10 || sd(red_cells[ok]) == 0) return(c(NA_real_, NA_real_))
+    test <- suppressWarnings(cor.test(score[first][ok], red_cells[ok], method = "spearman", exact = FALSE))
+    c(test[["estimate"]], test[["p.value"]])
+}
 modules <- do.call(rbind, lapply(order, function(k) {
     own <- members[members[["module"]] == names[as.character(found[k])], ]
-    data.frame(module = own[["module"]][1], proteins = nrow(own), stability = stability[k], kept = if (stability[k] >= MIN_STABLE) "yes" else "no", top_proteins = paste(head(own[["assay"]], 5), collapse = ", "))
+    link <- red_cell_link(eigen[, own[["module"]][1]])
+    data.frame(module = own[["module"]][1], proteins = nrow(own), stability = stability[k], kept = if (stability[k] >= MIN_STABLE) "yes" else "no", red_cell_correlation = link[1], red_cell_p = link[2], top_proteins = paste(head(own[["assay"]], 5), collapse = ", "))
 }))
 good <- modules[["module"]][modules[["kept"]] == "yes"]
 if (length(good)) {

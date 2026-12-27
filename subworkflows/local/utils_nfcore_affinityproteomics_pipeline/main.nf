@@ -230,6 +230,51 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
+// Tasks of an optional analysis that started and gave no result, because an error was ignored.
+// Both channels have the meta map first if there is one, and the model as a second map if there is one
+//
+def unfinished(what, step, ch_started, ch_finished) {
+    return ch_started
+        .map { entry -> [taskName(entry), 1] }
+        .mix(ch_finished.map { entry -> [taskName(entry), -1] })
+        .groupTuple()
+        .filter { _name, counts -> counts.sum() > 0 }
+        .map { label, _counts -> [label ? "${what} (${label})".toString() : what, step] }
+}
+
+//
+// Name of a task: the analysis, the kind of other data and the model, as far as it has them
+//
+def taskName(entry) {
+    def maps = (entry instanceof List ? entry : [entry]).findAll { part -> part instanceof Map }
+    return [maps ? maps[0].id : null, maps ? maps[0].data : null, maps.size() > 1 ? maps[1].name : null].findAll().join(', ')
+}
+
+//
+// Table of these tasks for the reports. There is no file if everything is complete
+//
+def unfinishedTable(ch_unfinished) {
+    return ch_unfinished
+        .map { what, step -> "${what}\t${step}\n" }
+        .collectFile(
+            name: 'not_finished_mqc.tsv',
+            sort: true,
+            seed: [
+                "# id: 'not_finished'",
+                "# section_name: 'Not finished'",
+                "# description: 'These optional analyses stopped with an error, so their results are missing. The other results are complete. The error is in the messages of the run. After solving it, start the run again with -resume.'",
+                "# plot_type: 'table'",
+                "# pconfig:",
+                "#     id: 'not_finished_table'",
+                "#     title: 'Not finished'",
+                "#     col1_header: 'What is missing'",
+                "#     no_violin: true",
+                "What\tStep"
+            ].join('\n') + '\n'
+        )
+}
+
+//
 // Every file of a dataset must describe the same project: one product, one sample
 // material and one kind of values. Adds the platform and a fixed file number.
 //
@@ -478,11 +523,11 @@ def validateOmics(omics, sample_rows) {
 }
 
 //
-// All files of genotypes in PLINK format, or the one VCF or BCF file
+// All files of genotypes in PLINK or BGEN format, or the one VCF or BCF file
 //
 def genotypeFiles(main_file) {
-    def stem = main_file.name.replaceFirst(/\.(pgen|bed|vcf|vcf\.gz|bcf)$/, '')
-    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : []
+    def stem = main_file.name.replaceFirst(/\.(pgen|bed|bgen|vcf|vcf\.gz|bcf)$/, '')
+    def partners = main_file.name.endsWith('.pgen') ? [['pvar', 'pvar.zst'], ['psam']] : main_file.name.endsWith('.bed') ? [['bim'], ['fam']] : main_file.name.endsWith('.bgen') ? [['sample']] : []
     return [main_file] + partners.collect { endings ->
         def found = endings.collect { ending -> main_file.parent.resolve("${stem}.${ending}") }.find { one -> one.exists() }
         if (!found) {
@@ -558,10 +603,10 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build, own_file
     }
     def panels = rows.findAll { row -> row.role == 'linkage' }
     def studies = rows - panels
-    def genotyped = ~/.*\.(pgen|bed|vcf|vcf\.gz|bcf)$/
+    def genotyped = ~/.*\.(pgen|bed|bgen|vcf|vcf\.gz|bcf)$/
     def misplaced = rows.findAll { row -> row.file != 'own' && (row.role == 'linkage') != (row.file ==~ genotyped) }.collect { row -> row.name }
     if (misplaced) {
-        problems << "a linkage reference needs genotypes (.pgen, .bed, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): ${shortList(misplaced)}"
+        problems << "a linkage reference needs genotypes (.pgen, .bed, .bgen, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): ${shortList(misplaced)}"
     }
     def several = panels.countBy { row -> "${row.build} ${row.ancestry}".toString() }.findAll { _group, n -> n > 1 }.keySet()
     if (several) {

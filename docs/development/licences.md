@@ -17,7 +17,7 @@ The pipeline code is MIT licensed. This page lists the licence of every tool and
 | OlinkAnalyze         | AGPL-3.0-or-later | `OLINKANALYZE_*`                            | Unmodified package from CRAN, in its own process and container. No source code is copied from it |
 | limpa                | GPL-3.0-or-later  | `NPX_MASSSPEC`                              | R package                                                                                        |
 | limma                | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_ENRICHMENT`         | R package                                                                                        |
-| variancePartition    | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_EXPLORE`            | R package                                                                                        |
+| variancePartition    | GPL-2.0-or-later  | `NPX_ASSOCIATION`, `NPX_VARIANCE`           | R package                                                                                        |
 | SummarizedExperiment | Artistic-2.0      | `NPX_EXPLORE`, `NPX_MODULES`                | R package                                                                                        |
 | WGCNA                | GPL-2.0-or-later  | `NPX_MODULES`                               | R package                                                                                        |
 | lmerTest             | GPL-2.0-or-later  | `NPX_ASSOCIATION`                           | R package                                                                                        |

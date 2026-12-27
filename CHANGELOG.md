@@ -18,6 +18,14 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Documentation website, made from the files of the repository
 - Test profile with a complete study that is downloaded automatically: real data of COVID-19 patients, and made-up genotypes (`-profile test`). The former test is `-profile test_small`
 - Control wells of a plate that share one ID are told apart by the column `Index`, if the export has no wells
+- Genotypes can be a BGEN file
+- Groups of proteins that rise and fall together are described by known gene sets, and compared with the score for broken red blood cells
+- The models check if the groups differ in tube type, processing times, storage time or freeze and thaw cycles
+- The R object and the table of the assays have the result of the quality control, and the report says if the poorly detected assays would change the main directions
+- `--check_only` also checks if the samples can answer the questions of the models, before anything is calculated
+- The report shows single values of the clearest proteins, all samples before and after the bridging, and the spread of the values over their level
+- The share of the traits in the differences of each protein is calculated next to the other steps, which had to wait for it before
+- An optional analysis that fails no longer stops the run. The reports say what is missing. `--stop_on_error` turns this off
 - A model with subgroups is left out, with the reason, if the data have only one of the groups, for example RNA of a single visit
 - Validation with studies whose answer is known (`dev/validation/run.sh`, `docs/validation.md`), and a warning if the groups are not spread evenly over the plates and the model has no covariate for them
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes

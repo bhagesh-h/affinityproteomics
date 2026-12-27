@@ -31,7 +31,7 @@ finish <- function(status, sentence) {
 }
 fail <- function(...) {
     message("ERROR: ", ...)
-    quit(status = 1)
+    quit(status = 2)
 }
 plink <- function(...) {
     log <- suppressWarnings(system2("plink2", c(..., "--threads", option("cpus", "1"), "--memory", option("memory", "2000")), stdout = TRUE, stderr = TRUE))
@@ -47,6 +47,9 @@ file <- option("genotypes")
 people <- fread(option("people"), colClasses = "character")
 source <- if (grepl("[.](vcf|vcf[.]gz|bcf)$", file)) {
     if (grepl("[.]bcf$", file)) c("--bcf", file) else c("--vcf", file)
+} else if (grepl("[.]bgen$", file)) {
+    # As in UK Biobank and in files of imputation servers, the first allele is the reference
+    c("--bgen", file, "ref-first", "--sample", sub("[.]bgen$", ".sample", file))
 } else if (grepl("[.]bed$", file)) {
     c("--bfile", sub("[.]bed$", "", file))
 } else {

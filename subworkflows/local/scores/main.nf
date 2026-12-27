@@ -6,6 +6,7 @@
 include { NPX_ASSOCIATION as SCORE_ASSOCIATION } from '../../../modules/local/npx/association'
 include { NPX_CLOCKS                           } from '../../../modules/local/npx/clocks'
 include { NPX_SCORES                           } from '../../../modules/local/npx/scores'
+include { unfinished                           } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow SCORES {
 
@@ -40,18 +41,26 @@ workflow SCORES {
         .map { meta, matrix, features, samples, found, products -> [meta + (products[meta.id] ?: [:]), matrix, features, samples, found] }
     def own_models = score_models ? [score_models] : []
     def ch_score_models = channel.value(own_models)
+    def ch_unfinished = channel.empty()
     if (aging_clocks) {
         NPX_CLOCKS(file("${projectDir}/assets/aging_clocks.yml", checkIfExists: true), aging_clocks)
-        ch_score_models = NPX_CLOCKS.out.weights.map { weights -> own_models + [weights] }
+        // The other scores do not need the clocks
+        ch_score_models = NPX_CLOCKS.out.weights.map { weights -> own_models + [weights] }.ifEmpty { own_models }.first()
+        ch_unfinished = unfinished('Aging clocks', 'NPX_CLOCKS', channel.of(true), NPX_CLOCKS.out.weights)
     }
     NPX_SCORES(ch_input, score_sets, ch_collections, ch_score_models)
     def ch_joint = models.flatMap { entries -> entries.findAll { model -> model.strategy != 'meta' } }
     // Later steps know an analysis by its name only
     def ch_scores = NPX_SCORES.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }
-    SCORE_ASSOCIATION(ch_scores.combine(ch_joint), ch_tables[0], ch_tables[1], [])
+    def ch_score_input = ch_scores.combine(ch_joint)
+    SCORE_ASSOCIATION(ch_score_input, ch_tables[0], ch_tables[1], [])
+    ch_unfinished = ch_unfinished
+        .mix(unfinished('Scores', 'NPX_SCORES', ch_input, NPX_SCORES.out.scores))
+        .mix(unfinished('Models for the scores', 'SCORE_ASSOCIATION', ch_score_input, SCORE_ASSOCIATION.out.results))
 
     emit:
     sets    = NPX_SCORES.out.sets.map { meta, table -> [meta.subMap('id'), table] }   // channel: [ val(meta), path(tsv) ]
     scores  = NPX_SCORES.out.scores.map { meta, table -> [meta.subMap('id'), table] } // channel: [ val(meta), path(tsv) ]
     results = SCORE_ASSOCIATION.out.results                                           // channel: [ val(meta), val(model), path(tsv) ]
+    unfinished = ch_unfinished                                                        // channel: [ val(what), val(step) ], tasks that stopped with an error
 }

@@ -22,10 +22,14 @@ FDR <- as.numeric(option("fdr", "0.05"))
 CPUS <- as.integer(option("cpus", "1"))
 PREFIX <- option("prefix")
 MAX_CHECKED <- 200 # significant proteins that get the robustness checks
+MAX_SHOWN <- 6 # proteins of each comparison whose single values are shown in the report
 KEEP <- 0.5 # an effect counts as similar if at least half of it is left
+# With --check_only the pipeline looks only at the design and fits nothing
+DESIGN_ONLY <- option("design_only", "no") == "yes"
 fail <- function(...) {
+    if (DESIGN_ONLY) finish("not possible", paste0(...))
     message("ERROR: ", ...)
-    quit(status = 1)
+    quit(status = 2)
 }
 write_tsv <- function(table, name) {
     numbers <- vapply(table, is.double, logical(1))
@@ -52,7 +56,9 @@ data <- do.call(rbind, lapply(args[["npx"]], function(path) {
     names <- names(arrow::ParquetFileReader$create(path)$GetSchema())
     once <- arrow::ParquetArrowReaderProperties$create()
     for (i in which(!names %in% c("value", "below_lod", "lod", "use"))) once$set_read_dictionary(i - 1L, TRUE)
-    table <- as.data.frame(arrow::read_parquet(path, col_select = dplyr::all_of(columns), props = once))
+    table <- as.data.frame(arrow::read_parquet(path, col_select = dplyr::any_of(columns), props = once))
+    # These columns come with the limit of detection and the quality control, which are later steps
+    if (DESIGN_ONLY) for (name in setdiff(columns, names(table))) table[[name]] <- if (name == "use") TRUE else NA
     keep <- which(table[["use"]] & table[["sample_type"]] %in% "SAMPLE" & table[["assay_type"]] %in% "assay" & !is.na(table[["value"]]))
     as.data.frame(lapply(table[setdiff(columns, c("use", "sample_type", "assay_type"))], function(x) if (is.factor(x)) levels(x)[x[keep]] else x[keep]))
 }))
@@ -98,16 +104,21 @@ samples[["plate_of_sample"]] <- paste(samples[["dataset"]], plate_names[most])
 rm(placed, cell, once)
 
 # The skipped model still gets a row in every table, so that the report can name the reason
-finish <- function(status, reason, results = NULL, robust = NULL, untested = NULL, context = NULL, facts = list()) {
+finish <- function(status, reason, results = NULL, robust = NULL, untested = NULL, context = NULL, facts = list(), shown = NULL, noise = NULL) {
     empty <- function(names) as.data.frame(setNames(rep(list(character()), length(names)), names))
     if (is.null(results)) results <- empty(c("analysis", "model", "contrast", "feature_id"))
     if (is.null(robust)) robust <- empty(c("model", "contrast", "feature_id", "check", "result"))
     if (is.null(untested)) untested <- empty(c("model", "feature_id", "reason"))
     if (is.null(context)) context <- empty(c("model", "contrast", "tested"))
+    if (is.null(shown)) shown <- empty(c("contrast", "feature_id", "assay"))
+    if (is.null(noise)) noise <- empty(c("feature_id", "assay"))
+    write_tsv(shown, "_values.tsv")
+    write_tsv(noise, "_noise.tsv")
     write_tsv(results, "_results.tsv")
     write_tsv(robust, "_robustness.tsv")
     write_tsv(untested, "_untested.tsv")
     write_tsv(context, "_context.tsv")
+    if (DESIGN_ONLY) check("Model", if (status == "checked") "ok" else "serious", if (status == "checked") paste("Can be fitted with", nrow(samples), "samples") else reason)
     write_tsv(if (length(checks)) do.call(rbind, checks) else empty(c("check", "status", "detail")), "_design.tsv")
     facts <- c(list(analysis = option("analysis"), name = model[["name"]], question = model[["question"]], status = status, reason = reason), facts)
     writeLines(jsonlite::toJSON(facts, auto_unbox = TRUE, null = "null", na = "null", digits = 6, pretty = TRUE), paste0(PREFIX, "_model.json"))
@@ -118,6 +129,10 @@ finish <- function(status, reason, results = NULL, robust = NULL, untested = NUL
 # --- samples of the model ----------------------------------------------------------------------------
 
 covariates <- as.character(unlist(model[["covariates"]]))
+if (DESIGN_ONLY && "@preanalytics" %in% covariates) {
+    covariates <- setdiff(covariates, "@preanalytics")
+    check("Covariate @preanalytics", "note", "Not checked, because it comes from the quality control")
+}
 random <- as.character(unlist(model[["random"]]))
 main <- if (kind == "survival") c(model[["time"]], model[["event"]]) else model[["trait"]]
 if (!is.null(model[["subset"]])) {
@@ -402,6 +417,57 @@ cramer <- function(a, b) {
 
 # --- checks of the design -----------------------------------------------------------------------------------
 
+# Samples of one group that were collected or stored in another way differ for this reason, which can look like biology
+HANDLING <- c(tube_type = "tube type", time_to_centrifugation = "time to centrifugation", time_to_freezer = "time to the freezer", storage_time = "storage time", freeze_thaw = "freeze and thaw cycles")
+check_handling <- function(info, place) {
+    trait <- info[[model[["trait"]]]]
+    groups <- if (kind == "continuous") NULL else factor(trait)
+    for (name in setdiff(intersect(names(HANDLING), names(info)), c(model[["trait"]], modifier))) {
+        title <- paste0("Trait and ", HANDLING[[name]], place)
+        value <- info[[name]]
+        known <- nzchar(value) & !is.na(value)
+        if (!any(known)) next
+        absent <- if (is.null(groups)) character() else levels(groups)[tapply(known, groups, sum) == 0]
+        if (length(absent)) {
+            check(title, "warning", paste0("The ", HANDLING[[name]], " is not known for any sample of the group ", paste(absent, collapse = ", "), ", so the groups cannot be compared"))
+            next
+        }
+        value <- value[known]
+        if (length(unique(value)) < 2 || length(value) < 10) next
+        is_number <- name != "tube_type" && numeric_column(value)
+        if (is_number) value <- as.numeric(value)
+        ranked <- function(x, by) {
+            test <- kruskal.test(x, factor(by))
+            c(test[["p.value"]], test[["statistic"]] / (length(x) - 1))
+        }
+        found <- if (is.null(groups) && is_number) {
+            test <- suppressWarnings(cor.test(transformed(trait)[known], value, method = "spearman", exact = FALSE))
+            c(test[["p.value"]], test[["estimate"]]^2)
+        } else if (is.null(groups)) {
+            ranked(transformed(trait)[known], value)
+        } else if (is_number) {
+            ranked(value, groups[known])
+        } else {
+            c(suppressWarnings(chisq.test(groups[known], value, correct = FALSE))[["p.value"]], cramer(groups[known], value)^2)
+        }
+        # With many samples a small difference is significant too. It has to explain a noticeable part
+        clear <- all(is.finite(found)) && found[1] < 0.01 && found[2] >= 0.04
+        numbers <- if (!is.null(groups) && is_number) paste0(" (median ", paste0(levels(groups), ": ", signif(tapply(value, groups[known], median), 3), collapse = ", "), ")") else ""
+        if (!clear) {
+            check(title, "ok", paste0("No clear link between '", model[["trait"]], "' and the ", HANDLING[[name]], numbers))
+        } else if (name %in% covariates) {
+            check(title, "ok", paste0("The ", HANDLING[[name]], " differs with '", model[["trait"]], "'", numbers, ". It is a covariate of the model"))
+        } else {
+            apart <- !is.null(groups) && !is_number && found[2] >= 0.99
+            check(title, if (apart) "serious" else "warning", paste0(
+                "The ", HANDLING[[name]], " differs with '", model[["trait"]], "'", numbers, ". This can look like a difference in biology",
+                if (apart) ", and no calculation can tell the two apart" else paste0(". Consider the covariate ", name)
+            ))
+        }
+    }
+}
+
+
 check_design <- function(info, design) {
     place <- if (is_meta) paste0(" (", info[["dataset"]][1], ")") else ""
     if (isTRUE(design[["confounded"]])) {
@@ -445,6 +511,7 @@ check_design <- function(info, design) {
         }
     }
     if (kind != "survival") {
+        check_handling(info, place)
         first <- design[["X"]][, design[["trait_columns"]][1]]
         others <- design[["X"]][, !(colnames(design[["X"]]) %in% rownames(design[["L"]])[rowSums(abs(design[["L"]])) > 0]), drop = FALSE]
         explained <- 1 - sum(lm.fit(others, first)[["residuals"]]^2) / sum((first - mean(first))^2)
@@ -702,8 +769,10 @@ if (is_meta) {
     }
     parts <- lapply(sets, function(info) {
         set <- analyse(info)
+        if (DESIGN_ONLY) return(NULL)
         list(set = set, rows = censored(set, result_rows(set, fit_model(set[["values"]], info, set[["design"]]))))
     })
+    if (DESIGN_ONLY) finish("checked", "")
     results <- do.call(rbind, lapply(names(parts), function(name) cbind(dataset = name, parts[[name]][["rows"]])))
     each <- split(results, paste(results[["contrast"]], results[["feature_id"]], sep = "\r"))
     joined <- parallel::mclapply(each, function(x) {
@@ -729,6 +798,7 @@ if (is_meta) {
 } else {
     info <- samples
     set <- analyse(info)
+    if (DESIGN_ONLY) finish("checked", "")
     # The matrices have all values. Without the long table the parallel workers need much less memory
     rm(data)
     invisible(gc())
@@ -828,6 +898,25 @@ context <- do.call(rbind, lapply(unique(results[["contrast"]]), function(name) {
     )
 }))
 
+# Single values of the clearest proteins, so that everybody can see what a result looks like in the data
+shown <- if (kind != "survival") do.call(rbind, lapply(unique(results[["contrast"]]), function(name) {
+    hits <- results[results[["contrast"]] == name & results[["significant"]] == "yes", ]
+    ids <- head(hits[["feature_id"]][order(hits[["p"]], hits[["feature_id"]], method = "radix")], MAX_SHOWN)
+    do.call(rbind, lapply(if (is_meta) lapply(parts, `[[`, "set") else list(set), function(one) do.call(rbind, lapply(intersect(ids, rownames(one[["values"]])), function(id) {
+        y <- one[["values"]][id, ]
+        data.frame(
+            contrast = name, feature_id = id, assay = rows_of_features(id)[["assay"]], dataset = one[["info"]][["dataset"]], trait = one[["info"]][[model[["trait"]]]],
+            subgroup = if (is.null(modifier)) "" else one[["info"]][[modifier]], value = y, below_lod = ifelse(one[["below"]][id, ] %in% 1, "yes", "no"), lod = one[["lod"]][id, ], row.names = NULL
+        )[!is.na(y), ]
+    }))))
+}))
+if (!is.null(shown) && kind != "continuous") {
+    order_of_groups <- unique(c(as.character(model[["reference"]]), as.character(model[["levels"]]), sort(unique(shown[["trait"]]), method = "radix")))
+    shown <- shown[order(match(shown[["contrast"]], unique(shown[["contrast"]])), match(shown[["feature_id"]], unique(shown[["feature_id"]])), match(shown[["trait"]], order_of_groups)), ]
+}
+# Level and spread of each protein. The spread should not depend much on the level
+noise <- if (!is_meta && kind != "survival") data.frame(rows_of_features(rownames(set[["values"]]))[c("feature_id", "assay")], mean = rowMeans(set[["values"]], na.rm = TRUE), residual_sd = fit[["sigma"]], row.names = NULL)
+
 verb <- switch(kind, binary = "was compared between the groups with", categorical = "was compared between the groups with", continuous = paste0("was related to ", model[["trait"]], " with"), ordinal = paste0("was tested for a steady change over the levels of ", model[["trait"]], " with"), survival = "was related to the time to the event with")
 what <- switch(sub(" .*", "", engine), limma = "a linear model", dream = "a mixed model for repeated measurements", Cox = "a Cox model", "a model in each dataset, and the results were joined with a random-effects meta-analysis")
 used <- accounted(set[["design"]])
@@ -840,4 +929,4 @@ finish("done", "", results, robust, untested, context, list(
     method = engine, sentence = sentence, trait = model[["trait"]], trait_type = kind, effect_label = model[["effect_label"]], unit = model[["unit"]], unit_size = model[["unit_size"]], value_unit = value_unit, samples = nrow(info),
     people = length(unique(if (is.null(info[["subject_id"]])) info[["key"]] else info[["subject_id"]])), datasets = as.list(unique(info[["dataset"]])), accounted_for = as.list(used), modifier = modifier, fdr = FDR, min_effect = min_effect,
     checked = if (is.null(robust)) 0 else length(unique(robust[["feature_id"]]))
-))
+), shown, noise)

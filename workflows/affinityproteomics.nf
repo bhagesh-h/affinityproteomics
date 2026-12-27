@@ -16,6 +16,7 @@ include { GENETICS               } from '../subworkflows/local/genetics'
 include { GENOTYPES              } from '../subworkflows/local/genotypes'
 include { INTEGRATE              } from '../subworkflows/local/integrate'
 include { SCORES                 } from '../subworkflows/local/scores'
+include { NPX_ASSOCIATION as MODEL_CHECK } from '../modules/local/npx/association'
 include { NPX_MEDIATION          } from '../modules/local/npx/mediation'
 include { NPX_PREDICTION         } from '../modules/local/npx/prediction'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
@@ -23,6 +24,8 @@ include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_affinityproteomics_pipeline'
+include { unfinished             } from '../subworkflows/local/utils_nfcore_affinityproteomics_pipeline'
+include { unfinishedTable        } from '../subworkflows/local/utils_nfcore_affinityproteomics_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -71,6 +74,7 @@ workflow AFFINITYPROTEOMICS {
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
+    def ch_unfinished = channel.empty()
 
     //
     // SUBWORKFLOW: Read and check the exports
@@ -82,7 +86,37 @@ workflow AFFINITYPROTEOMICS {
     // SUBWORKFLOW: Limit of detection, before anything is removed
     //
     def ch_npx = READ_NPX.out.npx
-    if (!check_only) {
+    if (check_only) {
+        //
+        // MODULE: Can the models answer their questions with these samples? All datasets together, as if they were connected
+        //
+        MODEL_CHECK(
+            READ_NPX.out.npx.toSortedList { a, b -> a[0].id <=> b[0].id }.map { entries -> [[id: 'all'], entries.collect { _meta, npx -> npx }] }.combine(models.flatMap { entries -> entries }),
+            READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name },
+            [],
+            []
+        )
+        ch_multiqc_files = ch_multiqc_files.mix(
+            MODEL_CHECK.out.design
+                .flatMap { _meta, model, table -> table.splitCsv(header: true, sep: '\t').collect { row -> ["${model.name}: ${row.check}", row.status, row.detail].join('\t') + '\n' } }
+                .collectFile(
+                    name: 'model_check_mqc.tsv',
+                    sort: true,
+                    seed: [
+                        "# id: 'model_check'",
+                        "# section_name: 'Models'",
+                        "# description: 'Can the models answer their questions with these samples? A serious problem has to be solved before the run. With several datasets, the check assumes that samples measured in both connect them. Nothing was calculated yet.'",
+                        "# plot_type: 'table'",
+                        "# pconfig:",
+                        "#     id: 'model_check_table'",
+                        "#     title: 'Models'",
+                        "#     col1_header: 'Model and check'",
+                        "#     no_violin: true",
+                        "Check\tResult\tDetails"
+                    ].join('\n') + '\n'
+                )
+        )
+    } else {
         LOD(READ_NPX.out.npx, ch_lod_files, lod_method)
         ch_npx = LOD.out.npx
         ch_multiqc_files = ch_multiqc_files.mix(LOD.out.multiqc.map { _meta, tables -> tables })
@@ -113,12 +147,13 @@ workflow AFFINITYPROTEOMICS {
             //
             // SUBWORKFLOW: Data object, principal components and groups of proteins
             //
-            EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, skip_differential ? channel.value([]) : models, skip_modules)
+            EXPLORE(BRIDGE.out.npx, READ_NPX.out.samples, QUALITY_CONTROL.out.samples, QUALITY_CONTROL.out.assays, skip_differential ? channel.value([]) : models, skip_modules)
 
             //
             // SUBWORKFLOW: Genetic variants that change the level of a protein
             //
             GENOTYPES(BRIDGE.out.npx, READ_NPX.out.samples, EXPLORE.out.features, genotypes)
+            ch_unfinished = EXPLORE.out.unfinished.mix(GENOTYPES.out.unfinished)
 
             //
             // SUBWORKFLOW: Fit the models of the user
@@ -130,33 +165,42 @@ workflow AFFINITYPROTEOMICS {
                 //
                 // MODULE: How well the proteins predict the trait, for the models that ask for it
                 //
+                def ch_prediction = BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.prediction } })
                 NPX_PREDICTION(
-                    BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.prediction } }),
+                    ch_prediction,
                     READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
                 )
 
                 //
                 // MODULE: Proteins that could lie between an exposure and an outcome, for the models that ask for it
                 //
+                def ch_mediation = BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.mediation } })
                 NPX_MEDIATION(
-                    BRIDGE.out.npx.map { meta, npx -> [meta.subMap('id'), npx] }.combine(models.flatMap { entries -> entries.findAll { model -> model.mediation } }),
+                    ch_mediation,
                     READ_NPX.out.samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }
                 )
+                ch_unfinished = ch_unfinished
+                    .mix(unfinished('Prediction', 'NPX_PREDICTION', ch_prediction, NPX_PREDICTION.out.json))
+                    .mix(unfinished('Proteins that could lie in between', 'NPX_MEDIATION', ch_mediation, NPX_MEDIATION.out.json))
 
                 //
                 // SUBWORKFLOW: Does genetics support that a protein influences an outcome?
                 //
                 GENETICS(ch_genetics, GENOTYPES.out.statistics, GENOTYPES.out.summary, ASSOCIATION.out.results)
+                ch_unfinished = ch_unfinished.mix(GENETICS.out.unfinished)
 
                 //
                 // SUBWORKFLOW: Gene sets whose proteins change together
                 //
                 def ch_collections = channel.value([])
+                def ch_group_sets = channel.empty()
                 def ch_gene_sets = ASSOCIATION.out.results.map { meta, model, _table -> [meta, model, []] }
                 if (!skip_enrichment) {
-                    ENRICHMENT(ASSOCIATION.out.results, gene_sets, gene_set_collections)
+                    ENRICHMENT(ASSOCIATION.out.results, EXPLORE.out.members, gene_sets, gene_set_collections)
                     ch_gene_sets = ENRICHMENT.out.gene_sets
+                    ch_group_sets = ENRICHMENT.out.group_sets
                     ch_collections = ENRICHMENT.out.collections
+                    ch_unfinished = ch_unfinished.mix(ENRICHMENT.out.unfinished)
                 }
 
                 //
@@ -192,6 +236,8 @@ workflow AFFINITYPROTEOMICS {
                     ch_collections
                 )
 
+                ch_unfinished = ch_unfinished.mix(SCORES.out.unfinished, INTEGRATE.out.unfinished)
+
                 //
                 // SUBWORKFLOW: Evidence grades, sentences and the study report
                 //
@@ -204,7 +250,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.pca_stability, EXPLORE.out.variance, EXPLORE.out.groups, ch_group_sets, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }, BRIDGE.out.plots, ASSOCIATION.out.plots),
                     READ_NPX.out.samples,
                     models,
                     replication,
@@ -214,11 +260,19 @@ workflow AFFINITYPROTEOMICS {
                     disease_profiles,
                     GENETICS.out.genetics,
                     NPX_MEDIATION.out.mediation.map { meta, _model, table -> [meta, table] },
-                    GENOTYPES.out.regions
+                    GENOTYPES.out.regions,
+                    ch_unfinished
                 )
+                ch_unfinished = ch_unfinished.mix(INTERPRET.out.unfinished)
             }
         }
     }
+
+    //
+    // Optional analyses that stopped with an error. The run goes on without them, so they must be easy to see
+    //
+    ch_unfinished.subscribe { what, step -> log.warn("${what}: ${step} stopped with an error, so this result is missing. The other results are complete. Its message is above. After solving it, start the run again with -resume") }
+    ch_multiqc_files = ch_multiqc_files.mix(unfinishedTable(ch_unfinished))
 
     //
     // Collate and save software versions

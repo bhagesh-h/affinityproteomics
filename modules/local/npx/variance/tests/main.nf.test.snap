@@ -1,0 +1,38 @@
+{
+    "study - known traits": {
+        "content": [
+            "feature_id,uniprot,assay,plate,group,reported_sex,person,age,stage,unexplained",
+            260,
+            [
+                "versions.yml:md5,8b1dbb073fe10e0c4bb6c14ad95cbfe4"
+            ]
+        ],
+        "timestamp": "2026-12-27T15:43:31.103075198",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "study - stub": {
+        "content": [
+            {
+                "variance": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        "study_variance.tsv:md5,85bc630b5bc2470d007cfab5a7c5aff1"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,0cf79105ed94cb4291f4c9b386d88250"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T15:43:35.739204638",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

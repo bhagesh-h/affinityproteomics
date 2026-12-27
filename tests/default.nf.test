@@ -49,6 +49,8 @@ nextflow_pipeline {
                 { assert table("pqtl/bridged_pqtl_regions.tsv")*.assay.containsAll(["IL6R", "PCSK9", "CD33", "VEGFA", "CCL2", "TNFRSF1A", "MMP3", "CD40"]) },
                 // Only the two proteins that share their variant with the disease are supported
                 { assert support.findAll { entry -> entry.value == "supported" }.keySet().sort() == ["IL6R", "PCSK9"] },
+                // One group of proteins follows the score for broken red blood cells. It is described by the gene set of red blood cells
+                { assert table("protein_groups/bridged_modules.tsv").findAll { row -> row.red_cell_correlation && (row.red_cell_correlation as double) > 0.5 }*.module == [table("protein_groups/bridged_group_sets.tsv").find { row -> row.gene_set == "HALLMARK_HEME_METABOLISM" }.module] },
                 { assert snapshot(
                     // All steps that ran
                     steps,

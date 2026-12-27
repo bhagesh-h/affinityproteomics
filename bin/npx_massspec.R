@@ -17,7 +17,7 @@ MAX_Q <- 0.01 # share of wrong identifications that is accepted
 MIN_RUNS <- 4 # fewer runs do not show how detection depends on the intensity
 stop_with <- function(...) {
     message("ERROR: ", ...)
-    quit(status = 1)
+    quit(status = 2)
 }
 notes <- character()
 note <- function(...) notes <<- c(notes, paste0(...))

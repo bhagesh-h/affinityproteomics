@@ -25,6 +25,11 @@ input:
       description: |
         Results of the quality control for each sample
         Structure: [ val(meta), path(tsv) ]
+  - ch_assay_qc:
+      type: file
+      description: |
+        Results of the quality control for each assay
+        Structure: [ val(meta), path(tsv) ]
   - models:
       type: list
       description: |
@@ -64,6 +69,11 @@ output:
       description: |
         Traits that the principal components follow
         Structure: [ val(meta), path(tsv) ]
+  - pca_stability:
+      type: file
+      description: |
+        First components next to those with all assays
+        Structure: [ val(meta), path(tsv) ]
   - variance:
       type: file
       description: |
@@ -73,6 +83,11 @@ output:
       type: file
       description: |
         Groups of proteins with size and stability
+        Structure: [ val(meta), path(tsv) ]
+  - members:
+      type: file
+      description: |
+        Group of each protein
         Structure: [ val(meta), path(tsv) ]
   - group_results:
       type: file

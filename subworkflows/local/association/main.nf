@@ -65,5 +65,6 @@ workflow ASSOCIATION {
     context    = NPX_ASSOCIATION.out.context    // channel: [ val(meta), val(model), path(tsv) ]
     robustness = NPX_ASSOCIATION.out.robustness // channel: [ val(meta), val(model), path(tsv) ]
     untested   = NPX_ASSOCIATION.out.untested   // channel: [ val(meta), val(model), path(tsv) ]
+    plots      = NPX_ASSOCIATION.out.values.mix(NPX_ASSOCIATION.out.noise).map { meta, _model, table -> [meta, table] } // channel: [ val(meta), path(tsv) ], for the report
     multiqc    = ch_summary                     // channel: path(tsv)
 }

@@ -76,6 +76,8 @@ COVID-19 patients of the Massachusetts General Hospital: 784 samples of 383 peop
 
 The authors also corrected for sex and ethnicity, which are not public. For the RNA they used another method (DESeq2 with counts, here limma with counts per million), so the smaller agreement cannot be explained by one reason alone.
 
+**Groups of proteins.** In the part of this study that belongs to the test profile (285 samples of 183 people), the groups that rise and fall together were found without any knowledge about them. Known gene sets describe three of them: platelets (24 proteins of _Platelet activation, signaling and aggregation_, 3.4 times the expected number), red blood cells (_Heme metabolism_, 7.7 times), and the liver (21 times, but this group was not found again often enough to be tested). The group of the red blood cells is also the only one that follows the score for broken red blood cells (correlation 0.82, the others below 0.2).
+
 ## Other checks
 
 Also made once, with made-up data and without a script in the repository:

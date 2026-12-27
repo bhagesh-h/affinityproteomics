@@ -30,6 +30,9 @@ names(graded) <- names(answers)
 colours <- c(A = "#009E73", B = "#0072B2", C = "#E69F00", D = "#D55E00", `not significant` = "grey75")
 shapes <- c(A = 18, B = 16, C = 17, D = 15, `not significant` = 1)
 say <- function(...) cat(..., "\n\n", sep = "")
+# Steps that stopped with an error. A section without results then names this reason, and not a missing option
+unfinished <- do.call(rbind, lapply(files("not_finished_mqc.tsv"), read.delim, quote = "", comment.char = "#"))
+none <- function(steps, sentence) say(if (any(steps %in% unfinished$Step)) "This is missing, because a step stopped with an error. The beginning of this report lists it." else sentence)
 ```
 
 ## In short
@@ -41,6 +44,15 @@ for (one in answers) {
     if (one$status != "done") say("Not calculated: ", one$reason, ".")
     for (x in one$comparisons) say("- ", x$summary)
     for (x in one$warnings) say("> **Attention.** ", x)
+}
+```
+
+```{r}
+#| results: asis
+if (!is.null(unfinished)) {
+    say("> **Not complete.** These analyses stopped with an error, so their results are missing. The other results are complete:")
+    cat(paste0("> - ", unfinished$What, "\n"), "\n", sep = "")
+    say("The error is in the messages of the run. After solving it, start the run again with `-resume`.")
 }
 ```
 
@@ -74,6 +86,34 @@ forest <- function(data) {
         geom_errorbar(aes(xmin = ci_low, xmax = ci_high), orientation = "y", width = 0.3) + geom_point(size = 2.5) +
         scale_colour_manual(values = colours) + scale_shape_manual(values = shapes) + labs(x = "Effect with 95% interval", y = NULL, colour = "Evidence", shape = "Evidence") + theme_minimal(base_size = 12)
 }
+# Every sample of the clearest proteins. A real difference is visible here, and so are single samples that make it alone
+single_values <- function(name, one, contrast) {
+    path <- file.path(params$folder, paste0(name, "_values.tsv"))
+    data <- if (file.exists(path)) read.delim(path, quote = "", colClasses = c(contrast = "character", feature_id = "character", assay = "character")) else data.frame()
+    data <- data[data$contrast == contrast, ]
+    if (!nrow(data)) return(NULL)
+    label <- ifelse(is.na(data$assay) | data$assay == "", data$feature_id, data$assay)
+    twice <- label %in% names(which(rowSums(table(label, data$feature_id) > 0) > 1))
+    data$name <- ifelse(twice, paste0(label, " (", data$feature_id, ")"), label)
+    data$name <- factor(data$name, unique(data$name))
+    data$group <- if (all(is.na(data$subgroup) | data$subgroup == "")) "" else as.character(data$subgroup)
+    # The effect in one subgroup is shown with the samples of this subgroup
+    own <- vapply(unique(data$group), function(x) nzchar(x) && grepl(" in ", contrast, fixed = TRUE) && endsWith(contrast, paste0(" ", x)), logical(1))
+    if (any(own)) data <- data[data$group == unique(data$group)[own][1], ]
+    several <- length(unique(data$group)) > 1
+    data$below <- ifelse(data$below_lod == "yes", "below the detection limit", "measured well")
+    if (one$trait_type == "continuous") {
+        plot <- ggplot(data, aes(trait, value, colour = if (several) group else NULL)) + geom_point(aes(shape = below), alpha = 0.5, size = 1) + geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.7)
+    } else {
+        data$trait <- factor(data$trait, unique(data$trait))
+        plot <- ggplot(data, aes(trait, value, colour = if (several) group else NULL)) + geom_boxplot(outlier.shape = NA, width = 0.6) +
+            geom_point(aes(shape = below, group = group), alpha = 0.5, size = 1, position = if (several) position_jitterdodge(jitter.width = 0.15, dodge.width = 0.6, seed = 1) else position_jitter(width = 0.15, height = 0, seed = 1))
+    }
+    limits <- do.call(rbind, lapply(split(data, data$name), function(x) if (any(x$below_lod == "yes") && any(is.finite(x$lod))) data.frame(name = x$name[1], lod = median(x$lod, na.rm = TRUE))))
+    if (!is.null(limits)) plot <- plot + geom_hline(data = limits, aes(yintercept = lod), linetype = 2, colour = "grey50")
+    plot + facet_wrap(~name, scales = "free_y") + scale_shape_manual(values = c(`measured well` = 16, `below the detection limit` = 4)) + scale_colour_manual(values = c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "black", "grey50"), na.value = "#0072B2") +
+        labs(x = one$trait, y = "Value (log2 scale)", colour = NULL, shape = NULL) + theme_minimal(base_size = 11) + theme(legend.position = "bottom")
+}
 for (name in names(answers)) {
     one <- answers[[name]]
     if (one$status != "done") next
@@ -87,6 +127,12 @@ for (name in names(answers)) {
         cat("\n\n")
         plot <- forest(part)
         if (!is.null(plot)) {
+            print(plot)
+            cat("\n\n")
+        }
+        plot <- single_values(name, one, x$contrast)
+        if (!is.null(plot)) {
+            say("Each point is a sample. The dashed line is the detection limit, shown if some values are below it. The values are not adjusted for the covariates, so the model can see a difference that is less clear here.")
             print(plot)
             cat("\n\n")
         }
@@ -121,11 +167,46 @@ for (path in files("_pca.tsv")) {
     links <- head(links[order(-links$percent_explained), ], 8)
     for (i in seq_len(nrow(links))) cat("- ", links$trait[i], " explains ", round(links$percent_explained[i]), "% of ", links$component[i], ", which has ", signif(links$percent_of_variance[i], 2), "% of all differences\n", sep = "")
     cat("\n")
-    share <- read.delim(file.path(params$folder, paste0(name, "_variance.tsv")), quote = "", check.names = FALSE)
+    same <- file.path(params$folder, paste0(name, "_pca_stability.tsv"))
+    same <- if (file.exists(same)) read.delim(same, quote = "") else data.frame()
+    if (nrow(same)) {
+        # Only components with a noticeable share. The order of the small ones is chance
+        same <- same[same$percent_of_variance >= 5 | same$component == "PC1", ]
+        changed <- same$component[same$correlation < 0.8]
+        say(same$all_assays[1] - same$assays[1], " assays are not used here, because many of their values are below the detection limit. ", if (length(changed)) paste0("With them, ", paste(changed, collapse = " and "), " would look different, so these assays add differences of their own, mostly noise.") else "With them, the main directions stay the same.")
+    }
+    share <- file.path(params$folder, paste0(name, "_variance.tsv"))
+    share <- if (file.exists(share)) read.delim(share, quote = "", check.names = FALSE) else data.frame()
     if (nrow(share)) {
         middle <- sort(vapply(share[-(1:3)], median, numeric(1)), decreasing = TRUE)
         say("For a typical protein, the differences between samples come from: ", paste0(names(middle), " ", ifelse(middle < 1, "less than 1", round(middle)), "%", collapse = ", "), ".")
     }
+}
+```
+
+```{r}
+#| results: asis
+#| fig-height: 4
+for (path in files("_bridge_components.tsv")) {
+    name <- sub("_bridge_components.tsv$", "", path)
+    places <- read.delim(path, quote = "", colClasses = c(pair = "character", dataset = "character"))
+    done <- read.delim(paste0(name, "_bridge_summary.tsv"), quote = "", check.names = FALSE)
+    cat("## Are the datasets comparable after the bridging?\n\n")
+    for (i in seq_len(nrow(done))) say("**", done$Dataset[i], "** was adjusted to **", done$Reference[i], "** with ", done$`Bridge samples`[i], " samples that were measured in both. In such samples, a typical protein differed by ", signif(done$`Difference before`[i], 2), " NPX before, and by ", signif(done$`Difference in new samples`[i], 2), " NPX after the adjustment. ", done$`Poorly bridged`[i], " of ", done$Assays[i], " assays are poorly connected, and their results get a lower grade.")
+    if (nrow(places)) {
+        shares <- unique(places[c("stage", "percent_PC1", "percent_PC2")])
+        panel <- setNames(paste0(ifelse(shares$stage == "before", "Before", "After"), " (", signif(shares$percent_PC1, 2), "% and ", signif(shares$percent_PC2, 2), "% of all differences)"), shares$stage)
+        places$panel <- factor(panel[places$stage], panel[c("before", "after")])
+        paired <- places[places$pair != "" & !is.na(places$pair), ]
+        print(ggplot(places, aes(PC1, PC2)) + geom_line(data = paired, aes(group = pair), colour = "grey60", linewidth = 0.3) + geom_point(aes(colour = dataset, shape = dataset), alpha = 0.7, size = 1.3) + facet_wrap(~panel, scales = "free") + scale_colour_manual(values = rep(c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"), length.out = length(unique(places$dataset)))) + labs(x = "PC1", y = "PC2", colour = NULL, shape = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom"))
+        cat("\n\n")
+        say("Each point is a sample. A line connects the two measurements of the same sample. After a good adjustment the datasets lie over each other and the lines are short.")
+    }
+    pairs <- read.delim(paste0(name, "_bridge_quality.tsv"), quote = "")
+    pairs <- pairs[pairs$used == "yes" & is.finite(pairs$percent_below_lod), ]
+    kinds <- cut(pairs$percent_below_lod, c(-1, 25, 50, 100), c("Up to 25%", "25 to 50%", "More than 50%"))
+    if (nrow(pairs)) print(knitr::kable(data.frame(`Values below the detection limit` = levels(kinds), Assays = as.integer(table(kinds)), `Poorly connected` = as.integer(table(kinds[pairs$result == "poor"])), check.names = FALSE), format = "pipe", row.names = FALSE))
+    cat("\n")
 }
 ```
 
@@ -135,14 +216,22 @@ for (path in files("_pca.tsv")) {
 #| results: asis
 groups <- files("_modules.tsv")
 groups <- groups[vapply(groups, function(path) nrow(read.delim(path, quote = "")) > 0, logical(1))]
-if (!length(groups)) say("No groups were calculated or found. The file with the ending `_modules_note.txt` names the reason.")
+if (!length(groups)) none("NPX_MODULES", "No groups were calculated or found. The file with the ending `_modules_note.txt` names the reason.")
 for (path in groups) {
     name <- sub("_modules.tsv$", "", basename(path))
     table <- read.delim(path, quote = "")
     say("### ", name)
     say("These groups were found without looking at any trait. The stability is the share of protein pairs that are together again in random halves of the samples.")
-    print(knitr::kable(table, format = "pipe", digits = 2))
+    print(knitr::kable(setNames(table[setdiff(names(table), "red_cell_p")], sub("_", " ", sub("red_cell_correlation", "link to red blood cells", setdiff(names(table), "red_cell_p")))), format = "pipe", digits = 2))
     cat("\n\n")
+    sets <- file.path(params$folder, paste0(name, "_group_sets.tsv"))
+    sets <- if (file.exists(sets)) read.delim(sets, quote = "") else data.frame()
+    for (group in intersect(table$module, sets$module)) {
+        one <- head(sets[sets$module == group, ], 3)
+        say("- Group ", group, " has more proteins of these gene sets than expected: ", paste0(one$gene_set, " (", one$proteins_in_set, " of its ", one$proteins_in_group, " proteins, ", signif(one$times_expected, 2), " times the expected number)", collapse = ", "), ".")
+    }
+    handled <- table$module[!is.na(table$red_cell_correlation) & table$red_cell_correlation >= 0.5 & table$red_cell_p < 0.01]
+    if (length(handled)) say("**", if (length(handled) > 1) "Groups " else "Group ", paste(handled, collapse = ", "), if (length(handled) > 1) " follow" else " follows", " the score for broken red blood cells.** Such a group is most likely caused by the handling of the samples, and not by the people.")
     results <- files("_groups_results.tsv")
     results <- results[startsWith(basename(results), paste0(name, "_"))]
     for (result in results) {
@@ -160,7 +249,7 @@ for (path in groups) {
 #| results: asis
 #| fig-height: 6
 found <- files("_scores.tsv")
-if (!length(found)) say("No scores were calculated.")
+if (!length(found)) none("NPX_SCORES", "No scores were calculated.")
 if (length(found)) say("The score of a gene set is the mean of its measured proteins, one number for each sample, in standard deviations. A published score is the weighted sum of its proteins, as in the publication. Sets that you chose before are tested with your models. Sets that this study has suggested are only shown, because a test with the same data would always look good.")
 for (path in found) {
     name <- sub("_scores.tsv$", "", basename(path))
@@ -208,7 +297,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 4
 found <- files("_prediction.json")
-if (!length(found)) say("No model has `prediction: true`.")
+if (!length(found)) none("NPX_PREDICTION", "No model has `prediction: true`.")
 if (length(found)) say("Proteins that differ between groups do not always predict well who belongs to which group. Here everybody was predicted by a model that was made without them. The question is whether the proteins add something to the clinical variables.")
 for (path in found) {
     one <- jsonlite::fromJSON(path)
@@ -261,7 +350,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- setdiff(files("_omics.json"), files("_summary.json"))
-if (!length(found)) say("No other data were given (`--omics`).")
+if (!length(found)) none("NPX_OMICS", "No other data were given (`--omics`).")
 for (path in found) {
     one <- jsonlite::fromJSON(path)
     name <- sub("_omics.json$", "", basename(path))
@@ -314,7 +403,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- files("_joint.json")
-if (!length(found)) say("No RNA of the same people was given, or `--skip_rna_models` was used.")
+if (!length(found)) none(c("NPX_OMICS", "NPX_RNA", "RNA_ASSOCIATION", "NPX_JOINT"), "No RNA of the same people was given, or `--skip_rna_models` was used.")
 if (length(found)) say("The RNA was tested with the same models and gene sets as the proteins, each against the genes that it measured. Then both results were compared.")
 for (path in found) {
     one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
@@ -348,7 +437,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- files("_activity.json")
-if (!length(found)) say("No RNA of the same people was given, or `--skip_activity` was used.")
+if (!length(found)) none(c("NPX_OMICS", "NPX_SIGNATURES", "NPX_ACTIVITY"), "No RNA of the same people was given, or `--skip_activity` was used.")
 if (length(found)) say("Cells change their RNA after contact with a cytokine. The activity is estimated from these published responses, and only from the RNA, never from the proteins in plasma.")
 for (path in found) {
     one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
@@ -388,7 +477,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- files("_mediation.json")
-if (!length(found)) say("No model has `mediation`.")
+if (!length(found)) none("NPX_MEDIATION", "No model has `mediation`.")
 if (length(found)) say("If an exposure changes a protein and the protein changes the outcome, a part of the effect may run through the protein. The numbers show what would fit to this idea. They cannot prove it.")
 for (path in found) {
     one <- jsonlite::fromJSON(path)
@@ -419,7 +508,8 @@ for (path in found) {
 #| fig-height: 5
 found <- files("_genotypes.json")
 declined <- Filter(function(path) jsonlite::fromJSON(path)$status != "done", c(files("_phenotypes.json"), found))
-if (!length(files("_phenotypes.json"))) say("No genotypes were given (`--genotypes`).")
+if (!length(files("_phenotypes.json"))) none(c("NPX_POSITIONS", "NPX_PHENOTYPES"), "No genotypes were given (`--genotypes`).")
+if (length(files("_phenotypes.json")) && !length(files("_pqtl.json")) && !length(declined)) none(c("NPX_GENOTYPES", "REGENIE_STEP1", "NPX_PQTLSCAN", "NPX_PQTL"), "The genotypes have no result.")
 for (path in declined) say("Not tested for ", sub("_(phenotypes|genotypes).json$", "", basename(path)), ": ", jsonlite::fromJSON(path)$sentence)
 if (length(files("_pqtl.json"))) say("Many people carry variants that raise or lower the level of a protein. A variant near the gene of the protein (cis) usually acts on this protein alone. A variant far away (trans) acts through something else. Such variants show which proteins are under genetic control. They say nothing about a disease yet.")
 for (path in files("_pqtl.json")) {
@@ -488,7 +578,7 @@ for (path in files("_pqtl.json")) {
 found <- files("_genetics.tsv")
 absent <- files("genetics_not_possible.txt")
 if (length(absent)) say("**", readLines(absent)[1], "** has no result, because the genotypes of this study could not be tested. The reason is in the section about the genotypes.")
-if (!length(found) && !length(absent)) say("No genetic studies were given (`--genetic_studies`).")
+if (!length(found) && !length(absent)) none("NPX_GENETICS", "No genetic studies were given (`--genetic_studies`).")
 if (length(found)) say("People inherit variants that raise or lower a protein for their whole life. If these variants also change the risk of an outcome, the protein may be one of its causes. This holds only if the variants act on the outcome through this protein alone, which cannot be proven. A result is called supported if both studies also share the same variant.")
 for (path in found) {
     table <- read.delim(path, quote = "", colClasses = c(uniprot = "character"))
@@ -518,7 +608,7 @@ for (path in found) {
 ```{r}
 #| results: asis
 found <- files("causal_evidence.tsv")
-if (!length(found)) say("This needs genetic studies (`--genetic_studies`).")
+if (!length(found)) none(c("NPX_GENETICS", "NPX_EVIDENCE"), "This needs genetic studies (`--genetic_studies`).")
 if (length(found)) {
     table <- read.delim(found, quote = "", colClasses = c(uniprot = "character"))
     say("For each outcome of the genetic studies, the difference between the people of this study is shown next to the genetics and the mediation. Results that disagree come first. No line of evidence proves a cause.")
@@ -557,7 +647,7 @@ known <- if (length(known)) read.delim(known, quote = "", colClasses = "characte
 strong <- do.call(rbind, lapply(graded, function(x) if ("evidence" %in% names(x)) x[x$significant == "yes" & x$evidence != "D", c("uniprot", "assay", "fdr", "direction", "contrast", "evidence")]))
 strong <- if (is.null(strong)) data.frame() else strong[order(strong$fdr), ]
 if (nrow(strong)) strong <- strong[!duplicated(strong$uniprot), ]
-if (!nrow(known)) say("This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
+if (!nrow(known)) none("NPX_CONTEXT", "This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
     # The table of the user can lack a column
     column <- function(row, name) if (is.null(row[[name]])) "" else row[[name]]
     say("The ", min(20, nrow(strong)), " most significant proteins without a grade D. The information describes the protein in healthy people. It does not say where a difference in this study comes from.")
@@ -616,7 +706,7 @@ links <- files("trait_links.tsv")
 links <- if (length(links)) read.delim(links, quote = "") else data.frame()
 if (nrow(links)) links <- links[links$related == "yes", ]
 for (i in seq_len(nrow(links))) cat("- **", links$trait_1[i], "** and **", links$trait_2[i], "** go together (", links$measure[i], " ", round(links$strength[i], 2), "). A protein that is linked to one of them is probably linked to the other as well\n", sep = "")
-if (nrow(links)) cat("\n") else say("No two traits of the models are closely related, or there is only one.")
+if (nrow(links)) cat("\n") else none("NPX_COMPARE", "No two traits of the models are closely related, or there is only one.")
 pairs <- files("model_comparison.tsv")
 pairs <- if (length(pairs)) read.delim(pairs, quote = "") else data.frame()
 if (nrow(pairs)) {
@@ -668,9 +758,17 @@ if (is.null(all) || !nrow(all)) cat("No protein passed the limit in any model.")
 
 ```{r}
 #| results: asis
+#| fig-height: 3
 for (name in names(answers)) {
     say("### ", answers[[name]]$question)
     print(knitr::kable(read.delim(file.path(params$folder, paste0(name, "_design.tsv")), quote = ""), format = "pipe"))
     cat("\n\n")
+    noise <- file.path(params$folder, paste0(name, "_noise.tsv"))
+    noise <- if (file.exists(noise)) read.delim(noise, quote = "") else data.frame()
+    if (nrow(noise) >= 100) {
+        say("Each point is a protein. The spread is what the model does not explain. The line shows how it depends on the level of the protein, and the model uses this to judge how certain each result is. A protein far above the line varies much more than others of the same level.")
+        print(ggplot(noise, aes(mean, residual_sd)) + geom_point(alpha = 0.3, size = 0.8, colour = "#0072B2") + geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = "#D55E00", linewidth = 0.7) + labs(x = "Mean value of the protein", y = "Spread (standard deviation)") + theme_minimal(base_size = 11))
+        cat("\n\n")
+    }
 }
 ```

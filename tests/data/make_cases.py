@@ -232,6 +232,21 @@ def main():
     plates = data.drop_duplicates("sample_id").set_index("sample_id")["plate_id"]
     turn = people.groupby(people["sample_id"].map(plates)).cumcount()
     clinic = ["north" if place % 10 < {"Plate1": 8, "Plate2": 5, "Plate3": 2}[plates[sample]] else "south" for sample, place in zip(people["sample_id"], turn, strict=True)]
+    # A red blood cell score that follows the proteins that rise and fall together
+    together = data[data["assay"].isin([f"GENE{number}" for number in range(40, 70)])].groupby("sample_id")["value"].mean()
+    noise = random.Random(97)
+    people[["dataset", "sample_id"]].assign(status="PASS", red_cell_score=[round(together[sample] - together.mean() + noise.gauss(0, 0.3), 3) for sample in people["sample_id"]]).to_csv(FOLDER / "study_red_cells.tsv", sep="\t", index=False, lineterminator="\n")
+    # One assay was measured well in one dataset and not in the other
+    write("study_assay_qc.tsv", "dataset\tfeature_id\tstatus\tfindings\tintra_cv\tinter_cv\tused\nstudy\tOID40000\tPASS\t\t5\t8\tyes\nother\tOID40000\tFLAG\thigh_intra_cv; low_detectability\t31\t\tyes\nstudy\tOID40001\tPASS\t\t\t\tyes\n")
+    # Patients were collected in other tubes and stored longer. The number of thaw cycles does not differ, and the time to the freezer is known for the controls only
+    case = people["group"] == "case"
+    handled = random.Random(89)
+    people.assign(
+        tube_type=["citrate" if one else "EDTA" for one in case],
+        storage_time=[round(handled.uniform(2, 6) + 1.5 * one, 1) for one in case],
+        time_to_freezer=["" if one else handled.randrange(1, 9) for one in case],
+        freeze_thaw=[handled.randrange(1, 4) for _ in case],
+    ).to_csv(FOLDER / "study_handling.tsv", sep="\t", index=False, lineterminator="\n")
     people.assign(pressure=pressure, high=[int(value > 120) for value in pressure], clinic=clinic).to_csv(FOLDER / "study_outcome.tsv", sep="\t", index=False, lineterminator="\n")
     write("samplesheet_bridge.csv", "dataset,npx_file,product,matrix\nquality,quality.csv.gz,explore384,serum\nquality2,quality2.csv.gz,explore384,serum\n")
     # --- sample tables and models ---
@@ -254,6 +269,21 @@ def main():
 {extra}"""
     write("models.yml", model.format(name="group_v1", extra="  subset:\n    column: timepoint\n    equals: V1\n") + model.format(name="group_all", extra="  random: [subject_id]\n"))
     write("models_repeated.yml", model.format(name="group_all", extra=""))
+    # Questions that the samples cannot answer, for --check_only
+    write("models_not_possible.yml", "".join(f"""- name: {name}
+  question: {question}
+  trait: {trait}
+  trait_type: binary
+  reference: {reference}
+  covariates: [{covariates}]
+  random: [subject_id]
+  effect_label:
+    up: higher
+    down: lower
+""" for name, question, trait, reference, covariates in [
+        ("sex", "Do proteins differ between women and men?", "reported_sex", "female", "'@batch'"),
+        ("batches", "Do proteins differ between the two batches?", "dataset", "quality", "'@batch'"),
+    ]))
     write("models_wrong_column.yml", model.format(name="group_bmi", extra="  random: [subject_id]\n").replace("[age, reported_sex]", "[bmi]"))
     with open(FOLDER / "plain.csv.gz", "wb") as raw, gzip.GzipFile("", "wb", mtime=0, fileobj=raw) as handle:
         handle.write(content)
@@ -632,6 +662,8 @@ def genotypes():
       proteins 100 to 124   a variant 20,000 bases from the start of the gene
       protein 130           a variant on another chromosome
       G011 and G012         their genotypes are swapped
+    genotypes.bgen has the same genotypes. It was made with PLINK 2, and not by this script:
+      plink2 --vcf genotypes.vcf.gz --export bgen-1.2 bits=8 ref-first --out genotypes
     An outcome study of 50,000 other people has the same variants. Those of proteins 100 and 111 also change the outcome.
     """
     draw = random.Random(83)

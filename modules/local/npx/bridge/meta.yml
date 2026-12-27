@@ -79,6 +79,18 @@ output:
           pattern: "*_bridge_summary.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475
+  components:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the dataset and what the samplesheet says about it
+            e.g. [ id:'cohort_a', product:'explore3072', matrix:'serum', quant_type:'NPX', platform:'olink', file_index:1, n_files:1 ]
+      - ${prefix}_bridge_components.tsv:
+          type: file
+          description: Main directions in which the samples differ, before and after the shift
+          pattern: "*_bridge_components.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
   multiqc:
     - - meta:
           type: map

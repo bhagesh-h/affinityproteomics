@@ -14,8 +14,7 @@
                 },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
-                    "SummarizedExperiment": "1.40.0",
-                    "variancePartition": "1.40.2"
+                    "SummarizedExperiment": "1.40.0"
                 },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
@@ -56,6 +55,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_VARIANCE": {
+                    "R": "4.5.3",
+                    "variancePartition": "1.40.2"
+                },
                 "OLINKANALYZE_CHECKNPX": {
                     "OlinkAnalyze": "5.1.0",
                     "R": "4.5.3",
@@ -89,6 +92,7 @@
                 "explore/reveal_features.tsv",
                 "explore/reveal_matrix.tsv",
                 "explore/reveal_pca.tsv",
+                "explore/reveal_pca_stability.tsv",
                 "explore/reveal_pca_traits.tsv",
                 "explore/reveal_samples.tsv",
                 "explore/reveal_variance.tsv",
@@ -197,7 +201,7 @@
                 "reveal_check.tsv:md5,b96f71c970e1cdee4c9115e7154159c9",
                 "reveal_completeness.tsv:md5,669bd91fd3efcb43f5e2867557209550",
                 "reveal_samples.tsv:md5,2959e173c93309ed97881f585007e767",
-                "reveal_features.tsv:md5,c936ed2e90dd96d53b2ba97c281d1675",
+                "reveal_features.tsv:md5,99b14f012c402ad3f2cd796763545a88",
                 "reveal_matrix.tsv:md5,5d529c965c86ff9a04f41cd07bee8ae7",
                 "reveal_samples.tsv:md5,646e04f20ffd6b6006a77ac5be77b3ab",
                 "reveal.parquet:md5,2adf02f47028522d4ba8407668cfa879",
@@ -222,7 +226,7 @@
                 "reveal_plate_effects.tsv:md5,38e2de9c21845d0ef8f7a3695457e574",
                 "reveal_members.tsv:md5,f85370b9450995cede1c70d2ea4a213e",
                 "reveal_module_scores.tsv:md5,472f437efb68d9be85c91f231b6e2e6e",
-                "reveal_modules.tsv:md5,92f58c3ec5238504b16d3deced750827",
+                "reveal_modules.tsv:md5,e2966eba050ba6debf97ba7545891702",
                 "reveal_modules_note.txt:md5,a5da3c014b65294b36908fc779d6d5f4",
                 "reveal.parquet:md5,8fc349ab7d6a982696c46b4e8e29e635",
                 "reveal_assay_metrics.tsv:md5,2bf12707894051aec66e7560501e70f5",
@@ -237,7 +241,7 @@
                 "reveal_vendor_default.tsv:md5,83922242ea27ed1fec662b07cf02a59c"
             ]
         ],
-        "timestamp": "2026-12-26T17:03:06.372320619",
+        "timestamp": "2026-12-27T16:52:19.347566836",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

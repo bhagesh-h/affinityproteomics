@@ -142,7 +142,7 @@ def main():
     poor = {name for path in args.bridge_quality for table in [read(path)] for name in table.loc[(table["result"] == "poor") & (table["used"] == "yes"), "reference_feature_id"]}
     if model.get("analysis") != "bridged":
         poor = set()
-    serious = [f"groups and {row.check.split()[2]} cannot be told apart" for row in design.itertuples() if row.status == "serious"]
+    serious = [f"groups and {row.check.removeprefix('Trait and ').split(' (')[0]} cannot be told apart" for row in design.itertuples() if row.status == "serious"]
 
     answer = {"analysis": model["analysis"], "model": model["name"], "question": model["question"], "status": model["status"], "reason": model["reason"], "method": model.get("sentence", ""), "trait": model.get("trait"), "trait_type": model.get("trait_type"), "comparisons": []}
     answer["warnings"] = [f"{row.check}: {row.detail}." for row in design.itertuples() if row.status in ("warning", "serious")]

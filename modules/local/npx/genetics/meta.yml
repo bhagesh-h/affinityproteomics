@@ -48,8 +48,8 @@ input:
           - edam: http://edamontology.org/format_3475
     - linkage:
         type: file
-        description: Genotypes of people with the same ancestry as the studies, PLINK files or one VCF or BCF file, or []
-        pattern: "*.{pgen,pvar,pvar.zst,psam,bed,bim,fam,vcf,vcf.gz,bcf}"
+        description: Genotypes of people with the same ancestry as the studies, PLINK files, a BGEN file with its sample file, or one VCF or BCF file, or []
+        pattern: "*.{pgen,pvar,pvar.zst,psam,bed,bim,fam,bgen,sample,vcf,vcf.gz,bcf}"
         ontologies: []
 output:
   genetics:

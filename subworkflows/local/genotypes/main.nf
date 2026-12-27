@@ -8,6 +8,7 @@ include { NPX_POSITIONS  } from '../../../modules/local/npx/positions'
 include { NPX_PQTL       } from '../../../modules/local/npx/pqtl'
 include { NPX_PQTLSCAN   } from '../../../modules/local/npx/pqtlscan'
 include { REGENIE_STEP1  } from '../../../modules/nf-core/regenie/step1'
+include { unfinished     } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow GENOTYPES {
 
@@ -21,21 +22,24 @@ workflow GENOTYPES {
     // Without genotypes nothing is downloaded and nothing runs
     def ch_given = genotypes.filter { given -> given }
 
+    def ch_measured = ch_features.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }.combine(ch_given).map { row -> row[0..-2] }
     NPX_POSITIONS(
-        ch_features.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }.combine(ch_given).map { row -> row[0..-2] },
+        ch_measured,
         file("${projectDir}/assets/context_sources.yml", checkIfExists: true),
         ch_given.map { given -> given.positions }
     )
 
+    def ch_values = ch_npx.combine(ch_given).map { meta, npx, _given -> [meta.subMap('id'), npx] }
     NPX_PHENOTYPES(
-        ch_npx.combine(ch_given).map { meta, npx, _given -> [meta.subMap('id'), npx] },
+        ch_values,
         ch_samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name },
         ch_given.map { given -> given.samples },
         NPX_POSITIONS.out.positions.first()
     )
 
+    def ch_people = NPX_PHENOTYPES.out.phenotypes.map { meta, _values, covariates, people, _proteins -> [meta, people, covariates] }
     NPX_GENOTYPES(
-        NPX_PHENOTYPES.out.phenotypes.map { meta, _values, covariates, people, _proteins -> [meta, people, covariates] },
+        ch_people,
         ch_given.map { given -> given.files }
     )
 
@@ -74,14 +78,23 @@ workflow GENOTYPES {
         }
     NPX_PQTLSCAN(ch_parts)
 
+    // An analysis with a missing part has no result, because its regions would not be complete
+    def ch_scanned = NPX_PQTLSCAN.out.results
+        .groupTuple()
+        .map { key, kept, counts -> [key.target, kept.sort { file -> file.name }, counts.sort { file -> file.name }] }
+        .join(ch_ready, failOnDuplicate: true)
     NPX_PQTL(
-        NPX_PQTLSCAN.out.results
-            .groupTuple()
-            .map { key, kept, counts -> [key.target, kept.sort { file -> file.name }, counts.sort { file -> file.name }] }
-            .join(ch_ready, failOnDuplicate: true, failOnMismatch: true),
+        ch_scanned,
         ch_given.map { given -> given.consequences },
         ch_given.map { given -> given.published ?: [] }
     )
+
+    def ch_unfinished = unfinished('Positions of the genes', 'NPX_POSITIONS', ch_measured, NPX_POSITIONS.out.positions)
+        .mix(unfinished('Values for the genetic variants', 'NPX_PHENOTYPES', ch_values.combine(NPX_POSITIONS.out.positions.map { _table -> true }), NPX_PHENOTYPES.out.json))
+        .mix(unfinished('Genotypes', 'NPX_GENOTYPES', ch_people, NPX_GENOTYPES.out.json))
+        .mix(unfinished('Genetic variants, first step', 'REGENIE_STEP1', ch_model.genotypes, REGENIE_STEP1.out.predictions))
+        .mix(unfinished('Genetic variants, second step', 'NPX_PQTLSCAN', ch_parts.map { row -> [row[0].target] }, NPX_PQTLSCAN.out.results.map { key, _kept, _counts -> [key.target] }))
+        .mix(unfinished('Genetic variants', 'NPX_PQTL', ch_scanned, NPX_PQTL.out.json))
 
     emit:
     regions    = NPX_PQTL.out.regions    // channel: [ val(meta), path(tsv) ]
@@ -92,4 +105,5 @@ workflow GENOTYPES {
     statistics = NPX_PQTL.out.statistics // channel: [ val(meta), path(tsv.gz) ], summary statistics
     summary    = NPX_PQTL.out.json       // channel: [ val(meta), path(json) ], number of people, proteins and regions
     tables     = NPX_PQTL.out.regions.mix(NPX_PQTL.out.proteins, NPX_PQTL.out.swaps, NPX_PQTL.out.published, NPX_PQTL.out.json, NPX_PHENOTYPES.out.json, NPX_GENOTYPES.out.json) // channel: [ val(meta), path(table) ], for the report
+    unfinished = ch_unfinished            // channel: [ val(what), val(step) ], tasks that stopped with an error
 }

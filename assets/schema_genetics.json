@@ -20,8 +20,8 @@
             },
             "file": {
                 "type": "string",
-                "pattern": "^(own|\\S+\\.(tsv|csv|txt)(\\.gz)?|\\S+\\.(pgen|bed|vcf|vcf\\.gz|bcf))$",
-                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), genotypes for a linkage reference (.pgen, .bed, .vcf, .vcf.gz or .bcf), or the word own for --genotypes. Its path must have no spaces"
+                "pattern": "^(own|\\S+\\.(tsv|csv|txt)(\\.gz)?|\\S+\\.(pgen|bed|bgen|vcf|vcf\\.gz|bcf))$",
+                "errorMessage": "Column 'file' must be a table with summary statistics (.tsv, .csv or .txt, also .gz), genotypes for a linkage reference (.pgen, .bed, .bgen, .vcf, .vcf.gz or .bcf), or the word own for --genotypes. Its path must have no spaces"
             },
             "type": {
                 "type": "string",

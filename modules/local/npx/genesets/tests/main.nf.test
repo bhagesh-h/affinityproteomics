@@ -27,6 +27,10 @@ nextflow_process {
 
     test("gmt - unknown collection") {
         when {
+            // A mistake in an option stops the run, also if other errors of this step do not
+            params {
+                stop_on_error = false
+            }
             process {
                 """
                 input[0] = file("${projectDir}/assets/gene_set_sources.yml", checkIfExists: true)

@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Troubleshooting
 
-Run with `--check_only` first. It lists every finding in `checks/<dataset>_check.tsv`, with the meaning and what to do, and does not stop at errors.
+Run with `--check_only` first. It lists every finding in `checks/<dataset>_check.tsv`, with the meaning and what to do, and does not stop at errors. With `--models` it also checks if your samples can answer the questions, see `checks/models/`.
 
 ## The file cannot be read
 
@@ -34,6 +34,15 @@ Semicolons, tabs, decimal commas, old line ends and two QC columns are recognise
 | Too few samples                                                             | Missing values in the trait or a covariate remove samples | Look at the design table of the model. Remove a covariate, or lower `min_n` if you accept the uncertainty |
 | Too few bridge samples                                                      | Two datasets share fewer samples than `--min_bridges`     | Use `--skip_bridging`, and `strategy: meta` in the model                                                  |
 | Different sample materials                                                  | Serum and plasma values are not comparable                | Use one dataset for each material                                                                         |
+
+## A part of the results is missing
+
+If an optional analysis stops with an error, the run goes on without it. The reading, the quality control, the normalisation, the bridging and the models always have to work. All other analyses are optional, for example the gene sets, the scores, the prediction, the genotypes and the RNA.
+
+- The study report and the MultiQC report list what is missing, and the run ends with a warning for each.
+- The reason is in the messages of the run. Solve it and start the run again with `-resume`. Everything that is finished is kept.
+- Mistakes in your files and options always stop the run, because only you can correct them.
+- With `--stop_on_error` the run stops at the first error of any analysis.
 
 ## The network is not available
 

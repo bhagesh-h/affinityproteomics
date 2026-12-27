@@ -20,6 +20,8 @@ process NPX_ASSOCIATION {
     tuple val(meta), val(model), path("${prefix}_context.tsv")   , emit: context
     tuple val(meta), val(model), path("${prefix}_robustness.tsv"), emit: robustness
     tuple val(meta), val(model), path("${prefix}_untested.tsv")  , emit: untested
+    tuple val(meta), val(model), path("${prefix}_values.tsv")    , emit: values
+    tuple val(meta), val(model), path("${prefix}_noise.tsv")     , emit: noise
     path "versions.yml"                                          , emit: versions, topic: versions
 
     script:
@@ -58,7 +60,7 @@ process NPX_ASSOCIATION {
     stub:
     prefix = task.ext.prefix ?: "${meta.id}_${model.name}"
     """
-    for name in results design context robustness untested; do printf 'model\\n' > ${prefix}_\${name}.tsv; done
+    for name in results design context robustness untested values noise; do printf 'model\\n' > ${prefix}_\${name}.tsv; done
     printf '{"status": "skipped"}\\n' > ${prefix}_model.json
     printf '"%s":\\n    R: stub\\n' "${task.process}" > versions.yml
     """

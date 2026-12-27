@@ -6,7 +6,7 @@
 
 The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA, and peptide tables of mass spectrometry also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
 
-**Run the checks first:** `--check_only` lists every finding and does not stop at errors.
+**Run the checks first:** `--check_only` lists every finding and does not stop at errors. With `--models` it also shows if your samples can answer the questions, for example if all cases are on one plate.
 
 ## Export the files
 
@@ -104,6 +104,8 @@ cohort_a,0078,P02,V1,male,control,64
 | `freeze_thaw`               | no       | Number of freeze and thaw cycles                                                                |
 | `exclude`, `exclude_reason` | no       | `true` leaves a sample out of the models. A reason is then required                             |
 | any other column            | no       | Phenotypes and covariates                                                                       |
+
+The columns from `tube_type` to `freeze_thaw` are compared between the groups of your models. If the samples of the patients were stored longer than those of the controls, the report shows a warning.
 
 IDs are compared as text. If they agree only after leading zeros and spaces at the ends are removed, the run stops and shows the pairs. Correct the table, or accept the pairs with `--id_match relaxed`.
 
@@ -386,15 +388,15 @@ Did you also genotype the people of your study? `--genotypes` finds the variants
 --genotypes genotypes.vcf.gz --genotype_build GRCh38 --genotype_samples links.csv
 ```
 
-| Parameter                | What it is                                                                                                                                                                                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--genotypes`            | One file with all chromosomes: `.pgen` or `.bed` of PLINK with its two other files next to it, or `.vcf`, `.vcf.gz` or `.bcf`. Imputed dosages (`DS`) of a VCF file are used                                                                          |
-| `--genotype_build`       | `GRCh37` or `GRCh38`. Ask who made the file. A wrong build puts the variants in the wrong place                                                                                                                                                       |
-| `--genotype_samples`     | Table with the columns `genotype_id` and `subject_id`. Only needed if the IDs in the file are not the `subject_id` of your sample table                                                                                                               |
-| `--genotype_covariates`  | Columns of the sample table whose effects are removed first, for example `age,reported_sex,bmi`. Without it, `age` and `reported_sex` are used if the table has them. Dataset, plate and ancestry are always included                                 |
-| `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network. Otherwise the positions come from the Human Protein Atlas                                                                                 |
-| `--variant_consequences` | Table with the columns `chromosome`, `position`, `ref`, `alt`, `gene` and `consequence`, for example made from the output of [Ensembl VEP](https://doi.org/10.1186/s13059-016-0974-4). It shows where a variant changes the protein and not its level |
-| `--published_pqtl`       | Variants of a published protein study, to see which are found again and which of your regions are new, see below                                                                                                                                      |
+| Parameter                | What it is                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--genotypes`            | One file with all chromosomes: `.pgen` or `.bed` of PLINK with its two other files next to it, `.bgen` with its `.sample` file next to it, or `.vcf`, `.vcf.gz` or `.bcf`. Imputed dosages of a BGEN file, and `DS` of a VCF file, are used. In a BGEN file the first allele must be the reference, as in UK Biobank |
+| `--genotype_build`       | `GRCh37` or `GRCh38`. Ask who made the file. A wrong build puts the variants in the wrong place                                                                                                                                                                                                                      |
+| `--genotype_samples`     | Table with the columns `genotype_id` and `subject_id`. Only needed if the IDs in the file are not the `subject_id` of your sample table                                                                                                                                                                              |
+| `--genotype_covariates`  | Columns of the sample table whose effects are removed first, for example `age,reported_sex,bmi`. Without it, `age` and `reported_sex` are used if the table has them. Dataset, plate and ancestry are always included                                                                                                |
+| `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network. Otherwise the positions come from the Human Protein Atlas                                                                                                                                                |
+| `--variant_consequences` | Table with the columns `chromosome`, `position`, `ref`, `alt`, `gene` and `consequence`, for example made from the output of [Ensembl VEP](https://doi.org/10.1186/s13059-016-0974-4). It shows where a variant changes the protein and not its level                                                                |
+| `--published_pqtl`       | Variants of a published protein study, to see which are found again and which of your regions are new, see below                                                                                                                                                                                                     |
 
 - **How many people?** At least 50. With fewer than 500, only strong variants near the gene can be found.
 - **Impute before.** The pipeline does not impute. Remove badly imputed variants yourself (often those with an R² below 0.3 to 0.8), because the pipeline does not read the quality of the imputation.
@@ -522,12 +524,13 @@ Concentrations, different sample materials and products without a method in Olin
 
 ## Other options
 
-| Parameter            | Description                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------- |
-| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export |
-| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                   |
-| `--check_only`       | Lists all findings and does not stop at errors                                                      |
-| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`       |
+| Parameter            | Description                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export                     |
+| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                                       |
+| `--check_only`       | Lists all findings, also about the design of the models, and does not stop at errors                                    |
+| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`                           |
+| `--stop_on_error`    | Stops the run if an optional analysis fails, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing) |
 
 All parameters are listed with `nextflow run bhagesh-h/affinityproteomics --help`.
 

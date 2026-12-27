@@ -27,8 +27,7 @@
                 },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
-                    "SummarizedExperiment": "1.40.0",
-                    "variancePartition": "1.40.2"
+                    "SummarizedExperiment": "1.40.0"
                 },
                 "NPX_HARMONISE": {
                     "pandas": "3.0.3",
@@ -77,6 +76,10 @@
                     "pyarrow": "23.0.1",
                     "python": "3.13.18"
                 },
+                "NPX_VARIANCE": {
+                    "R": "4.5.3",
+                    "variancePartition": "1.40.2"
+                },
                 "QUARTO_REPORT": {
                     "ggplot2": "4.0.5",
                     "quarto": "1.11.10"
@@ -90,9 +93,11 @@
                 "spectra_group_context.tsv",
                 "spectra_group_design.tsv",
                 "spectra_group_model.json",
+                "spectra_group_noise.tsv",
                 "spectra_group_results.tsv",
                 "spectra_group_robustness.tsv",
-                "spectra_group_untested.tsv"
+                "spectra_group_untested.tsv",
+                "spectra_group_values.tsv"
             ],
             [
                 "dataset\trule\tseverity\tcount\tunit",
@@ -101,7 +106,7 @@
                 "spectra\tpanel_version_not_available\tnote\t1\tpanels"
             ]
         ],
-        "timestamp": "2026-12-26T15:09:56.987871124",
+        "timestamp": "2026-12-27T16:12:32.495625287",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

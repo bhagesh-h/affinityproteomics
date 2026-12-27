@@ -36,8 +36,7 @@
                 },
                 "NPX_EXPLORE": {
                     "R": "4.5.3",
-                    "SummarizedExperiment": "1.40.0",
-                    "variancePartition": "1.40.2"
+                    "SummarizedExperiment": "1.40.0"
                 },
                 "NPX_GENESETS": {
                     "pandas": "3.0.3",
@@ -71,6 +70,10 @@
                     "R": "4.5.3",
                     "WGCNA": 1.74
                 },
+                "NPX_MODULESETS": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
                 "NPX_NORMALISE": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -93,6 +96,10 @@
                 "NPX_SCORES": {
                     "pandas": "3.0.3",
                     "python": "3.13.18"
+                },
+                "NPX_VARIANCE": {
+                    "R": "4.5.3",
+                    "variancePartition": "1.40.2"
                 },
                 "QUARTO_REPORT": {
                     "ggplot2": "4.0.5",
@@ -121,15 +128,19 @@
                 "other_sex_all_context.tsv",
                 "other_sex_all_design.tsv",
                 "other_sex_all_model.json",
+                "other_sex_all_noise.tsv",
                 "other_sex_all_results.tsv",
                 "other_sex_all_robustness.tsv",
                 "other_sex_all_untested.tsv",
+                "other_sex_all_values.tsv",
                 "quality_sex_all_context.tsv",
                 "quality_sex_all_design.tsv",
                 "quality_sex_all_model.json",
+                "quality_sex_all_noise.tsv",
                 "quality_sex_all_results.tsv",
                 "quality_sex_all_robustness.tsv",
-                "quality_sex_all_untested.tsv"
+                "quality_sex_all_untested.tsv",
+                "quality_sex_all_values.tsv"
             ],
             [
                 "dataset\trule\tseverity\tcount\tunit",
@@ -146,7 +157,7 @@
                 "other\tvendor_qc_warnings\tnote\t40\tmeasurements"
             ]
         ],
-        "timestamp": "2026-12-26T10:32:59.002868299",
+        "timestamp": "2026-12-27T16:51:49.862019807",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

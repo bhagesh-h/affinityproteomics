@@ -26,10 +26,14 @@ Start with `multiqc/multiqc_report.html`. It shows the size of each dataset and 
   - `<dataset>_<n>_inspect.json`: how the file is built
   - `<dataset>_<n>_npx_harmonise_log.tsv`: every change made while reading
   - `<dataset>_<n>_olinkanalyze.tsv`: result of `check_npx()` from OlinkAnalyze
+- `checks/models/`, only with `--check_only` and `--models`
+  - `all_<model>_design.tsv`: checks of the design of a model with your samples
 
 </details>
 
 These files are written even when the run stops because of an error. The pipeline removes and corrects nothing.
+
+With `--check_only` and `--models`, the pipeline builds every model with your samples without calculating results. The last row of each table in `checks/models/` says if the model can be fitted. `serious` means that the samples cannot answer the question, for example because all cases are on one plate. All datasets are checked together, as if samples measured in both connected them.
 
 ### `<dataset>_check.tsv`
 
@@ -421,6 +425,7 @@ The limit of detection moves together with the values, so values stay above or b
   - `bridged_bridges.tsv`: the samples that connect them
   - `bridged_bridge_quality.tsv`: how well it worked for each assay
   - `bridged_bridge_summary.tsv`: how well it worked in total
+  - `bridged_bridge_components.tsv`: the two main directions in which the samples differ, before and after the adjustment. Bridge samples have the same name in the column `pair`
   - `bridged.parquet`: all values of the connected datasets on one scale
 
 </details>
@@ -452,6 +457,7 @@ The shift always fits the samples it was calculated from. An honest test needs o
 | `difference_before`                             | Median difference between the datasets before the shift                                                    |
 | `difference_held_out`                           | Difference that is left in bridge samples that were not used for the calculation                           |
 | `correlation`                                   | Spearman correlation of the bridge samples. A low value means that the two assays do not measure the same  |
+| `percent_below_lod`                             | Values below the detection limit in the reference. Such assays are often connected poorly                  |
 
 Do not interpret an assay with the result `poor` from the joined data alone. In the public datasets PAD000022 (Explore 3072) and PAD000019 (Explore HT) with 80 shared samples, the median difference falls from 0.32 to 0.08 NPX, but 866 of 2,852 assays are `poor`, mostly because their values are close to the limit of detection.
 
@@ -464,9 +470,10 @@ Do not interpret an assay with the result `poor` from the joined data alone. In 
   - `<analysis>_experiment.rds`: all values, samples and proteins in one R object (`SummarizedExperiment`)
   - `<analysis>_matrix.tsv`: values that are used, one row for each assay and one column for each sample
   - `<analysis>_samples.tsv`: the samples of the matrix with your traits and the results of the quality control
-  - `<analysis>_features.tsv`: the assays of the matrix with their names and the share of values below the LOD
+  - `<analysis>_features.tsv`: the assays of the matrix with their names, the share of values below the LOD, and the result of the quality control (`quality`, `quality_findings`, `intra_cv`, `inter_cv`). With several datasets it is the worst result
   - `<analysis>_pca.tsv`: position of each sample on the first ten principal components
   - `<analysis>_pca_traits.tsv`: which traits the components follow
+  - `<analysis>_pca_stability.tsv`: the first three components next to those with all assays, also the poorly detected ones
   - `<analysis>_variance.tsv`: how much of the differences of each protein a trait explains, in percent
 
 </details>
@@ -475,7 +482,7 @@ This step answers one question: **what do the samples differ by?** A principal c
 
 - **Traits of the components.** `percent_of_variance` is the share of all differences that belongs to the component. `percent_explained` is the share of the component that the trait explains. Traits are the dataset, the plate and the variables of your models.
 - **Share of each trait.** variancePartition divides the differences of each protein between the traits and the person ([Hoffman and Schadt 2016](https://doi.org/10.1186/s12859-016-1323-z)). `unexplained` is the rest. Samples without a value for one of the traits are left out. It needs 20 samples.
-- **Which assays are used.** Assays with more than 25% of the values below the LOD or more than 10% missing values are left out here, because they show mainly noise.
+- **Which assays are used.** Assays with more than 25% of the values below the LOD or more than 10% missing values are left out here, because they show mainly noise. `<analysis>_pca_stability.tsv` shows what changes with the poorly detected assays: `nearest_component` is the most similar component with all assays, and `correlation` says how similar it is (1 is the same).
 
 The R object has three tables of values: `npx` (values that are used), `npx_all` (also the values that the quality control left out) and `below_lod`. Open it like this:
 
@@ -484,6 +491,7 @@ library(SummarizedExperiment)
 study <- readRDS("cohort_a_experiment.rds")
 assay(study, "npx")[1:5, 1:5]
 colData(study)
+rowData(study) # with the quality of each assay
 ```
 
 ## Association
@@ -497,6 +505,8 @@ colData(study)
   - `<analysis>_<model>_context.tsv`: numbers of significant proteins and the smallest difference that could be found
   - `<analysis>_<model>_robustness.tsv`: repeated calculations for the significant proteins
   - `<analysis>_<model>_untested.tsv`: proteins without a test, with the reason
+  - `<analysis>_<model>_values.tsv`: single values of the six clearest proteins of each comparison, for the plots of the report
+  - `<analysis>_<model>_noise.tsv`: mean of each protein, and the spread that the model does not explain (`residual_sd`)
   - `<analysis>_<model>_model.json`: what was calculated, in one sentence and as data
 
 </details>
@@ -555,6 +565,19 @@ The most significant proteins (up to 200) are tested again under other condition
 | `with_red_cell_score` \*     | With the score for broken red blood cells as covariate           |
 
 ### Checks of the design
+
+`<analysis>_<model>_design.tsv` shows if the samples can answer the question.
+
+| Check                                  | What is compared                                                                                                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Complete information                   | Samples that are not used, because a value is missing                                                                                                                                                 |
+| Samples per group                      | Size of the groups. Fewer than 10 samples are a warning                                                                                                                                               |
+| Repeated people                        | Several samples of one person need `random` in the model                                                                                                                                              |
+| Trait and dataset, trait and plate     | Are the groups spread evenly over the datasets and plates?                                                                                                                                            |
+| Trait and tube type, storage time etc. | Were the samples of the groups collected and stored in the same way? Uses the columns `tube_type`, `time_to_centrifugation`, `time_to_freezer`, `storage_time` and `freeze_thaw` of your sample table |
+| Trait and covariates                   | How much of the trait the covariates explain                                                                                                                                                          |
+
+A difference in the handling of the samples is a warning if it is significant (P < 0.01) and explains at least 4% of the variation. Add the column to the `covariates` of the model, or explain why it does not matter.
 
 The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. If all groups are on different plates, this is reported as `serious`, and no calculation can repair it. If the groups are only spread unevenly, there is a `warning`. Then add the covariate `@plate` to the model: in made-up studies, about 4% of the significant proteins were wrong with it, and 28% without it ([validation](validation.md)).
 
@@ -808,6 +831,7 @@ An assumption is `passed`, `failed` or `cannot be tested`. A passed test only me
 
 - `protein_groups/`
   - `<analysis>_modules.tsv`: one row for each group with its size, its stability and its top proteins
+  - `<analysis>_group_sets.tsv`: known gene sets that describe a group, at most ten for each. Only with `--models`
   - `<analysis>_members.tsv`: the group of each protein and how closely the protein follows it (`membership`, 0 to 1)
   - `<analysis>_module_scores.tsv`: one number for each sample and group
   - `<analysis>_modules_note.txt`: what was found, or why nothing was calculated
@@ -821,7 +845,10 @@ Many proteins in blood rise and fall together, because they come from the same c
 2. The groups are searched again in 20 random halves of the samples. `stability` is the share of the protein pairs that are together again. Groups below 0.5 are listed with `kept` = `no` and are not tested.
 3. Each group gets one score per sample, its first principal component, in standard deviations. A higher score means that the proteins of the group are higher.
 
-The names `M1`, `M2` and so on only show the order by size. A group can also come from the handling of the samples, for example from broken red blood cells. Look at its proteins before you explain it with biology.
+The names `M1`, `M2` and so on only show the order by size. Two things help to understand a group:
+
+- **Known gene sets.** `<analysis>_group_sets.tsv` lists the gene sets of which the group has more proteins than expected (`times_expected`), compared with all proteins in which the groups were searched. It uses the gene sets of the [enrichment](#enrichment), the hypergeometric test, and the false discovery rate over all groups and sets (below 0.05). It describes the group, and says nothing about your traits.
+- **Broken red blood cells.** `red_cell_correlation` compares the group with the red blood cell score of the samples (Spearman correlation, one sample of each person). The report shows a warning from 0.5 on. Such a group most likely comes from the handling of the samples.
 
 ## Enrichment
 

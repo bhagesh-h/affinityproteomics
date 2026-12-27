@@ -1,0 +1,65 @@
+nextflow_process {
+
+    name "Test Process NPX_VARIANCE"
+    script "../main.nf"
+    process "NPX_VARIANCE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "npx"
+    tag "npx/variance"
+    tag "npx/explore"
+
+    setup {
+        run("NPX_EXPLORE") {
+            script "../../explore/main.nf"
+            process {
+                """
+                input[0] = [[id: 'study'], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true)]
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                input[2] = []
+                input[3] = ['group', 'age', 'reported_sex', 'stage']
+                input[4] = []
+                """
+            }
+        }
+    }
+
+    test("study - known traits") {
+        when {
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.experiment
+                input[1] = ['group', 'age', 'reported_sex', 'stage']
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.variance[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            assert process.success
+            // All shares of a protein are 100 percent together
+            assert lines.drop(1).every { line -> Math.abs(line.drop(3).collect { share -> share.toDouble() }.sum() - 100) < 0.01 }
+            assert snapshot(
+                lines[0].join(','),
+                lines.size(),
+                process.out.versions
+            ).match()
+        }
+    }
+
+    test("study - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = NPX_EXPLORE.out.experiment
+                input[1] = ['group', 'age', 'reported_sex', 'stage']
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert snapshot(sanitizeOutput(process.out)).match()
+        }
+    }
+}

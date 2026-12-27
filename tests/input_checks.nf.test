@@ -130,6 +130,27 @@ nextflow_pipeline {
         }
     }
 
+    test("check_only - a question that the samples cannot answer") {
+        when {
+            params {
+                input      = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples    = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models     = "$projectDir/tests/data/cases/models_not_possible.yml"
+                check_only = true
+                outdir     = "$outputDir"
+            }
+        }
+        then {
+            // The last row of each table is the answer
+            def possible = path("$outputDir/checks/models/all_sex_design.tsv").readLines()[-1]
+            def not_possible = path("$outputDir/checks/models/all_batches_design.tsv").readLines()[-1]
+            assert workflow.success
+            assert possible.startsWith("Model\tok\tCan be fitted with")
+            assert not_possible.startsWith("Model\tserious\t")
+            assert path("$outputDir/multiqc/multiqc_data/multiqc_model_check_table.txt").readLines().any { line -> line.startsWith("batches: Model\tserious") }
+        }
+    }
+
     test("independent study - rows that belong to no model") {
         when {
             params {
@@ -260,7 +281,7 @@ nextflow_pipeline {
             assert workflow.failed
             assert workflow.trace.tasks().size() == 0
             assertAll(
-                { assert text.contains("a linkage reference needs genotypes (.pgen, .bed, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): two") },
+                { assert text.contains("a linkage reference needs genotypes (.pgen, .bed, .bgen, .vcf, .vcf.gz or .bcf), and the studies need summary statistics (.tsv, .csv or .txt, also .gz): two") },
                 { assert text.contains("only one linkage reference is possible for each build and ancestry: GRCh38 AFR") },
                 { assert text.contains("these studies need 'type', binary or quantitative: disease") },
                 { assert text.contains("the file 'own' stands for the results of --genotypes, but no genotypes were given") },

@@ -2,6 +2,15 @@
     "check_only - correct models and findings without stopping": {
         "content": [
             {
+                "MODEL_CHECK": {
+                    "R": "4.5.3",
+                    "ashr": "2.2.63",
+                    "limma": "3.66.0",
+                    "lmerTest": "3.2.1",
+                    "metafor": "5.0.1",
+                    "survival": "3.8.12",
+                    "variancePartition": "1.40.2"
+                },
                 "NPX_CHECK": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -41,6 +50,9 @@
                 "checks/files/doubled_1_inspect.json",
                 "checks/files/doubled_1_npx_harmonise_log.tsv",
                 "checks/files/doubled_1_olinkanalyze.tsv",
+                "checks/models",
+                "checks/models/all_group_all_design.tsv",
+                "checks/models/all_group_v1_design.tsv",
                 "harmonised",
                 "harmonised/cases.parquet",
                 "harmonised/doubled.parquet",
@@ -51,18 +63,22 @@
                 "multiqc/multiqc_data/multiqc.parquet",
                 "multiqc/multiqc_data/multiqc_citations.txt",
                 "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_model_check_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_checks_table.txt",
                 "multiqc/multiqc_data/multiqc_npx_overview_table.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
                 "multiqc/multiqc_plots",
                 "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/model_check_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_checks_table.pdf",
                 "multiqc/multiqc_plots/pdf/npx_overview_table.pdf",
                 "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/model_check_table.png",
                 "multiqc/multiqc_plots/png/npx_checks_table.png",
                 "multiqc/multiqc_plots/png/npx_overview_table.png",
                 "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/model_check_table.svg",
                 "multiqc/multiqc_plots/svg/npx_checks_table.svg",
                 "multiqc/multiqc_plots/svg/npx_overview_table.svg",
                 "multiqc/multiqc_report.html",
@@ -82,14 +98,17 @@
                 "doubled_1_inspect.json:md5,effdf46ecc7f08bcc2b048c0cab12f57",
                 "doubled_1_npx_harmonise_log.tsv:md5,5abee6405547a41565fb2cfb0c6d0024",
                 "doubled_1_olinkanalyze.tsv:md5,fda200b3350cbd87d2f1b676b1c505ca",
+                "all_group_all_design.tsv:md5,f5deb33c7d5618259899fbd92bec0de0",
+                "all_group_v1_design.tsv:md5,288fb8090c2a3cc5682f8ed0cb15cd30",
                 "cases.parquet:md5,e7b9aeced231c18c9c02afa68890a62c",
                 "doubled.parquet:md5,5e0a85f7cdd243fa5a1d98bd6c780f7d",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "multiqc_model_check_table.txt:md5,2cef9f52ec165ed4836a1f7436c132e6",
                 "multiqc_npx_checks_table.txt:md5,742d6e3b2f4c74cc2b289ef5bf0e8a74",
                 "multiqc_npx_overview_table.txt:md5,b2bef6f17855a4e88dac74ae730d424b"
             ]
         ],
-        "timestamp": "2026-12-25T19:44:18.11418182",
+        "timestamp": "2026-12-27T16:02:30.774491949",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -18,7 +18,7 @@ process NPX_GENETICS {
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     // The first file names the format, the others lie next to it
-    def panel = [linkage].flatten().find { file -> file.name ==~ /.*\.(pgen|bed|vcf|vcf\.gz|bcf)$/ }
+    def panel = [linkage].flatten().find { file -> file.name ==~ /.*\.(pgen|bed|bgen|vcf|vcf\.gz|bcf)$/ }
     """
     # The proteins are tested side by side, so each process gets one thread
     export OPENBLAS_NUM_THREADS=1

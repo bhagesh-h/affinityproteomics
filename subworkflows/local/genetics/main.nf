@@ -4,6 +4,7 @@
 //
 
 include { NPX_GENETICS } from '../../../modules/local/npx/genetics'
+include { unfinished   } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow GENETICS {
 
@@ -31,11 +32,10 @@ workflow GENETICS {
         .map { _meta, model, table -> [model.name, table] }
         .toSortedList { a, b -> a[1].name <=> b[1].name }
         .map { entries -> [entries] }
-    NPX_GENETICS(
-        ch_split.file.mix(ch_own).combine(ch_observed).map { meta, proteins, outcome, linkage, entries ->
-            [meta, proteins, outcome, entries.findAll { name, _table -> name == meta.model }.collect { _name, table -> table }, linkage]
-        }
-    )
+    def ch_input = ch_split.file.mix(ch_own).combine(ch_observed).map { meta, proteins, outcome, linkage, entries ->
+        [meta, proteins, outcome, entries.findAll { name, _table -> name == meta.model }.collect { _name, table -> table }, linkage]
+    }
+    NPX_GENETICS(ch_input)
 
     // The genotypes can be refused, for example with too few people. The report says it
     def ch_absent = ch_split.own
@@ -49,4 +49,5 @@ workflow GENETICS {
     emit:
     genetics = NPX_GENETICS.out.genetics // channel: [ val(meta), path(tsv) ]
     absent   = ch_absent                 // channel: [ val(meta), path(txt) ], name of the own study if it has no result
+    unfinished = unfinished('Genetic support', 'NPX_GENETICS', ch_input, NPX_GENETICS.out.genetics) // channel: [ val(what), val(step) ], tasks that stopped with an error
 }

@@ -21,7 +21,7 @@ process NPX_GENOTYPES {
     script:
     prefix = task.ext.prefix ?: "${meta.id}"
     // The first file names the format, the others lie next to it
-    def main_file = [genotypes].flatten().find { file -> file.name ==~ /.*\.(pgen|bed|vcf|vcf\.gz|bcf)$/ }
+    def main_file = [genotypes].flatten().find { file -> file.name ==~ /.*\.(pgen|bed|bgen|vcf|vcf\.gz|bcf)$/ }
     """
     npx_genotypes.R \\
         --genotypes ${main_file} \\

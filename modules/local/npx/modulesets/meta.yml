@@ -1,0 +1,62 @@
+name: npx_modulesets
+description: Finds the known gene sets that describe groups of proteins that rise and fall together
+keywords:
+  - proteomics
+  - olink
+  - npx
+  - co-expression
+  - gene-sets
+tools:
+  - pandas:
+      description: Tables in Python
+      homepage: https://pandas.pydata.org/
+      licence: ["BSD-3-Clause"]
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the analysis
+          e.g. [ id:'cohort_a' ]
+    - members:
+        type: file
+        description: Group of each protein
+        pattern: "*_members.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+  - gene_sets:
+      type: file
+      description: Gene sets with gene names or UniProt IDs
+      pattern: "*.gmt"
+      ontologies: []
+output:
+  sets:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with the analysis
+            e.g. [ id:'cohort_a' ]
+      - ${prefix}_group_sets.tsv:
+          type: file
+          description: Gene sets of which a group has more proteins than expected, at most ten for each group
+          pattern: "*_group_sets.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

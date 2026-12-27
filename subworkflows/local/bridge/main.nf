@@ -79,6 +79,7 @@ workflow BRIDGE {
     plan      = NPX_BRIDGEPLAN.out.plan           // channel: [ val(meta), path(tsv) ]
     quality   = NPX_BRIDGE.out.quality            // channel: [ val(meta), path(tsv) ]
     summary   = NPX_BRIDGE.out.summary            // channel: [ val(meta), path(tsv) ]
+    plots     = NPX_BRIDGE.out.components.mix(NPX_BRIDGE.out.summary, NPX_BRIDGE.out.quality) // channel: [ val(meta), path(tsv) ], for the report
     agreement = NPX_PLATFORMS.out.agreement       // channel: path(tsv), only if different products measured the same people
     multiqc   = NPX_BRIDGE.out.multiqc            // channel: [ val(meta), path(tsv) ]
 }

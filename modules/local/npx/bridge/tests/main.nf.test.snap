@@ -1,45 +1,43 @@
 {
     "explore - second batch joined to the first": {
         "content": [
-            {
-                "multiqc": [
-                    [
-                        {
-                            "id": "bridged"
-                        },
-                        "bridged_bridging_mqc.tsv:md5,8c13533c27b026a3abd472a76cd2a57f"
-                    ]
-                ],
-                "npx": [
-                    [
-                        {
-                            "id": "bridged"
-                        },
-                        "bridged.parquet:md5,e529313475024cabab6f6b8607a859d8"
-                    ]
-                ],
-                "quality": [
-                    [
-                        {
-                            "id": "bridged"
-                        },
-                        "bridged_bridge_quality.tsv:md5,d019e07d760336d997d7a99051d0ee31"
-                    ]
-                ],
-                "summary": [
-                    [
-                        {
-                            "id": "bridged"
-                        },
-                        "bridged_bridge_summary.tsv:md5,1e58ebb9dc6b9ecc6346fe60d1b38c1a"
-                    ]
-                ],
-                "versions": [
-                    "versions.yml:md5,6fc7b6bbf5cfca001e82d869e8bb85ab"
+            [
+                [
+                    {
+                        "id": "bridged"
+                    },
+                    "bridged.parquet:md5,e529313475024cabab6f6b8607a859d8"
                 ]
-            }
+            ],
+            [
+                [
+                    {
+                        "id": "bridged"
+                    },
+                    "bridged_bridge_quality.tsv:md5,1d837d19a5450b3fdc43ddcc2a2a5584"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "bridged"
+                    },
+                    "bridged_bridge_summary.tsv:md5,1e58ebb9dc6b9ecc6346fe60d1b38c1a"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "bridged"
+                    },
+                    "bridged_bridging_mqc.tsv:md5,8c13533c27b026a3abd472a76cd2a57f"
+                ]
+            ],
+            [
+                "versions.yml:md5,6fc7b6bbf5cfca001e82d869e8bb85ab"
+            ]
         ],
-        "timestamp": "2026-12-25T22:09:57.513566266",
+        "timestamp": "2026-12-27T15:59:55.523245157",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -48,6 +46,14 @@
     "explore - stub": {
         "content": [
             {
+                "components": [
+                    [
+                        {
+                            "id": "bridged"
+                        },
+                        "bridged_bridge_components.tsv:md5,3ee9cdc52eb4d32178be892211dda4e8"
+                    ]
+                ],
                 "multiqc": [
                     [
                         {
@@ -85,7 +91,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-25T22:10:02.437811958",
+        "timestamp": "2026-12-27T15:58:37.605379929",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

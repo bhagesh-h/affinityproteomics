@@ -1,0 +1,4 @@
+dataset	feature_id	status	findings	intra_cv	inter_cv	used
+study	OID40000	PASS		5	8	yes
+other	OID40000	FLAG	high_intra_cv; low_detectability	31		yes
+study	OID40001	PASS				yes

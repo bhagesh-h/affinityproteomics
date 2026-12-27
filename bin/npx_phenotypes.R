@@ -53,7 +53,7 @@ chosen <- if (length(args[["covariates"]])) strsplit(option("covariates"), ",")[
 absent <- setdiff(chosen, names(samples))
 if (length(absent)) {
     message("ERROR: The sample table has no column ", paste0("'", absent, "'", collapse = ", "), " (--genotype_covariates).")
-    quit(status = 1)
+    quit(status = 2)
 }
 filled <- Reduce(`&`, lapply(chosen, function(name) !is.na(samples[[name]]) & nzchar(samples[[name]])), rep(TRUE, nrow(samples)))
 if (any(!filled)) note(sum(!filled), " people are not used, because ", paste(chosen, collapse = " or "), " is missing")
