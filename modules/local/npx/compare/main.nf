@@ -12,7 +12,7 @@ process NPX_COMPARE {
     path samples, stageAs: 'samples/*'
     val traits
     path links
-    path profiles
+    path profiles, stageAs: 'profiles?/*'
 
     output:
     path "model_comparison.tsv", emit: models

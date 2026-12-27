@@ -10,7 +10,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 ### `Added`
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
-- Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`)
+- Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`). The matrix of the peptides of DIA-NN works as well, and pooled samples named `QC` are used as controls
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
 - Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
 - The same models and gene sets for the RNA, and a joint test of each gene set over proteins and RNA that respects the background of both
@@ -23,6 +23,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Groups of proteins that rise and fall together are described by known gene sets, and compared with the score for broken red blood cells
 - The models check if the groups differ in tube type, processing times, storage time or freeze and thaw cycles
 - The R object and the table of the assays have the result of the quality control, and the report says if the poorly detected assays would change the main directions
+- Draft of the sample table (SDRF) that PRIDE asks for when the data are submitted (`--sdrf`)
 - `--check_only` also checks if the samples can answer the questions of the models, before anything is calculated
 - The report shows single values of the clearest proteins, all samples before and after the bridging, and the spread of the values over their level
 - The share of the traits in the differences of each protein is calculated next to the other steps, which had to wait for it before
@@ -35,7 +36,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`). The protein study can be a published one or your own genotypes
 - Linkage reference for the genetic support (role `linkage` in `--genetic_studies`): several independent variants for each region, and shared variants next to others with susieR and coloc. A reference of another ancestry is found by its allele frequencies and not used
 - All evidence for a cause side by side: your model, genetics, mediation and own genotypes, with the assumptions that passed, failed or cannot be tested, and a draft for the STROBE-MR checklist
-- Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with calibration, net benefit, datasets that are kept back, and the smallest panel of proteins that is good enough
+- Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with a random forest as a comparison, calibration, net benefit, datasets that are kept back, the smallest panel of proteins that is good enough, and a draft for the TRIPOD+AI checklist
 - Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)
 - Published aging clocks for Olink Explore 3072 and SomaScan, for the whole body and for single organs (`--aging_clocks`)
 - Comparison of different products that measured the same people, protein by protein
@@ -64,7 +65,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Groups of proteins that rise and fall together with WGCNA, checked in random halves of the samples and tested with your models (`--skip_modules`, `--module_min_samples`)
 - Comparison with an independent study, for proteins that are found again (`--replication`)
 - Comparison of the models with each other and of their traits, to see which results are the same finding
-- Comparison with published diseases, to see if a protein is specific or a general sign of illness (`--disease_profiles`), and proteins that bind each other side by side
+- Comparison with published diseases, to see if a protein is specific or a general sign of illness: 49 diseases of the Human Disease Blood Atlas (`--disease_atlas`) or a table of your own (`--disease_profiles`), and proteins that bind each other side by side
 - Function, usual place, tissues, blood cells, drug targets and binding partners of the significant proteins, from the Human Protein Atlas and STRING (`--skip_context`, `--context_annotation`)
 - Which protein of a binding pair is the signal and which one the receptor (CellPhoneDB), and on request the drugs that act on each protein (Open Targets, `--drug_information`)
 - One score per sample for each gene set, tested with the models if you chose the sets before (`--score_sets`)

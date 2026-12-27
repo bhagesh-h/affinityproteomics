@@ -6,10 +6,10 @@
             90,
             71,
             [
-                "versions.yml:md5,fabe14ce69e32ef804bc40af7de4e0c1"
+                "versions.yml:md5,353158a1c2f78762ab051b21a6c6f594"
             ]
         ],
-        "timestamp": "2026-12-26T11:44:08.039280116",
+        "timestamp": "2026-12-27T19:16:39.110486449",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -45,15 +45,25 @@
                 ],
                 [
                     "cross-validation",
+                    "Random forest",
+                    "AUC"
+                ],
+                [
+                    "cross-validation",
                     "Gain from the proteins",
+                    "AUC"
+                ],
+                [
+                    "cross-validation",
+                    "Gain from the random forest",
                     "AUC"
                 ]
             ],
             [
-                "versions.yml:md5,fabe14ce69e32ef804bc40af7de4e0c1"
+                "versions.yml:md5,353158a1c2f78762ab051b21a6c6f594"
             ]
         ],
-        "timestamp": "2026-12-26T12:09:04.093593645",
+        "timestamp": "2026-12-27T19:15:06.555824614",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -62,9 +72,9 @@
     "study - a trait without any relation gives a result of chance": {
         "content": [
             "done",
-            2
+            4
         ],
-        "timestamp": "2026-12-26T11:43:08.006729806",
+        "timestamp": "2026-12-27T19:15:25.232348128",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
@@ -99,6 +109,34 @@
                             "trait_type": "binary"
                         },
                         "study_group_v1_calibration.tsv:md5,458d5f1afc81ae7291a7aaad852dc12a"
+                    ]
+                ],
+                "checklist": [
+                    [
+                        {
+                            "id": "study"
+                        },
+                        {
+                            "covariates": [
+                                "age",
+                                "reported_sex",
+                                "@plate"
+                            ],
+                            "effect_label": {
+                                "down": "lower in cases",
+                                "up": "higher in cases"
+                            },
+                            "name": "group_v1",
+                            "question": "Do protein levels differ between cases and controls at the first visit?",
+                            "reference": "control",
+                            "subset": {
+                                "column": "timepoint",
+                                "equals": "V1"
+                            },
+                            "trait": "group",
+                            "trait_type": "binary"
+                        },
+                        "study_group_v1_tripod_ai.md:md5,ee15f1d1d985f401236ba0752751de6f"
                     ]
                 ],
                 "decisions": [
@@ -361,7 +399,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-26T16:43:19.07897766",
+        "timestamp": "2026-12-27T19:16:42.982304514",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

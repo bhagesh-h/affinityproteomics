@@ -34,7 +34,8 @@ nextflow_process {
                 input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
                 input[2] = ['group', 'age', 'reported_sex', 'stage', 'months']
                 input[3] = file("${projectDir}/tests/data/cases/binding.tsv", checkIfExists: true)
-                input[4] = file("${projectDir}/tests/data/cases/disease_profiles.csv", checkIfExists: true)
+                // Two files with the same name are read together
+                input[4] = channel.of('profile\\tuniprot\\teffect\\tfdr\\ndisease 9\\tQ40000\\t1\\t0.001\\n').collectFile(name: 'disease_profiles.csv').map { table -> [file("${projectDir}/tests/data/cases/disease_profiles.csv", checkIfExists: true), table] }
                 """
             }
         }

@@ -28,6 +28,12 @@ nextflow_pipeline {
             assert planted.every { row -> row[column('significant')] == 'yes' && ((row[column('effect')] as Double) - 1.5).abs() < 0.8 }
             assert rows.drop(1).count { row -> row[column('significant')] == 'yes' } <= 10
             assert !rows.any { row -> row[column('uniprot')] == 'Cont_P79' }
+            // The matrix of the peptides has the same values as the report, so the results are the same
+            def other = path("$outputDir/association/peptides_group_results.tsv").readLines().collect { line -> line.split('\t', -1).toList() }
+            def effects = { table -> table.drop(1).collectEntries { row -> [(row[column('uniprot')]): row[column('effect')] as Double] } }
+            assert other[0] == rows[0]
+            assert effects(other).keySet() == effects(rows).keySet()
+            assert effects(other).every { protein, effect -> (effect - effects(rows)[protein]).abs() < 0.001 }
             // What limpa did is in the log
             assert path("$outputDir/checks/files/spectra_1_npx_harmonise_log.tsv").text.contains("Chance of detection: slope")
             assertAll(

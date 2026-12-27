@@ -1,22 +1,27 @@
 {
-    "DIA-NN report and quantms table of one study": {
+    "DIA-NN report, its matrix of the peptides and quantms table of one study": {
         "content": [
             [
                 [
-                    "diann",
-                    "diann_1_proteins.parquet"
+                    "diann_pr_matrix",
+                    "diann_pr_matrix_1_proteins.parquet"
                 ],
                 [
-                    "quantms",
-                    "quantms_1_proteins.parquet"
+                    "diann_report",
+                    "diann_report_1_proteins.parquet"
+                ],
+                [
+                    "quantms_msstats",
+                    "quantms_msstats_1_proteins.parquet"
                 ]
             ],
             [
                 "versions.yml:md5,3fa643808d57e027b46a63b56066658d",
+                "versions.yml:md5,3fa643808d57e027b46a63b56066658d",
                 "versions.yml:md5,3fa643808d57e027b46a63b56066658d"
             ]
         ],
-        "timestamp": "2026-12-26T15:07:42.846325029",
+        "timestamp": "2026-12-27T19:32:59.321917107",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

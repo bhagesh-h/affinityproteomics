@@ -108,7 +108,9 @@ massspec:
     massspec:
       panels: [{ pattern: "^mass spectrometry$", min: 1 }]
       metadata: []
-  sample_control_patterns: {}
+  # Pooled samples that are measured again and again
+  sample_control_patterns:
+    SAMPLE_CONTROL: "(?:^|[ ._-])(?:pooled[ ._-]?)?QC[ ._-]?[0-9]*$"
   assay_control_patterns: {}
 
 # Sample material written into the file, and the values of the 'matrix' column it agrees with

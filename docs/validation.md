@@ -67,16 +67,32 @@ These checks were made once during the development with public files of PRIDE. T
 
 COVID-19 patients of the Massachusetts General Hospital: 784 samples of 383 people, Olink Explore 1536, clinical data, and RNA of neutrophils from 379 of them. The data and the results of the authors are published ([proteins](https://doi.org/10.17632/nf853r8xsj.2), [RNA](https://doi.org/10.5281/zenodo.7076472)). A part of this study is used by `-profile test`.
 
-| Question                                                          | Result                                                                                                                                                                               |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Same proteins as the authors for COVID-19 against other patients? | 574 proteins are significant in both, none with opposite directions. The pipeline has 640 and the authors 602 of the 1,429 compared proteins. The correlation of the effects is 0.99 |
-| Same genes in the RNA?                                            | 3,649 genes in both, 5 with opposite directions. The pipeline has 7,247 and the authors 5,404 of 18,575. The correlation of the effects is 0.77                                      |
-| Do the proteins say who becomes severely ill?                     | AUC 0.84, and 0.68 with age and diseases only (305 people, cross-validation)                                                                                                         |
-| Does the activity from RNA fit the measured cytokine?             | Yes for interferon gamma: of 43 responses, its own agrees best with the protein in plasma (correlation 0.60)                                                                         |
+| Question                                                          | Result                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same proteins as the authors for COVID-19 against other patients? | 574 proteins are significant in both, none with opposite directions. The pipeline has 640 and the authors 602 of the 1,429 compared proteins. The correlation of the effects is 0.99                                                    |
+| Same genes in the RNA?                                            | 3,649 genes in both, 5 with opposite directions. The pipeline has 7,247 and the authors 5,404 of 18,575. The correlation of the effects is 0.77                                                                                         |
+| Do the proteins say who becomes severely ill?                     | AUC 0.84, and 0.68 with age and diseases only (305 people, cross-validation)                                                                                                                                                            |
+| Does the activity from RNA fit the measured cytokine?             | Yes for interferon gamma: of 43 responses, its own agrees best with the protein in plasma (correlation 0.60)                                                                                                                            |
+| Which of 49 published diseases look similar (`--disease_atlas`)?  | Severe against mild COVID-19: pneumococcal pneumonia (correlation of the effects 0.75) and blood infection with staphylococci (0.71). COVID-19 against other patients: dengue fever (0.58) and influenza (0.57), both caused by viruses |
 
 The authors also corrected for sex and ethnicity, which are not public. For the RNA they used another method (DESeq2 with counts, here limma with counts per million), so the smaller agreement cannot be explained by one reason alone.
 
 **Groups of proteins.** In the part of this study that belongs to the test profile (285 samples of 183 people), the groups that rise and fall together were found without any knowledge about them. Known gene sets describe three of them: platelets (24 proteins of _Platelet activation, signaling and aggregation_, 3.4 times the expected number), red blood cells (_Heme metabolism_, 7.7 times), and the liver (21 times, but this group was not found again often enough to be tested). The group of the red blood cells is also the only one that follows the score for broken red blood cells (correlation 0.82, the others below 0.2).
+
+### A real study with mass spectrometry
+
+Plasma of 144 people with more (44) or less (100) liver fibrosis, and 16 measurements of a pooled sample, from [PRIDE](https://www.ebi.ac.uk/pride/archive/projects/PXD085290). The input was the matrix of the peptides of DIA-NN: 34,679 peptides of 3,322 protein groups, half of the values missing.
+
+| Question                                                                      | Result                                                                                                                                                                               |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Do the protein values of limpa fit those of DIA-NN?                           | Yes. The typical correlation over the samples is 0.96 (2,353 proteins that DIA-NN found in at least half of the runs)                                                                |
+| Are the differences between the groups the same as with the values of DIA-NN? | Rank correlation 0.87 (2,274 proteins). All 25 significant proteins that could be compared have the same direction                                                                   |
+| How precise are the values?                                                   | The CV of the pooled sample is 17% for proteins that are nearly always detected, and 56% for those that are missing in most samples                                                  |
+| Do the results make sense?                                                    | 29 proteins differ. About half are enzymes of the liver that leak into the blood, such as four alcohol dehydrogenases, ASS1 and ASL. THBS2, a known sign of fibrosis, is also higher |
+| Can fibrosis be predicted?                                                    | Only a little: AUC 0.66 (0.57 to 0.74)                                                                                                                                               |
+| Does the comparison with 49 diseases (`--disease_atlas`) find the liver?      | **No.** Chronic liver disease is only number 14 (correlation 0.29), after infections. Only 400 of the proteins are in the atlas, and few of the enzymes that differ                  |
+
+Age, sex and the two batches of the measurement are not public, so they could not be used as covariates. The [authors](https://doi.org/10.3389/fimmu.2026.1849699) compared other groups (inflammation of the liver), so their list of proteins cannot be compared with this one.
 
 ## Other checks
 
@@ -109,6 +125,6 @@ Checked with the test data and nearly all options (61 tasks):
 
 - Genotypes, genetic support and the evidence table with real studies. We know no public study with genotypes and Olink data of the same people.
 - Mediation with a real study whose answer is known.
-- More than one real study with traits.
+- SomaScan and NULISA with a real study with traits as the main data.
 - Whether people who did not build the pipeline understand the report as intended.
 - Other container engines than Docker, and computers with ARM processors.

@@ -4,8 +4,8 @@ process NPX_PREDICTION {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'oras://community.wave.seqera.io/library/bioconductor-limma_bioconductor-summarizedexperiment_bioconductor-variancepartition_r-wgcna_pruned:1667754d5c8ea0c1' :
-        'community.wave.seqera.io/library/bioconductor-limma_bioconductor-summarizedexperiment_bioconductor-variancepartition_r-wgcna_pruned:4c387e1780b34d99' }"
+        'oras://community.wave.seqera.io/library/procps-ng_r-arrow_r-base_r-glmnet_pruned:366ccb2dc7d76e8e' :
+        'community.wave.seqera.io/library/procps-ng_r-arrow_r-base_r-glmnet_pruned:00e7275df6625887' }"
 
     input:
     tuple val(meta), path(npx, stageAs: 'npx/*'), val(model)
@@ -23,6 +23,7 @@ process NPX_PREDICTION {
     tuple val(meta), val(model), path("${prefix}_people.tsv")      , emit: people
     tuple val(meta), val(model), path("${prefix}_final.tsv")       , emit: final_model
     tuple val(meta), val(model), path("${prefix}_score_model.tsv") , emit: score_model, optional: true
+    tuple val(meta), val(model), path("${prefix}_tripod_ai.md")    , emit: checklist, optional: true
     path "versions.yml"                                            , emit: versions, topic: versions
 
     script:
@@ -48,6 +49,7 @@ process NPX_PREDICTION {
     "${task.process}":
         R: \$(Rscript -e "cat(as.character(getRversion()))")
         glmnet: \$(Rscript -e "cat(as.character(packageVersion('glmnet')))")
+        ranger: \$(Rscript -e "cat(as.character(packageVersion('ranger')))")
         survival: \$(Rscript -e "cat(as.character(packageVersion('survival')))")
     END_VERSIONS
     """
@@ -59,6 +61,7 @@ process NPX_PREDICTION {
     for name in performance calibration decisions subgroups proteins panels small_panel people final; do
         printf 'model\\n' > ${prefix}_\${name}.tsv
     done
+    printf '# Draft\\n' > ${prefix}_tripod_ai.md
     printf '"%s":\\n    stub: stub\\n' "${task.process}" > versions.yml
     """
 }

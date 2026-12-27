@@ -30,19 +30,26 @@ open_targets_drugs:
   licence: CC0 1.0
   url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/clinical_target/00000000.parquet
   sha256: 69a0d61e5a2725aa193d8aa29254b76362e07f6a66cbb5bd8166ddb218ce47e1
-  optional: true
+  optional: drug_information
   pause: 60
 open_targets_molecules:
   version: Open Targets 26.12, drugs from ChEMBL
   licence: CC BY-SA 3.0
   url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/drug_molecule/00000000.parquet
   sha256: 79ebd0a8f1f96c06ad6216828b83482a3223212230d50066c38f2ceb543661ce
-  optional: true
+  optional: drug_information
   pause: 60
 open_targets_diseases:
   version: Open Targets 26.12, diseases
   licence: CC0 1.0
   url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/disease/00000000.parquet
   sha256: 6407c138f1b239a842f56c52ff746481a72384efd2c66a8a491dd0f341f76310
-  optional: true
+  optional: drug_information
   pause: 60
+# Only with --disease_atlas
+disease_atlas:
+  version: Human Protein Atlas 25.0, Human Disease Blood Atlas
+  licence: CC BY 4.0
+  url: https://v25.proteinatlas.org/download/tsv/blood_pea_disease_de.tsv.zip
+  sha256: 6f843164366d6863e63896c01e07d844e8a862c4c9bedcbc4a2cd015e4b23992
+  optional: disease_atlas

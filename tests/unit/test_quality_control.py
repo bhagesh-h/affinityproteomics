@@ -90,6 +90,20 @@ class AssayQuality(Study):
         self.assertAlmostEqual(metrics.loc["TNF", "inter_cv"], 100 * math.sqrt(math.exp((math.log(2) * values.std()) ** 2) - 1), places=2)
         self.assertEqual(flags.loc[flags["feature_id"] == metrics.loc["TNF", "feature_id"], "rule"].tolist(), ["high_inter_cv", "high_intra_cv"])
 
+    def test_cv_without_plate_names(self):
+        """Mass spectrometry files have no plates. All controls count as one plate."""
+
+        def change(data):
+            controls = (data["assay"] == "TNF") & (data["sample_type"] == "SAMPLE_CONTROL")
+            data.loc[controls, "value"] = 3 + data[controls].groupby("assay").cumcount() * 0.1
+            data["plate_id"] = None
+
+        metrics, _ = self.assays(self.with_values(change))
+        values = pd.Series(range(int(metrics.loc["TNF", "control_measurements"]))) * 0.1
+        self.assertGreaterEqual(len(values), 6)
+        self.assertAlmostEqual(metrics.loc["TNF", "intra_cv"], 100 * math.sqrt(math.exp((math.log(2) * values.std()) ** 2) - 1), places=2)
+        self.assertTrue(math.isnan(metrics.loc["TNF", "inter_cv"]))
+
     def test_no_cv_without_repeated_controls(self):
         data = self.data[self.data["sample_type"] != "SAMPLE_CONTROL"]
         data.to_parquet(self.work / "no_controls.parquet")

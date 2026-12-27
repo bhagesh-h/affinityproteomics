@@ -809,8 +809,18 @@ def mass_spectrometry():
         write(name, "".join(separator.join(map(str, row)) + "\n" for row in [head, *rows]))
     head, *lines = (FOLDER / "diann_report.tsv").read_text().splitlines()
     write("diann_few_runs.tsv", "\n".join([head, *(line for line in lines if line[:6] in ("run_01", "run_02"))]) + "\n")
-    write("samplesheet_massspec.csv", "dataset,npx_file,product,matrix\nspectra,diann_report.tsv,massspec,plasma_edta\n")
-    write("massspec_samples.csv", "dataset,sample_id,subject_id,group,age,reported_sex\n" + "".join(f"spectra,{run},S{run[4:]},{group},{age},{sex}\n" for run, group, age, sex in people))
+    # The same peptides as a matrix. Peptides with a high q value are left out, as DIA-NN does it
+    runs = [run for run, *_ in people]
+    matrix = {}
+    for run, precursor, name, gene, value, q, *_ in report:
+        if q <= 0.01:
+            matrix.setdefault((name, gene, precursor), {})[run] = value
+    head = ["Protein.Group", "Protein.Ids", "Protein.Names", "Genes", "First.Protein.Description", "Proteotypic", "Stripped.Sequence", "Modified.Sequence", "Precursor.Charge", "Precursor.Id", *(f"D:\\data\\{run}.raw" for run in reversed(runs))]
+    # No line may end with an empty cell, because editors remove it. A 0 in the last run means the same
+    rows = [[name, name, name, gene, "", 1, precursor[:-1], precursor[:-1], precursor[-1], precursor, *(seen.get(run, 0 if run == runs[0] else "") for run in reversed(runs))] for (name, gene, precursor), seen in matrix.items()]
+    write("diann_pr_matrix.tsv", "".join("\t".join(map(str, row)) + "\n" for row in [head, *rows]))
+    write("samplesheet_massspec.csv", "dataset,npx_file,product,matrix\nspectra,diann_report.tsv,massspec,plasma_edta\npeptides,diann_pr_matrix.tsv,massspec,plasma_edta\n")
+    write("massspec_samples.csv", "dataset,sample_id,subject_id,group,age,reported_sex\n" + "".join(f"{dataset},{run},S{run[4:]},{group},{age},{sex}\n" for dataset in ("spectra", "peptides") for run, group, age, sex in people))
     write("models_massspec.yml", """- name: group
   question: Do protein levels differ between cases and controls?
   trait: group

@@ -28,7 +28,7 @@ workflow INTERPRET {
     ch_features       // channel: [ val(meta), path(tsv) ], measured proteins of each analysis
     skip_context      // boolean: no information about the proteins
     annotation        //    path: information about the proteins, or [] to download it
-    disease_profiles  //    path: published effects of diseases, or []
+    disease_profiles  //    path: published effects of diseases, or [] (more diseases are added with --disease_atlas)
     ch_genetics       // channel: [ val(meta), path(tsv) ], results of the genetic studies
     ch_mediation      // channel: [ val(meta), path(tsv) ], results of the mediation
     ch_regions        // channel: [ val(meta), path(tsv) ], places in the genome that change the proteins of this study
@@ -50,6 +50,7 @@ workflow INTERPRET {
     def ch_known = channel.empty()
     def ch_links = channel.value([])
     def ch_protein = channel.value([])
+    def ch_diseases = channel.value([])
     def ch_unfinished = channel.empty()
     if (!skip_context) {
         def ch_measured = ch_features
@@ -61,6 +62,7 @@ workflow INTERPRET {
         NPX_CONTEXT(ch_measured, file("${projectDir}/assets/context_sources.yml", checkIfExists: true), annotation)
         ch_links = NPX_CONTEXT.out.links.ifEmpty { [] }.first()
         ch_protein = NPX_CONTEXT.out.context.ifEmpty { [] }.first()
+        ch_diseases = NPX_CONTEXT.out.diseases.ifEmpty { [] }.first()
         ch_known = NPX_CONTEXT.out.context.mix(NPX_CONTEXT.out.links, NPX_CONTEXT.out.sources)
         ch_unfinished = unfinished('Information about the proteins', 'NPX_CONTEXT', ch_measured, NPX_CONTEXT.out.context)
     }
@@ -77,7 +79,7 @@ workflow INTERPRET {
         ch_tables[2],
         ch_traits,
         ch_links,
-        disease_profiles
+        ch_diseases.map { atlas -> [disease_profiles, atlas].flatten() }
     )
 
     // All lines of evidence for each outcome of the genetic studies, side by side

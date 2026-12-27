@@ -1,2 +1,3 @@
 dataset,npx_file,product,matrix
 spectra,diann_report.tsv,massspec,plasma_edta
+peptides,diann_pr_matrix.tsv,massspec,plasma_edta

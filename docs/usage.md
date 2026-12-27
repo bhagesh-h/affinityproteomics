@@ -52,11 +52,11 @@ An [example samplesheet](../assets/samplesheet.csv) has been provided with the p
 
 ### Other platforms
 
-| Platform          | File                                                                                               | `product`                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| SomaScan          | ADAT file (`.adat`)                                                                                | `somascan5k`, `somascan7k` or `somascan11k` |
-| NULISA            | Long export with the column `NPQ` (`.csv`)                                                         | `nulisa`                                    |
-| Mass spectrometry | Main report of DIA-NN (`report.parquet` or `report.tsv`), or the MSstats table of quantms (`.csv`) | `massspec`                                  |
+| Platform          | File                                                                                                                                                      | `product`                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| SomaScan          | ADAT file (`.adat`)                                                                                                                                       | `somascan5k`, `somascan7k` or `somascan11k` |
+| NULISA            | Long export with the column `NPQ` (`.csv`)                                                                                                                | `nulisa`                                    |
+| Mass spectrometry | Main report of DIA-NN (`report.parquet` or `report.tsv`) or its matrix of the peptides (`report.pr_matrix.tsv`), or the MSstats table of quantms (`.csv`) | `massspec`                                  |
 
 All steps work as for Olink data, with these differences:
 
@@ -65,7 +65,9 @@ All steps work as for Olink data, with these differences:
 - **Only reagents for human proteins are tested.** Reagents for proteins of other species and control reagents stay in the table of all values.
 - **Limit of detection of SomaScan:** the median of the buffer wells plus 3.3 times their scaled median absolute deviation, as in the vendor package SomaDataIO. The vendor advises to use it with care for plasma and serum.
 - **NULISA files have no UniProt IDs.** Give a table with the columns `AlamarTargetID` and `UniProt` with `--panel_annotation`. Without it, the names of the assays are used, and proteins cannot be matched by UniProt ID.
-- **Mass spectrometry starts from peptides, not from proteins.** The search of the raw files is done before with [DIA-NN](https://github.com/vdemichev/DiaNN) or [quantms](https://quantms.org). The package [limpa](https://bioconductor.org/packages/limpa) makes one value for each protein from its peptides. The sample IDs are the names of the runs in that file. At least 4 runs are needed.
+- **Mass spectrometry starts from peptides, not from proteins.** The search of the raw files is done before with [DIA-NN](https://github.com/vdemichev/DiaNN) or [quantms](https://quantms.org). The package [limpa](https://bioconductor.org/packages/limpa) makes one value for each protein from its peptides. The sample IDs are the names of the runs in that file, without folder and ending. At least 4 runs are needed. If you have the choice, use the main report, because the matrix has no q values.
+- **Pooled samples** whose name ends with `QC` and a number, for example `plate1_QC3`, are used as controls for the precision of each protein.
+- **Batches and run order** are not in these files. If you know them, add them as columns to the sample table, for example `batch` and `run_order`, and use them as covariates of your models.
 - **Missing peptides are not random.** Low peptides are missing more often than high ones. limpa estimates from your data how the chance of detection depends on the intensity, and uses it for the protein values. A protein without any detected peptide in a sample counts as below the limit of detection.
 - **Protein groups:** if peptides cannot tell several proteins apart, `feature_id` has the whole group, and the first protein gives the name and the UniProt ID.
 - Steps that need the package OlinkAnalyze are left out: its checks, intensity normalisation and bridging. Datasets of different platforms are never merged. Use the same model in each dataset and compare the results. `strategy: meta` joins the results of different people only. If the same people were measured on both platforms, it would count them twice.
@@ -172,6 +174,7 @@ With `prediction: true`, a binary, continuous or survival model also answers ano
 - Everybody is predicted by a model that was made without them. All choices are made again each time, for example which proteins are used.
 - Each person counts once. With several visits, choose one with `subset`.
 - At least 20 people in the smaller group (or with the event) are needed, and at least 10 for each clinical variable. Otherwise the reason is written instead of a result.
+- A random forest with the same people and proteins shows if curves and combinations of proteins would predict better. The final model stays a simple sum that can be written in a table.
 - The result also says how few proteins would be enough, for example to plan a smaller and cheaper test. The size of this panel is chosen with the same people, so confirm it in another study.
 - `validate_on` keeps datasets back and tests the final model with them. They must be connected with the others by [bridge samples](#several-datasets). For a study that is not connected, give the table `_score_model.tsv` to `--score_models` of a run with that study.
 
@@ -375,7 +378,11 @@ The people of the other study must not be part of your study.
 
 ## Published diseases
 
-Many proteins change in almost every disease. `--disease_profiles` compares your results with published effects, to see if they are specific for your question. The pipeline comes without such a table, because the large studies do not offer their effects as a file with a fixed version. You can make one from the supplement of a publication:
+Many proteins change in almost every disease. Two options compare your results with published effects, to see if they are specific for your question. You can use both together.
+
+`--disease_atlas` downloads the results of the [Human Disease Blood Atlas](https://doi.org/10.1126/science.adx2678) in a fixed version. It compares 49 diseases of adults with healthy people, measured with Olink Explore 1536 and corrected for age and sex. Its 10 diseases of children are left out, because the healthy people were adults, so the disease cannot be told apart from the age. The atlas fits best to studies with a product of Olink.
+
+`--disease_profiles` takes a table of your own, for example from the supplement of a publication. The file `interpretation/disease_atlas.tsv` of an earlier run also works, if there is no network access.
 
 ```csv title="disease_profiles.csv"
 profile,uniprot,effect,fdr
@@ -512,6 +519,7 @@ If models are given, the report also says what the most significant proteins do.
 | `--context_annotation` | Uses the file `interpretation/protein_context.tsv` of an earlier run with the same panel. Nothing is downloaded then |
 | `--skip_context`       | No information about the proteins                                                                                    |
 | `--drug_information`   | Adds the drugs that act on each protein, from Open Targets, about 16 MB more                                         |
+| `--disease_atlas`      | Compares your results with 49 diseases, about 2 MB more, see [published diseases](#published-diseases)               |
 
 ## Several datasets
 
@@ -538,13 +546,14 @@ Concentrations, different sample materials and products without a method in Olin
 
 ## Other options
 
-| Parameter            | Description                                                                                                             |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export                     |
-| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                                       |
-| `--check_only`       | Lists all findings, also about the design of the models, and does not stop at errors                                    |
-| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`                           |
-| `--stop_on_error`    | Stops the run if an optional analysis fails, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing) |
+| Parameter            | Description                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export                               |
+| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                                                 |
+| `--check_only`       | Lists all findings, also about the design of the models, and does not stop at errors                                              |
+| `--sdrf`             | Writes a draft of the sample table that PRIDE asks for, see [the output documentation](output.md#draft-for-a-submission-to-pride) |
+| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`                                     |
+| `--stop_on_error`    | Stops the run if an optional analysis fails, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing)           |
 
 All parameters are listed with `nextflow run bhagesh-h/affinityproteomics --help`.
 

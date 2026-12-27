@@ -10,6 +10,7 @@ import gzip
 import io
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -90,12 +91,27 @@ def read_drugs(targets, molecules, diseases, limit=3):
     return pd.DataFrame(rows, columns=["ensembl", "drugs", "drug_stage", "drug_diseases"])
 
 
+def read_diseases(raw, atlas, keys):
+    """Differences between people with a disease and healthy people, for the measured proteins, in the format of --disease_profiles.
+
+    The healthy people of the atlas are adults. A disease of children cannot be told apart from their age, so these are left out.
+    """
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        table = pd.read_csv(io.BytesIO(archive.read(archive.namelist()[0])), sep="\t", dtype=str, keep_default_na=False)
+    table = table[(table["Control"] == "Healthy") & (table["Class"] != "Pediatric")]
+    ids = keys.merge(atlas[["uniprot", "ensembl"]].rename(columns={"uniprot": "key"}), on="key")[["uniprot", "ensembl"]].drop_duplicates()
+    table = table.rename(columns={"ENSG ID": "ensembl", "Disease": "profile", "logFC": "effect", "p-value adjusted": "fdr"}).merge(ids, on="ensembl")
+    table = table.assign(source="Human Disease Blood Atlas").drop_duplicates(["profile", "uniprot"])
+    return table[["profile", "uniprot", "effect", "fdr", "source"]].sort_values(["profile", "uniprot"], ignore_index=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--features", nargs="+", required=True, help="tables with the measured proteins")
     parser.add_argument("--sources", required=True, help="address, version and licence of each source (.yml)")
     parser.add_argument("--annotation", help="table of the user, used instead of a download")
     parser.add_argument("--drug_information", action="store_true", help="also download the drugs that act on each protein")
+    parser.add_argument("--disease_atlas", action="store_true", help="also download published differences of many diseases")
     args = parser.parse_args()
 
     measured = pd.concat([pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False) for path in sorted(args.features)], ignore_index=True)
@@ -113,7 +129,7 @@ def main():
     else:
         with open(args.sources, encoding="utf-8") as handle:
             wanted = yaml.safe_load(handle)
-        wanted = {name: source for name, source in wanted.items() if args.drug_information or not source.get("optional")}
+        wanted = {name: source for name, source in wanted.items() if not source.get("optional") or getattr(args, source["optional"])}
         advice = "Without network access, give the file protein_context.tsv of another run with --context_annotation, or use --skip_context."
         raw, sources = {}, []
         for name, source in wanted.items():
@@ -139,6 +155,10 @@ def main():
         links = links.sort_values(["score", "protein_1", "protein_2"], ascending=[False, True, True], ignore_index=True)
         both = pd.concat([links, links.rename(columns={"protein_1": "protein_2", "protein_2": "protein_1"})])
         found["linked_to"] = found["assay"].map(both.groupby("protein_1", sort=False)["protein_2"].agg(lambda one: ", ".join(one.head(5)))).fillna("")
+        if args.disease_atlas:
+            diseases = read_diseases(raw["disease_atlas"], atlas, keys)
+            write_tsv(diseases, "disease_atlas.tsv")
+            print(f"{diseases['uniprot'].nunique()} of {len(measured)} proteins were measured in the disease atlas, with {diseases['profile'].nunique()} diseases", file=sys.stderr)
         if args.drug_information:
             found = found.merge(read_drugs(raw["open_targets_drugs"], raw["open_targets_molecules"], raw["open_targets_diseases"]), on="ensembl", how="left")
     known = found.drop(columns=["assay", "key"]).groupby("uniprot").first().reset_index()

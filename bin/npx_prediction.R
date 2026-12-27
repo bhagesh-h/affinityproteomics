@@ -3,6 +3,7 @@
 # How well do the proteins predict the trait of a model, and do they add something to the clinical variables?
 #   three models   clinical variables alone, proteins alone, and both together (elastic net, glmnet)
 #   validation     repeated cross-validation. Every choice is made again without the people who are predicted
+#   comparison     a random forest (ranger), which also finds curves and combinations of proteins
 #   small panel    how good is the prediction with only 1, 2, 3, 5, 10, 20 or 50 proteins?
 #   datasets       each dataset predicted by a model of the other datasets, and datasets that were kept back (validate_on)
 #   final model    fitted to all people, as a table that can be applied to another study with --score_models
@@ -18,10 +19,12 @@ RESAMPLES <- 500 # for the intervals
 SMALLEST <- 20 # people in the smaller group, or events
 ALPHAS <- c(0.5, 1) # mixture of the elastic net, 1 is the lasso
 SIZES <- c(1, 2, 3, 5, 10, 20, 50) # proteins in a small panel
+TREES <- 500 # of the random forest
 LOSS <- 0.01 # a small panel may be worse than all proteins by this much
 # The same numbers with one core and with several
 RNGkind("L'Ecuyer-CMRG")
-set.seed(as.integer(option("seed", "1")))
+SEED <- as.integer(option("seed", "1"))
+set.seed(SEED)
 
 model <- jsonlite::fromJSON(option("model"), simplifyVector = TRUE)
 kind <- model[["trait_type"]]
@@ -145,8 +148,22 @@ predicted <- function(fit, i) {
     M <- cbind(if (!is.null(fit[["clinical"]])) scaled(Z[i, , drop = FALSE], fit[["clinical"]]), if (!is.null(fit[["proteins"]])) scaled(X[i, , drop = FALSE], fit[["proteins"]]))
     as.numeric(fit[["start"]] + M %*% fit[["beta"]])
 }
-NAMES <- c(clinical = "Clinical variables", proteins = "Proteins", both = "Clinical variables and proteins")
-used <- if (ncol(Z)) names(NAMES) else "proteins"
+# Many decision trees. They need no straight line and no sum of effects, and are only used for a comparison
+fit_forest <- function(i, out, seed) {
+    own <- own_scaling(i, TRUE)
+    M <- both_scaled(i, own)
+    N <- both_scaled(out, own)
+    colnames(M) <- colnames(N) <- paste0("x", seq_len(ncol(M)))
+    y <- rows(outcome, i)
+    forest <- function(...) ranger::ranger(x = M, num.trees = TREES, num.threads = 1, seed = seed, ...)
+    # Survival: the usual search for the best place to split takes hours in large studies. The best of five random places is as good
+    fit <- if (kind == "survival") forest(y = y, splitrule = "extratrees", num.random.splits = 5) else if (kind == "binary") forest(y = factor(y, 0:1), probability = TRUE) else forest(y = y)
+    found <- predict(fit, N, num.threads = 1)
+    # A sum over time of the risk for survival. Only the order of the people is used
+    if (kind == "survival") rowSums(found[["chf"]]) else if (kind == "binary") found[["predictions"]][, "1"] else found[["predictions"]]
+}
+NAMES <- c(clinical = "Clinical variables", proteins = "Proteins", both = "Clinical variables and proteins", forest = "Random forest")
+used <- if (ncol(Z)) c("clinical", "proteins", "both") else "proteins"
 best <- if (ncol(Z)) "both" else "proteins"
 sizes <- SIZES[SIZES < ncol(X)]
 if (!ncol(Z)) note("The model has no covariates, so there is nothing to compare with. Whether the proteins add something to age, sex and the usual clinical variables is not known")
@@ -163,12 +180,12 @@ done <- parallel::mclapply(seq_len(nrow(jobs)), function(j) {
     fits <- fit_all(inside)
     entered <- entry_order(inside, best == "both")
     panels <- lapply(sizes, function(size) predicted(fit_panel(inside, head(entered, size), best == "both"), out))
-    list(out = out, entered = entered, panels = panels, predicted = lapply(fits, predicted, out), chosen = colnames(X)[(if (is.null(fits[["both"]])) fits[["proteins"]][["beta"]] else fits[["both"]][["beta"]][-seq_len(ncol(Z))]) != 0])
+    list(out = out, entered = entered, panels = panels, predicted = c(lapply(fits, predicted, out), list(forest = fit_forest(inside, out, SEED + j))), chosen = colnames(X)[(if (is.null(fits[["both"]])) fits[["proteins"]][["beta"]] else fits[["both"]][["beta"]][-seq_len(ncol(Z))]) != 0])
 }, mc.cores = CPUS)
 broken <- vapply(done, inherits, TRUE, "try-error")
 if (any(broken)) stop(done[[which(broken)[1]]])
 # One column for each repeat
-guess <- sapply(used, function(name) {
+guess <- sapply(c(used, "forest"), function(name) {
     all <- matrix(NA_real_, nrow(people), REPEATS)
     for (j in seq_len(nrow(jobs))) all[done[[j]][["out"]], jobs[["turn"]][j]] <- done[[j]][["predicted"]][[name]]
     all
@@ -191,22 +208,25 @@ performance <- function(all, i, validation) {
     interval <- function(x) unname(quantile(x, c(0.025, 0.975), na.rm = TRUE))
     table <- data.frame(analysis = analysis, model = model[["name"]], validation = validation, uses = unname(NAMES[names(all)]), measure = measure, value = unname(values), ci_low = NA_real_, ci_high = NA_real_, people = length(i))
     for (k in seq_along(all)) table[k, c("ci_low", "ci_high")] <- interval(drawn[, k])
-    if (all(c("clinical", "both") %in% names(all))) {
-        gain <- interval(drawn[, "both"] - drawn[, "clinical"])
-        table <- rbind(table, data.frame(analysis = analysis, model = model[["name"]], validation = validation, uses = "Gain from the proteins", measure = measure, value = unname(values["both"] - values["clinical"]), ci_low = gain[1], ci_high = gain[2], people = length(i)))
+    difference <- function(name, more, less) {
+        if (!all(c(more, less) %in% names(all))) return(NULL)
+        gain <- interval(drawn[, more] - drawn[, less])
+        data.frame(analysis = analysis, model = model[["name"]], validation = validation, uses = name, measure = measure, value = unname(values[more] - values[less]), ci_low = gain[1], ci_high = gain[2], people = length(i))
     }
-    table
+    rbind(table, difference("Gain from the proteins", "both", "clinical"), difference("Gain from the random forest", "forest", best))
 }
 INTERNAL <- "cross-validation"
 results <- performance(guess, training, INTERNAL)
 
 # Does the prediction hold in a dataset that was not used for the training?
 enough <- function(i) if (kind == "continuous") length(i) >= SMALLEST else if (kind == "binary") min(table(factor(outcome[i], 0:1))) >= 10 else sum(outcome[i, "status"]) >= 10
+# One column with the prediction of these people for each model
+tested_in <- function(fits, i, out) lapply(c(lapply(fits, predicted, out), list(forest = fit_forest(i, out, SEED))), function(x) matrix(replace(rep(NA_real_, nrow(people)), out, x)))
 sets <- split(training, people[["dataset"]][training])
 if (length(sets) > 1) for (name in names(sets)) {
     rest <- setdiff(training, sets[[name]])
     if (!enough(sets[[name]]) || !enough(rest)) next
-    results <- rbind(results, performance(lapply(fit_all(rest), function(fit) matrix(replace(rep(NA_real_, nrow(people)), sets[[name]], predicted(fit, sets[[name]])))), sets[[name]], paste("dataset", name, "predicted by the others")))
+    results <- rbind(results, performance(tested_in(fit_all(rest), rest, sets[[name]]), sets[[name]], paste("dataset", name, "predicted by the others")))
 }
 final <- fit_all(training)
 external <- NULL
@@ -214,7 +234,7 @@ if (any(held)) {
     out <- which(held)
     fold_of[out, ] <- 1L
     if (enough(out)) {
-        external <- lapply(final, function(fit) matrix(replace(rep(NA_real_, nrow(people)), out, predicted(fit, out))))
+        external <- tested_in(final, training, out)
         results <- rbind(results, performance(external, out, "kept back"))
     } else {
         note("The datasets that were kept back have too few people for a validation")
@@ -327,6 +347,11 @@ if ("clinical" %in% used) {
     gain <- pick("Gain from the proteins")
     sentences <- c(sentences, paste0("The clinical variables alone (", paste(clinical, collapse = ", "), ") reached ", shown(pick(NAMES[["clinical"]])), ". ", if (gain[["ci_low"]] > 0) "The proteins add to them: " else "It is not shown that the proteins add to them: ", "difference ", shown(gain), "."))
 }
+curves <- pick("Gain from the random forest")
+sentences <- c(sentences, paste0(
+    "A random forest, which also finds curves and combinations of proteins, reached ", shown(pick(NAMES[["forest"]])), ". ",
+    if (curves[["ci_low"]] > 0) "This is better, so a sum of straight lines misses a part of the relation: " else if (curves[["ci_high"]] < 0) "This is worse, so the simpler model is enough: " else "It is not shown that this is better or worse: ", "difference ", shown(curves), "."
+))
 if (!is.null(external)) sentences <- c(sentences, paste0("In the people who were kept back it reached ", shown(pick(NAMES[[best]], "kept back")), ".")) else note("Only validated inside this study. In other people a prediction is usually worse")
 if (!is.null(small_panel)) {
     sentences <- c(sentences, paste0("A small panel is enough: with ", nrow(small_panel), if (nrow(small_panel) == 1) " protein" else " proteins", if (best == "both") " and the clinical variables", " the prediction reached ", shown(panels[few, ]), "."))
@@ -341,6 +366,84 @@ if (kind != "continuous" && pick(NAMES[[best]])[["value"]] > 0.98) {
 if (kind == "binary") note("The predicted probabilities belong to the mixture of groups in this study. If the groups were chosen, as in a case-control study, they are not the risk of a person in the population")
 if (length(unique(people[["dataset"]])) > 1) note("The datasets were connected with samples of all people before the validation. This step does not know the trait")
 note("For research only, not for decisions about patients")
+
+# --- a draft for the report of the study ------------------------------------------------------------------------
+
+# What the pipeline knows for the items of the TRIPOD+AI statement. The rest has to be written by the authors
+tripod <- function() {
+    short <- function(x) formatC(x, digits = 3, format = "fg", flag = "#") |> sub(pattern = "\\.$", replacement = "")
+    middle <- function(x) if (all(is.na(x))) "" else paste0(short(median(x, na.rm = TRUE)), " (", paste(short(quantile(x, c(0.25, 0.75), na.rm = TRUE)), collapse = " to "), ")")
+    share <- function(x) paste0(sum(x), " (", round(100 * mean(x)), "%)")
+    several <- length(unique(people[["dataset"]])) > 1
+    # People, outcome, clinical variables and the strongest proteins, for each source of people
+    sources <- c(list(`Model development` = training), if (several) split(seq_len(nrow(people)), paste("Dataset", people[["dataset"]])), if (any(held)) list(`Kept back` = which(held)))
+    strongest <- proteins[order(-abs(proteins[["weight"]]))[seq_len(min(5, sum(proteins[["weight"]] != 0)))], ]
+    row <- function(name, value) paste0("| ", name, " | ", paste(vapply(sources, value, ""), collapse = " | "), " |")
+    described <- c(
+        paste0("| | ", paste(names(sources), collapse = " | "), " |"), paste0("| --- |", strrep(" --- |", length(sources))),
+        row("People", function(i) as.character(length(i))),
+        if (kind == "binary") row(paste0(main, ": ", level), function(i) share(outcome[i] == 1)),
+        if (kind == "continuous") row(main, function(i) middle(outcome[i])),
+        if (kind == "survival") c(row(paste0("With the event (", main[2], ")"), function(i) share(outcome[i, "status"] == 1)), row(paste0("Time of observation (", main[1], ")"), function(i) middle(outcome[i, "time"]))),
+        unlist(lapply(clinical, function(name) {
+            x <- numeric_or_na(people[[name]])
+            if (!anyNA(x)) return(row(name, function(i) middle(x[i])))
+            vapply(sort(unique(people[[name]]), method = "radix"), function(one) row(paste0(name, ": ", one), function(i) share(people[[name]][i] == one)), "")
+        })),
+        row("Missing protein values", function(i) paste0(short(100 * mean(is.na(X[i, , drop = FALSE]))), "%")),
+        vapply(seq_len(nrow(strongest)), function(k) row(paste("Protein", strongest[["assay"]][k]), function(i) middle(X[i, strongest[["feature_id"]][k]])), "")
+    )
+    count <- function(i) paste0(length(i), " people", if (kind == "binary") paste0(" (", sum(outcome[i]), " ", level, ")") else if (kind == "survival") paste0(" (", sum(outcome[i, "status"]), " with the event)"))
+    file <- function(name) paste0("`", PREFIX, "_", name, ".tsv`")
+    link <- c(binary = "The result x becomes a probability with 1 / (1 + exp(-x))", continuous = "The result is the predicted value", survival = "The result is a risk compared with other people, on the logarithmic scale. It is not the probability of an event until a certain time")[[kind]]
+    across <- results[startsWith(results[["validation"]], "dataset ") & results[["uses"]] == NAMES[[best]], ]
+    tested <- !is.null(external)
+    lines <- c(
+        "# Draft for the TRIPOD+AI checklist", "",
+        paste0("Question: ", model[["question"]]), "",
+        "The numbers are the items of the [TRIPOD+AI statement](https://doi.org/10.1136/bmj-2023-078378). Read the original text of each item. This draft has only what the pipeline knows. The other files that are named here are in the same folder.", "",
+        "## Filled in", "",
+        paste0("- **4, objectives:** development of a prediction model with internal validation", if (tested) paste0(", and evaluation in people who were kept back (dataset ", paste(unique(people[["dataset"]][held]), collapse = ", "), ")")),
+        if (!is.null(model[["subset"]])) paste0("- **6b, who was included:** only samples with ", model[["subset"]][["column"]], " = ", paste(unlist(c(model[["subset"]][["equals"]], model[["subset"]][["in"]])), collapse = " or ")),
+        "- **7, preparation of the data:** only values that passed the quality control, see the folder `quality_control/`",
+        paste0("- **8a, outcome:** ", switch(kind, binary = paste0(main, ", ", level, " compared with ", reference), continuous = paste0(main, ", a number"), survival = paste0("time until the event, columns ", main[1], " and ", main[2]))),
+        paste0("- **9a, choice of the predictors:** ", if (length(clinical)) paste0("clinical variables that were chosen by the authors: ", paste(clinical, collapse = ", ")) else "no clinical variables", ". All ", ncol(X), " proteins with a value for at least 80% of the people of the development were offered. If a protein was measured by several assays, the one with the fewest values below the limit of detection was used"),
+        paste0("- **10, size of the study:** ", training_events, " ", what, if (ncol(Z)) paste0(", ", round(per_variable), " for each clinical variable"), ". The pipeline needs at least ", SMALLEST, ", and 10 for each clinical variable. It does not calculate a sample size"),
+        "- **11, missing data:** people without a value for the outcome or a clinical variable are not used. A missing protein value is replaced by the mean of the people of the training",
+        paste0("- **12a, use of the data:** ", count(training), " for the development, ", REPEATS, " times cross-validation with ", FOLDS, " parts", if (any(held)) paste0(". Kept back: ", count(which(held)), if (!tested) ", too few for an evaluation")),
+        "- **12b, handling of the predictors:** each predictor has a linear effect. Mean and standard deviation come from the people of the training only",
+        paste0("- **12c, type of the model:** elastic net (glmnet ", packageVersion("glmnet"), "). The mixture (", paste(ALPHAS, collapse = " or "), ") and the strength of the penalty were chosen with 10 parts of the training", if (ncol(Z)) ". The clinical variables have no penalty", ". All steps were repeated in each part of the cross-validation. For comparison: a random forest (ranger ", packageVersion("ranger"), ") with ", TREES, " trees", if (kind == "survival") ", split at the best of 5 random places", ", and the other settings as given by the package"),
+        if (nrow(across)) "- **12d, differences between the datasets:** each dataset was predicted by a model of the others",
+        paste0("- **12e, measures:** ", measure, " with a 95% interval from ", RESAMPLES, " samples of the people (bootstrap)", if (kind == "binary") ", calibration and net benefit" else " and calibration", if (ncol(Z)) ". The model with proteins is compared with the clinical variables alone"),
+        if (tested) "- **12f and 24, updating:** the model was not changed after the evaluation",
+        if (kind == "binary") "- **13, class imbalance:** no method was used",
+        paste0("- **14, fairness:** no method was used. ", if (is.null(subgroups)) "The study has no groups by sex or age that are large enough for a separate result" else paste0("The performance by sex or age is in ", file("subgroups"))),
+        paste0("- **15, output:** ", c(binary = "a probability. No threshold was chosen", continuous = "a number", survival = "a relative risk. No threshold was chosen")[[kind]]),
+        "- **18f, code:** the pipeline is public, https://github.com/bhagesh-h/affinityproteomics. The versions are in `pipeline_info/`",
+        paste0("- **20a, people:** ", length(unique(data[["key"]])), " samples passed the quality control. ", nrow(people), " people are used, each with one sample and without a gap in the outcome and the clinical variables"),
+        "- **20b, description of the people:** see the table below", if (tested) "- **20c, comparison of development and evaluation:** see the table below",
+        paste0("- **21, people in each analysis:** about ", round(length(training) * (1 - 1 / FOLDS)), " for each model of the cross-validation, ", length(training), " for the final model", if (tested) paste0(", ", sum(held), " for the evaluation")),
+        paste0("- **12g and 22, full model:** start value + sum of weight x (value - center) / spread, see ", file("final"), ". ", link),
+        paste0("- **23a, performance:** ", paste(sentences, collapse = " "), " All values are in ", file("performance")),
+        if (nrow(across)) paste0("- **23b, performance by dataset:** ", paste0(sub(" predicted.*", "", across[["validation"]]), " ", vapply(seq_len(nrow(across)), function(k) shown(across[k, ]), ""), collapse = ", ")),
+        "- **26, limits that the pipeline found:**", paste0("  - ", notes),
+        "- **27a, missing input:** a missing protein counts like the mean of this study. Check the quality of new samples first", "",
+        "### Description of the people", "", "Numbers are the median and the middle half, or people and their share.", "", described, "",
+        "## To be written by you", "",
+        "- **1 to 3:** title, abstract, medical background, existing models, intended use and users, known inequalities between groups of people",
+        "- **5a and 5b:** where the data come from, why they represent the people for whom the prediction is meant, dates",
+        "- **6a to 6c:** places, who could take part, treatments",
+        "- **7:** was the quality of the data similar for different groups of people?",
+        paste0("- **8a to 8c:** how and when the outcome was assessed", if (kind == "survival") ", the time for which the prediction is meant", ", by whom, and did they know the protein values?"),
+        "- **9b and 9c:** how and when the clinical variables and the proteins were measured",
+        "- **10:** why the study is large enough",
+        if (tested) "- **16:** differences between the people of the development and the people who were kept back",
+        "- **17 to 19:** ethics, funding, conflicts of interest, protocol, registration, access to the data, involvement of patients and the public",
+        "- **25 to 27:** meaning of the results, fairness, limits, who can use the model, next steps", ""
+    )
+    writeLines(lines, paste0(PREFIX, "_tripod_ai.md"))
+}
+tripod()
 
 finish("done", "", list(
     trait = paste(main, collapse = ", "), trait_type = kind, measure = measure, sentences = as.list(sentences), clinical = as.list(clinical), people = length(training), events = training_events, proteins_offered = ncol(X), proteins_in_final_model = sum(proteins[["weight"]] != 0),

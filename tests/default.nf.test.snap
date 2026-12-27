@@ -42,6 +42,7 @@
                 "NPX_RNA",
                 "NPX_SAMPLEQC",
                 "NPX_SCORES",
+                "NPX_SDRF",
                 "NPX_SIGNATURES",
                 "NPX_VARIANCE",
                 "OLINKANALYZE_BRIDGE",
@@ -220,6 +221,7 @@
                 "NPX_PREDICTION": {
                     "R": "4.5.3",
                     "glmnet": 5.0,
+                    "ranger": "0.18.0",
                     "survival": "3.8.12"
                 },
                 "NPX_QCSUMMARY": {
@@ -237,6 +239,10 @@
                     "python": "3.13.18"
                 },
                 "NPX_SCORES": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
+                "NPX_SDRF": {
                     "pandas": "3.0.3",
                     "python": "3.13.18"
                 },
@@ -445,6 +451,7 @@
                 "interpretation/bridged_visits_summary.md",
                 "interpretation/causal_assumptions.tsv",
                 "interpretation/causal_evidence.tsv",
+                "interpretation/disease_atlas.tsv",
                 "interpretation/disease_profiles.tsv",
                 "interpretation/disease_specificity.tsv",
                 "interpretation/meta_severity_each_batch_graded.tsv",
@@ -633,6 +640,7 @@
                 "prediction/bridged_severity_score_model.tsv",
                 "prediction/bridged_severity_small_panel.tsv",
                 "prediction/bridged_severity_subgroups.tsv",
+                "prediction/bridged_severity_tripod_ai.md",
                 "protein_groups",
                 "protein_groups/bridged_age_groups_results.tsv",
                 "protein_groups/bridged_course_groups_results.tsv",
@@ -670,10 +678,13 @@
                 "quality_control/second_batch_sample_qc.tsv",
                 "quality_control/second_batch_vendor_default.tsv",
                 "report",
-                "report/study_report.html"
+                "report/study_report.html",
+                "sdrf",
+                "sdrf/first_batch.sdrf.tsv",
+                "sdrf/second_batch.sdrf.tsv"
             ]
         ],
-        "timestamp": "2026-12-27T18:39:35.187417307",
+        "timestamp": "2026-12-27T20:15:31.065489097",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

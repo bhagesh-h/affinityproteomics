@@ -27,6 +27,9 @@ nextflow_process {
             assert value('Proteins') > 0.9
             assert value('Clinical variables') < 0.7
             assert value('Gain from the proteins') > 0.2
+            // Straight lines are enough for the planted differences, so the forest finds them as well and is not better
+            assert value('Random forest') > 0.9
+            assert value('Gain from the random forest') < 0.02
             // The 15 proteins that are chosen most often are planted ones: 0 to 29 and 76, see effect_study in make_cases.py
             def proteins = path(process.out.proteins[0][2]).readLines().drop(1).take(15).collect { line -> line.split('\t')[3].replace('GENE', '').toInteger() }
             assert proteins.every { number -> number < 30 || number == 76 }
@@ -36,6 +39,11 @@ nextflow_process {
             assert path(process.out.score_model[0][2]).readLines().count { line -> line.contains('_small_panel\t') } == panel.size()
             // The model of the proteins alone can be used in another study
             assert path(process.out.score_model[0][2]).readLines()[0] == 'score\tplatform\tuniprot\tcoefficient\tmean\tsd\tintercept\tpredicts\tsource\tlicence'
+            // The draft for the checklist describes the same people, and has no gap or calculation left in its text
+            def draft = path(process.out.checklist[0][2]).readLines()
+            assert draft.contains('| People | 90 |') && draft.contains('| group: case | 45 (50%) |')
+            assert draft.any { line -> line.startsWith('- **12a, use of the data:** 90 people (45 case)') }
+            assert !draft.any { line -> line =~ /NULL|NaN|\bNA\b/ }
             assert snapshot(json.status, json.measure, json.people, json.events, json.proteins_offered, lines.collect { line -> line[2..4] }, process.out.versions).match()
         }
     }
@@ -56,6 +64,8 @@ nextflow_process {
             def row = lines.find { line -> line[3] == 'Proteins' }
             assert row[5].toDouble() < 0.65
             assert row[6].toDouble() < 0.5
+            def forest = lines.find { line -> line[3] == 'Random forest' }
+            assert forest[5].toDouble() < 0.65 && forest[6].toDouble() < 0.5
             assert path(process.out.small_panel[0][2]).readLines().size() == 1
             assert snapshot(path(process.out.json[0][2]).json.status, lines.size()).match()
         }
@@ -74,6 +84,7 @@ nextflow_process {
             assert process.success
             def json = path(process.out.json[0][2]).json
             assert json.measure == 'C-index'
+            assert path(process.out.checklist[0][2]).readLines().any { line -> line.startsWith('| With the event (died) | ') }
             assert snapshot(json.status, json.reason, json.people, json.events, process.out.versions).match()
         }
     }
