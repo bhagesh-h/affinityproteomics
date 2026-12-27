@@ -34,7 +34,8 @@ Commands:
   shell              Interactive shell in the devkit container
   nextflow <args>    Run Nextflow (launch directory: \$NFDEV_OUT_ROOT)
   exec <cmd...>      Run any command in the devkit container (working directory: repo)
-  test [args]        Run nf-test in the repository (work directory: \$NFDEV_OUT_ROOT/tests/nf-test)
+  test [args]        Run nf-test on a copy of the repository, because nf-test writes temporary files next to the
+                     code. Copy and work directory are in \$NFDEV_OUT_ROOT/tests. New snapshots are copied back
   unit               Run the unit tests of the scripts (tests/unit) in the image of the
                      NPX modules
   lint               Lint an export of the staged tree (\$NFDEV_OUT_ROOT/tests/lint/<time>) with
@@ -156,7 +157,8 @@ run_in_devkit() {
         --env NXF_HOME="${NFDEV_OUT_ROOT}/cache/nextflow"
         --env NXF_OPTS="${NFDEV_JAVA_OPTS}"
         --env NXF_ANSI_LOG=false
-        --env NFT_WORKDIR="${NFDEV_OUT_ROOT}/tests/nf-test"
+        --env NFT_WORKDIR="${NFT_WORKDIR:-${NFDEV_OUT_ROOT}/tests/nf-test}"
+        --env PYTHONDONTWRITEBYTECODE=1
         "${version_opts[@]}"
         "${NFDEV_IMAGE}" "$@" )
     printf '%q ' "${cmd[@]}" > "${LOG}"
@@ -179,7 +181,18 @@ case "${COMMAND}" in
         run_in_devkit "${REPO}" "$@"
         ;;
     test)
-        run_in_devkit "${REPO}" nf-test test "$@"
+        # Every run has its own copy, so several can run side by side. Files that git ignores are left out
+        copy="$(mktemp -d "${NFDEV_OUT_ROOT}/tests/copy_XXXXXXXX")"
+        git -C "${REPO}" ls-files -z --cached --others --exclude-standard \
+            | tar -C "${REPO}" --null --files-from=- --ignore-failed-read -cf - 2>/dev/null | tar -C "${copy}" -xf -
+        status=0
+        run_in_devkit "${copy}" nf-test test "$@" || status=$?
+        # nf-test only writes a snapshot if it is new or with --update-snapshot
+        (cd "${copy}" && find . -name '*.nf.test.snap' -print0) | while IFS= read -r -d '' snap; do
+            cmp -s "${copy}/${snap}" "${REPO}/${snap}" || { cp "${copy}/${snap}" "${REPO}/${snap}"; echo "nfdev: new snapshot ${snap}"; }
+        done
+        if [[ ${status} -eq 0 ]]; then rm -rf "${copy}"; else echo "nfdev: the copy with the log .nf-test.log is kept: ${copy}" >&2; fi
+        exit "${status}"
         ;;
     unit)
         image="$(grep -oE "'community[^']+'" "${REPO}/modules/local/npx/check/main.nf" | tr -d "'")"
