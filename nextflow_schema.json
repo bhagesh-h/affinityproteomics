@@ -489,6 +489,15 @@
                     "help_text": "The consequences are named as in Ensembl VEP, for example missense_variant. Such a variant can change how well the antibody binds, although the amount of the protein is the same.",
                     "fa_icon": "fas fa-exclamation-triangle"
                 },
+                "published_pqtl": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(csv|tsv|txt)(\\.gz)?$",
+                    "description": "Variants of a published protein study, to see which are found again and which regions of your study are new.",
+                    "help_text": "Column names of the GWAS-SSF standard, with uniprot, chromosome, base_pair_location, effect_allele, other_allele, beta and p_value. The genome build must be the same as --genotype_build. A list of the significant variants is enough. Needs --genotypes.",
+                    "fa_icon": "fas fa-book"
+                },
                 "omics": {
                     "type": "string",
                     "format": "file-path",

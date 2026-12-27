@@ -702,6 +702,7 @@ The effects are for one standard deviation of a continuous exposure, or for the 
   - `<analysis>_pqtl_causal_variants.tsv`: the variants of these places that could be the reason
   - `<analysis>_pqtl_proteins.tsv`: one row for each tested protein
   - `<analysis>_pqtl_swaps.tsv`: do the proteins of a person fit to the genotypes of the same person?
+  - `<analysis>_pqtl_published.tsv`: the published variants, tested in your data, only with `--published_pqtl`
   - `<analysis>_pqtl_summary_statistics.tsv.gz`: results of single variants
   - `<analysis>_pqtl.json`: the numbers of the report
 
@@ -711,20 +712,33 @@ PLINK 2 checks the genotypes, [regenie](https://doi.org/10.1038/s41588-021-00870
 
 Columns of the regions:
 
-| Column                                | Meaning                                                                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`                             | The variant with the strongest link: chromosome, position and both alleles                                                                                                                  |
-| `beta`, `se`                          | Change of the protein for each copy of the `effect_allele`, in standard deviations, and its standard error                                                                                  |
-| `log10p`                              | P value as -log10. 8 means P = 0.00000001                                                                                                                                                   |
-| `percent_explained`                   | Share of the differences between people that the variant explains. In small studies it is too high                                                                                          |
-| `type`                                | `cis`: up to 1 million base pairs from the gene of the protein. `trans`: further away. `gene position not known`: for example complexes of several genes                                    |
-| `evidence`                            | `genome-wide`: P below 5e-8 divided by the number of proteins. `near the gene only`: found among the variants near the gene, after correction for the number of variants and proteins (FDR) |
-| `signals`                             | Number of separate variants in this place, from susieR                                                                                                                                      |
-| `variants_in_set`, `best_probability` | How many variants could be the reason, and the probability of the best one. One variant with a probability near 1 is the clearest result                                                    |
-| `protein_changed`                     | `yes` if a probable variant changes the protein itself. The antibody can then bind better or worse, although the amount is the same. `not checked` without `--variant_consequences`         |
-| `proteins_here`                       | Number of proteins that this place changes. Many proteins mean that it acts on blood cells or the immune system, not on one protein                                                         |
-| `known_region`                        | `HLA` or `ABO`. These regions change many proteins, and their variants are hard to tell apart                                                                                               |
-| `inflation`                           | 1 is right. Clearly above 1, for example 1.1, relatives or ancestry may still disturb the test                                                                                              |
+| Column                                | Meaning                                                                                                                                                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`                             | The variant with the strongest link: chromosome, position and both alleles                                                                                                                                |
+| `beta`, `se`                          | Change of the protein for each copy of the `effect_allele`, in standard deviations, and its standard error                                                                                                |
+| `log10p`                              | P value as -log10. 8 means P = 0.00000001                                                                                                                                                                 |
+| `percent_explained`                   | Share of the differences between people that the variant explains. In small studies it is too high                                                                                                        |
+| `type`                                | `cis`: up to 1 million base pairs from the gene of the protein. `trans`: further away. `gene position not known`: for example complexes of several genes                                                  |
+| `evidence`                            | `genome-wide`: P below 5e-8 divided by the number of proteins. `near the gene only`: found among the variants near the gene, after correction for the number of variants and proteins (FDR)               |
+| `signals`                             | Number of separate variants in this place, from susieR                                                                                                                                                    |
+| `variants_in_set`, `best_probability` | How many variants could be the reason, and the probability of the best one. One variant with a probability near 1 is the clearest result                                                                  |
+| `protein_changed`                     | `yes` if a probable variant changes the protein itself. The antibody can then bind better or worse, although the amount is the same. `not checked` without `--variant_consequences`                       |
+| `proteins_here`                       | Number of proteins that this place changes. Many proteins mean that it acts on blood cells or the immune system, not on one protein                                                                       |
+| `known_region`                        | `HLA` or `ABO`. These regions change many proteins, and their variants are hard to tell apart                                                                                                             |
+| `published`                           | Only with `--published_pqtl`: `known`, `known, opposite direction`, `known region, other variant`, `known region` (its variants are not in your genotypes), `new` or `protein not in the published study` |
+| `published_variant`, `published_r2`   | The published variant that is most similar to yours, and the squared correlation of both in your people. From 0.5 on they count as the same signal                                                        |
+| `inflation`                           | 1 is right. Clearly above 1, for example 1.1, relatives or ancestry may still disturb the test                                                                                                            |
+
+Columns of the published variants. For each protein, the best variant of every region (1 million base pairs) is tested with a linear model and the same covariates:
+
+| Column                          | Meaning                                                                                                                                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `published_beta`, `published_p` | Effect in the published study, for the last allele in `variant`                                                                                                                                          |
+| `beta`, `se`, `p`               | Effect of the same allele in your study                                                                                                                                                                  |
+| `chance`                        | How likely a study like yours finds this variant again, if the effect is as large as published                                                                                                           |
+| `result`                        | `found again` (same direction and P below 0.05), `same direction, not clear`, `opposite direction`, `opposite direction, not clear`, `variant not in the genotypes`, `alleles not clear` or `not tested` |
+
+The report compares the number of variants that were found again with the sum of `chance`. Clearly fewer can mean swapped samples, another ancestry or another platform. Many opposite directions mean that the alleles were mixed up. If most variants are not in your genotypes, the genome builds may differ. Such problems are written in bold in the report.
 
 The summary statistics have the column names of the GWAS-SSF standard, so the file can be used as a protein study in `--genetic_studies`. In the same run, write `own` there instead of a file name. The column `epitope` is `yes` near a variant that changes the protein itself, and empty if this was not checked. The file has all variants near the gene of each protein. Of the other variants, it has only those with P below 0.0001 around a found place, so it is not complete there.
 

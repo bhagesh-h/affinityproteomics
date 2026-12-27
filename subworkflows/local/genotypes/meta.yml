@@ -31,7 +31,7 @@ input:
       type: map
       description: |
         Files of the genotypes and their tables
-        Structure: [ files, samples, positions, consequences ]
+        Structure: [ files, samples, positions, consequences, published ]
 output:
   - regions:
       type: file
@@ -52,6 +52,11 @@ output:
       type: file
       description: |
         Samples whose proteins fit the genotypes of somebody else
+        Structure: [ val(meta), path(table) ]
+  - published:
+      type: file
+      description: |
+        Variants of a published study, tested in the own data
         Structure: [ val(meta), path(table) ]
   - statistics:
       type: file

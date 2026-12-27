@@ -228,6 +228,22 @@ nextflow_pipeline {
         }
     }
 
+    test("published variants without own genotypes") {
+        when {
+            params {
+                input          = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples        = "$projectDir/tests/data/cases/bridge_samples.csv"
+                published_pqtl = "$projectDir/tests/data/cases/published_pqtl.csv"
+                outdir         = "$outputDir"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).toString().contains("--published_pqtl needs --genotypes")
+        }
+    }
+
     test("genetic studies - linkage references that do not fit") {
         when {
             params {

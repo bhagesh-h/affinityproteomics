@@ -71,7 +71,8 @@ workflow GENOTYPES {
             .groupTuple()
             .map { key, kept, counts -> [key.target, kept.sort { file -> file.name }, counts.sort { file -> file.name }] }
             .join(ch_ready, failOnDuplicate: true, failOnMismatch: true),
-        ch_given.map { given -> given.consequences }
+        ch_given.map { given -> given.consequences },
+        ch_given.map { given -> given.published ?: [] }
     )
 
     emit:
@@ -79,7 +80,8 @@ workflow GENOTYPES {
     causal     = NPX_PQTL.out.causal     // channel: [ val(meta), path(tsv) ]
     proteins   = NPX_PQTL.out.proteins   // channel: [ val(meta), path(tsv) ]
     swaps      = NPX_PQTL.out.swaps      // channel: [ val(meta), path(tsv) ]
+    published  = NPX_PQTL.out.published  // channel: [ val(meta), path(tsv) ], variants of a published study in the own data
     statistics = NPX_PQTL.out.statistics // channel: [ val(meta), path(tsv.gz) ], summary statistics
     summary    = NPX_PQTL.out.json       // channel: [ val(meta), path(json) ], number of people, proteins and regions
-    tables     = NPX_PQTL.out.regions.mix(NPX_PQTL.out.proteins, NPX_PQTL.out.swaps, NPX_PQTL.out.json, NPX_PHENOTYPES.out.json, NPX_GENOTYPES.out.json) // channel: [ val(meta), path(table) ], for the report
+    tables     = NPX_PQTL.out.regions.mix(NPX_PQTL.out.proteins, NPX_PQTL.out.swaps, NPX_PQTL.out.published, NPX_PQTL.out.json, NPX_PHENOTYPES.out.json, NPX_GENOTYPES.out.json) // channel: [ val(meta), path(table) ], for the report
 }

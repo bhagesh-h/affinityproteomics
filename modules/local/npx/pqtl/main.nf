@@ -10,12 +10,14 @@ process NPX_PQTL {
     input:
     tuple val(meta), path(kept, stageAs: 'kept/*'), path(counts, stageAs: 'counts/*'), path(pgen), path(pvar), path(psam), path(phenotypes), path(covariates), path(people), path(proteins)
     path consequences, stageAs: 'given/*'
+    path published   , stageAs: 'published/*'
 
     output:
     tuple val(meta), path("${prefix}_pqtl_regions.tsv")              , emit: regions
     tuple val(meta), path("${prefix}_pqtl_causal_variants.tsv")      , emit: causal
     tuple val(meta), path("${prefix}_pqtl_proteins.tsv")             , emit: proteins
     tuple val(meta), path("${prefix}_pqtl_swaps.tsv")                , emit: swaps, optional: true
+    tuple val(meta), path("${prefix}_pqtl_published.tsv")            , emit: published, optional: true
     tuple val(meta), path("${prefix}_pqtl_summary_statistics.tsv.gz"), emit: statistics
     tuple val(meta), path("${prefix}_pqtl.json")                     , emit: json
     path "versions.yml"                                              , emit: versions, topic: versions
@@ -35,6 +37,7 @@ process NPX_PQTL {
         --people ${people} \\
         --proteins ${proteins} \\
         ${consequences ? "--consequences ${consequences}" : ''} \\
+        ${published ? "--published ${published}" : ''} \\
         --cpus ${task.cpus} \\
         --memory ${task.memory.toMega()} \\
         --prefix ${prefix} \\

@@ -4,6 +4,7 @@
 #   regions    variants with a strong link to a protein, near its gene (cis) or far away (trans)
 #   causal     which variants of a region could be the reason (susieR)
 #   caution    variants that change the protein itself, regions that change many proteins, inflation of the test
+#   published  are the variants of a published study found again, and which regions are new?
 #   swaps      do the proteins of a person fit to the genotypes of the same person?
 # The tables contain no genotypes of single people.
 #
@@ -25,6 +26,7 @@ MOST_REGIONS <- 1000 # regions with a search for the causal variants
 MANY <- 5 # proteins that share a region
 FEW_PEOPLE <- 500
 INFLATED <- 1.1
+KNOWN_R2 <- 0.5 # squared correlation. Above it, the best variant and a published one are the same signal
 SWAP_ODDS <- 100 # a swap must be this many times more likely than no swap
 # Regions that change many proteins, in GRCh38. The numbers are similar in GRCh37
 KNOWN <- data.table(name = c("HLA", "ABO"), chromosome = c("6", "9"), from = c(25e6, 132e6), to = c(35e6, 137e6))
@@ -169,6 +171,102 @@ if (length(args[["consequences"]])) {
     leads[, protein_changed := fifelse(nzchar(own) | paste(phenotype, id) %in% changed, "yes", "no")][, own := NULL]
 }
 
+# --- published variants ----------------------------------------------------------------------------
+
+leads[, `:=`(published = "", published_variant = "", published_r2 = NA_real_)]
+compared <- NULL
+if (length(args[["published"]])) {
+    file <- option("published")
+    stop_with <- function(...) {
+        message("ERROR: The table with the published variants, ", basename(file), ", ", ...)
+        quit(status = 1)
+    }
+    # A damaged file stops here, and is not read up to the damage
+    packed <- grepl("[.]gz$", file)
+    if (packed && system2("gzip", c("-t", shQuote(file))) != 0) stop_with("is damaged or not a gz file.")
+    given <- do.call(fread, c(if (packed) list(cmd = paste("gzip -dc", shQuote(file))) else list(file = file), list(na.strings = c("NA", "", "#NA"), showProgress = FALSE)))
+    needed <- c("uniprot", "chromosome", "base_pair_location", "effect_allele", "other_allele", "beta", "p_value")
+    missing <- setdiff(needed, names(given))
+    if (length(missing)) stop_with("has no column ", paste0("'", missing, "'", collapse = ", "), ". Use the column names of the GWAS-SSF standard.")
+    given <- given[, intersect(c(needed, "effect_allele_frequency"), names(given)), with = FALSE]
+    if (!("effect_allele_frequency" %in% names(given))) given[, effect_allele_frequency := NA_real_]
+    given[, `:=`(uniprot = as.character(uniprot), chromosome = sub("^chr", "", as.character(chromosome)), effect_allele = toupper(effect_allele), other_allele = toupper(other_allele))]
+    given <- given[is.finite(beta) & is.finite(p_value) & is.finite(base_pair_location)]
+    given[, place := paste(chromosome, base_pair_location, pmin(effect_allele, other_allele), pmax(effect_allele, other_allele), sep = ":")]
+    studied <- unique(given[["uniprot"]])
+    # The variants of the genotypes with the same place and the same alleles. The effect is turned to the alternative allele
+    mine <- fread(paste0(option("genotypes"), ".pvar"), skip = "#CHROM", select = "ID", colClasses = list(character = "ID"))[["ID"]]
+    parts <- tstrsplit(mine, ":", fixed = TRUE)
+    mine <- data.table(id = mine, alternative = parts[[4]], place = paste(parts[[1]], parts[[2]], pmin(parts[[3]], parts[[4]]), pmax(parts[[3]], parts[[4]]), sep = ":"))
+    given <- merge(given[p_value < GENOME & uniprot %in% proteins[["uniprot"]]], mine[!duplicated(place)], by = "place", all.x = TRUE, sort = FALSE)
+    given[!is.na(id) & effect_allele != alternative, `:=`(beta = -beta, effect_allele_frequency = 1 - effect_allele_frequency)]
+    # The strongest variant of each region of the published study
+    given <- given[order(p_value, -abs(beta), base_pair_location)]
+    first <- given[, {
+        kept_rows <- integer()
+        left <- seq_len(.N)
+        while (length(left)) {
+            kept_rows <- c(kept_rows, left[1])
+            left <- left[chromosome[left] != chromosome[left[1]] | abs(base_pair_location[left] - base_pair_location[left[1]]) > WINDOW]
+        }
+        .SD[kept_rows]
+    }, by = uniprot]
+    compared <- merge(proteins[, .(phenotype, feature_id, uniprot, assay, gene_chromosome = chromosome, start, end)], first, by = "uniprot", sort = FALSE, allow.cartesian = TRUE)
+    compared[, type := fifelse(is.na(start), "gene position not known", fifelse(chromosome == gene_chromosome & base_pair_location >= start - WINDOW & base_pair_location <= end + WINDOW, "cis", "trans"))]
+    compared[, `:=`(own_beta = NA_real_, own_se = NA_real_, own_p = NA_real_, frequency = NA_real_, chance = NA_real_)]
+    # Tested again with the same covariates. Most of these variants are far from the limit of the whole genome
+    for (part in split(which(!is.na(compared[["id"]])), ceiling(seq_len(sum(!is.na(compared[["id"]]))) / 1000))) {
+        G <- dosages(unique(compared[["id"]][part]))
+        for (i in part) {
+            y <- Y[, compared[["phenotype"]][i]]
+            x <- G[, compared[["id"]][i]][names(y)]
+            use <- which(!is.na(y) & !is.na(x))
+            z <- Z[use, , drop = FALSE]
+            free <- length(use) - ncol(z) - 1
+            if (free < 20 || sd(x[use]) == 0) next
+            a <- residuals_of(x[use], z)
+            b <- residuals_of(y[use], z)
+            effect <- sum(a * b) / sum(a^2)
+            error <- sqrt(sum((b - effect * a)^2) / free / sum(a^2))
+            # How likely is P below 0.05 and the same direction here, if the effect is as large as published?
+            expected <- abs(compared[["beta"]][i]) / error
+            set(compared, i, c("own_beta", "own_se", "own_p", "frequency", "chance"), list(effect, error, 2 * pt(-abs(effect / error), free), mean(x[use]) / 2, pt(qt(0.975, free), free, expected, lower.tail = FALSE)))
+        }
+    }
+    # The two strands of A/T and C/G variants look the same. Only the frequency can tell which one was meant, and not close to one half
+    pairs <- compared[, paste0(pmin(effect_allele, other_allele), pmax(effect_allele, other_allele))] %in% c("AT", "CG")
+    unclear <- pairs & (is.na(compared[["effect_allele_frequency"]]) | abs(compared[["effect_allele_frequency"]] - 0.5) < 0.08 | abs(compared[["frequency"]] - 0.5) < 0.08)
+    turned <- pairs & !unclear & (compared[["effect_allele_frequency"]] > 0.5) != (compared[["frequency"]] > 0.5)
+    compared[turned %in% TRUE, beta := -beta]
+    compared[, result := fcase(is.na(id), "variant not in the genotypes", is.na(own_beta), "not tested", unclear, "alleles not clear", sign(beta) == sign(own_beta) & own_p < 0.05, "found again", sign(beta) == sign(own_beta), "same direction, not clear", own_p < 0.05, "opposite direction", default = "opposite direction, not clear")]
+
+    # The other way round: is a region of this study known?
+    for (i in seq_len(nrow(leads))) {
+        near <- given[uniprot == leads[["uniprot"]][i] & chromosome == leads[["chromosome"]][i] & abs(base_pair_location - leads[["position"]][i]) <= WINDOW]
+        state <- if (!(leads[["uniprot"]][i] %in% studied)) "protein not in the published study" else if (!nrow(near)) "new" else "known region"
+        linked <- head(near[!is.na(id)], 200)
+        if (nrow(linked)) {
+            G <- dosages(unique(c(leads[["id"]][i], linked[["id"]])))
+            r <- suppressWarnings(drop(cor(G[, leads[["id"]][i]], G[, linked[["id"]], drop = FALSE])))
+            r[!is.finite(r)] <- 0
+            best <- which.max(r^2)
+            state <- if (r[best]^2 < KNOWN_R2) "known region, other variant" else if (sign(r[best]) * sign(linked[["beta"]][best]) == sign(leads[["beta"]][i])) "known" else "known, opposite direction"
+            leads[i, `:=`(published_variant = linked[["id"]][best], published_r2 = r[best]^2)]
+        }
+        leads[i, published := state]
+    }
+    tested <- compared[result %in% c("found again", "same direction, not clear", "opposite direction", "opposite direction, not clear")]
+    if (!nrow(compared)) {
+        note("The published study has no variant with P below ", GENOME, " for a protein that was measured here")
+    } else {
+        note(nrow(tested), " of ", nrow(compared), " published variants could be tested here. ", sum(tested[["result"]] == "found again"), " were found again (same direction and P below 0.05), and about ", round(sum(tested[["chance"]])), " are expected with this number of people, if the published effects are in standard deviations. ", round(100 * mean(sign(tested[["beta"]]) == sign(tested[["own_beta"]]))), "% have the same direction")
+        if (mean(is.na(compared[["id"]])) > 0.5) note("**Most of the published variants are not in the genotypes.** Check if both have the same genome build, and if the genotypes were imputed")
+        clear_ones <- tested[own_p < 0.05]
+        if (nrow(clear_ones) >= 5 && mean(clear_ones[["result"]] == "opposite direction") > 0.2) note("**Many published variants have the opposite direction here.** Check which allele the published effects belong to")
+        if (sum(tested[["chance"]]) >= 5 && sum(tested[["result"]] == "found again") < sum(tested[["chance"]]) / 2) note("**Fewer than half of the expected published variants were found again.** Possible reasons are swapped samples, people of another ancestry, another platform, or published effects in other units")
+    }
+}
+
 # --- swapped samples -------------------------------------------------------------------------------
 
 names_of <- fread(option("people"), colClasses = "character")
@@ -229,11 +327,12 @@ while (nrow(places)) {
 }
 if (shared) note("Places in the genome that change ", MANY, " or more proteins whose genes are somewhere else: ", shared, ". They often change the blood cells or the whole immune system, not one protein")
 
-columns <- c("feature_id", "uniprot", "assay", "variant", "chromosome", "position", "effect_allele", "other_allele", "frequency", "n", "beta", "se", "log10p", "percent_explained", "type", "evidence", "signals", "variants_in_set", "best_probability", "protein_changed", "proteins_here", "known_region", "percent_below_lod", "inflation")
+columns <- c("feature_id", "uniprot", "assay", "variant", "chromosome", "position", "effect_allele", "other_allele", "frequency", "n", "beta", "se", "log10p", "percent_explained", "type", "evidence", "signals", "variants_in_set", "best_probability", "protein_changed", "proteins_here", "known_region", if (!is.null(compared)) c("published", "published_variant", "published_r2"), "percent_below_lod", "inflation")
 leads[, `:=`(variant = id, percent_explained = 100 * r2)]
 write_tsv(leads[order(-log10p), columns, with = FALSE], "_pqtl_regions.tsv")
 write_tsv(sets[, !c("phenotype")], "_pqtl_causal_variants.tsv")
 write_tsv(proteins[order(cis_fdr, cis_p), .(feature_id, uniprot, assay, chromosome, start, end, people, percent_below_lod, variants_tested, inflation, cis_variants, cis_best, cis_p, cis_fdr)], "_pqtl_proteins.tsv")
+if (!is.null(compared)) write_tsv(compared[order(p_value, uniprot, chromosome, base_pair_location), .(feature_id, uniprot, assay, variant = fifelse(is.na(id), place, id), type, published_beta = beta, published_p = p_value, beta = own_beta, se = own_se, p = own_p, chance, result)], "_pqtl_published.tsv")
 if (!is.null(swaps)) write_tsv(swaps[order(-evidence)], "_pqtl_swaps.tsv")
 # Column names of the GWAS-SSF standard, so the file works with --genetic_studies and other programs
 close <- if (nrow(leads)) unique(kept[leads[, .(phenotype, chromosome, from = position - WINDOW, to = position + WINDOW)], on = .(phenotype, chromosome, position >= from, position <= to), .(phenotype, id), nomatch = NULL]) else data.table(phenotype = character(), id = character())
@@ -252,6 +351,6 @@ with_trans <- uniqueN(leads[type == "trans", phenotype])
 result <- list(
     status = "done", people = length(people), proteins = nrow(proteins), with_cis = with_cis, with_trans = with_trans, regions = nrow(leads), inflation = round(middle, 3), smallest_percent = signif(100 * smallest, 3), limit_p = signif(10^-limit, 3),
     swaps_can_be_found = enough, swaps = if (is.null(swaps)) 0L else sum(swaps[["status"]] != "no sign of a swap"),
-    sentence = paste0("Proteins with a variant near their gene that changes their level: ", with_cis, " of ", nrow(proteins), ". Proteins with such a variant far away: ", with_trans, "."), notes = as.list(notes)
+    sentence = paste0("Proteins with a variant near their gene that changes their level: ", with_cis, " of ", nrow(proteins), ". Proteins with such a variant far away: ", with_trans, "."), published = if (is.null(compared)) 0L else sum(compared[["result"]] == "found again"), notes = as.list(notes)
 )
 writeLines(jsonlite::toJSON(result, auto_unbox = TRUE, pretty = TRUE), paste0(PREFIX, "_pqtl.json"))

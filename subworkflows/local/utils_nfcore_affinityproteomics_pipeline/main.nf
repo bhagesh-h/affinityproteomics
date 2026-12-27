@@ -47,6 +47,7 @@ workflow PIPELINE_INITIALISATION {
     genotype_covariates          //  string: Columns of the sample table, separated by commas (optional)
     gene_positions               //  string: Path to the positions of the genes (optional)
     variant_consequences         //  string: Path to the consequences of the variants (optional)
+    published_pqtl               //  string: Path to the variants of a published protein study (optional)
     omics                        //  string: Path to a table with other data of the same people (optional)
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
@@ -154,7 +155,10 @@ workflow PIPELINE_INITIALISATION {
     if (genotypes && !samples) {
         error("--genotypes needs --samples, the table with one row per sample. It links the proteins and the genotypes of the same people.")
     }
-    def genotype_files = genotypes ? validateGenotypes(genotypes, genotype_build, genotype_samples, genotype_covariates, gene_positions, variant_consequences, sample_rows) : [:]
+    if (published_pqtl && !genotypes) {
+        error("--published_pqtl needs --genotypes. The published variants are compared with those of your own study. To use a published study without own genotypes, see --genetic_studies.")
+    }
+    def genotype_files = genotypes ? validateGenotypes(genotypes, genotype_build, genotype_samples, genotype_covariates, gene_positions, variant_consequences, published_pqtl, sample_rows) : [:]
     def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list, genotypes ? genotype_build : null, genotype_files.files) : []
 
     if (omics && !samples) {
@@ -491,7 +495,7 @@ def genotypeFiles(main_file) {
 //
 // Genotypes of the people: all files of the format, the build, and IDs that fit to the sample table
 //
-def validateGenotypes(genotypes, build, genotype_samples, covariates, positions, consequences, sample_rows) {
+def validateGenotypes(genotypes, build, genotype_samples, covariates, positions, consequences, published, sample_rows) {
     if (!build) {
         error("--genotypes needs --genotype_build, GRCh37 or GRCh38. Variants and genes can only be compared in the same build.")
     }
@@ -518,7 +522,8 @@ def validateGenotypes(genotypes, build, genotype_samples, covariates, positions,
         files: files,
         samples: links ?: [],
         positions: positions ? file(positions, checkIfExists: true) : [],
-        consequences: consequences ? file(consequences, checkIfExists: true) : []
+        consequences: consequences ? file(consequences, checkIfExists: true) : [],
+        published: published ? file(published, checkIfExists: true) : []
     ]
 }
 

@@ -34,6 +34,9 @@
                         "study_pqtl_proteins.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
                     ]
                 ],
+                "published": [
+                    
+                ],
                 "regions": [
                     [
                         {
@@ -106,7 +109,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-27T09:55:22.382638583",
+        "timestamp": "2026-12-27T13:23:14.980059547",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

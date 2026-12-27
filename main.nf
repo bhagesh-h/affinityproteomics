@@ -114,6 +114,7 @@ workflow {
         params.genotype_covariates,
         params.gene_positions,
         params.variant_consequences,
+        params.published_pqtl,
         params.omics,
         params.lod_method,
         params.lod_group,

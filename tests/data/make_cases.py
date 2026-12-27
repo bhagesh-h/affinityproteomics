@@ -666,6 +666,26 @@ def genotypes():
     (FOLDER / "genotypes.vcf.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0))
     head = ["chromosome", "base_pair_location", "effect_allele", "other_allele", "effect_allele_frequency", "beta", "standard_error", "p_value"]
     (FOLDER / "own_outcome.tsv.gz").write_bytes(gzip.compress("".join("\t".join(map(str, row)) + "\n" for row in [head, *outcome]).encode(), mtime=0))
+    # A published study: 20 proteins with the same effect (every second one for the other allele), one turned, one with another
+    # variant nearby, one without a clear variant, one without an effect here, and one variant that was not genotyped
+    published = [["uniprot", *head]]
+
+    def reported(number, position, beta, p, other_allele=False):
+        chromosome = place[f"Q{number}"][0] if number != 40130 else 2
+        published.append([f"Q{number}", f"chr{chromosome}", position, *(["A", "G", 0.4, -beta] if other_allele else ["G", "A", 0.6, beta]), 0.02, p])
+
+    before = {number: place[f"Q{number}"][1] - 20_000 for number in range(40100, 40260)}
+    for number in range(40100, 40120):
+        reported(number, before[number], 0.8, 1e-40, other_allele=number % 2 == 1)
+        # Another variant of the same region, which is weaker
+        reported(number, before[number] + 110_000, 0.1, 1e-9)
+    reported(40120, before[40120], -0.8, 1e-40)
+    reported(40122, before[40122], 0.02, 0.3)
+    reported(40123, before[40123] + 110_000, 0.8, 1e-40)
+    reported(40130, 9_010_000, 0.8, 1e-40)
+    reported(40200, before[40200] + 10_000, 0.8, 1e-40)
+    reported(40201, before[40201] + 7, 0.8, 1e-40)
+    write("published_pqtl.csv", "".join(",".join(map(str, row)) + "\n" for row in published))
     write("study_features.tsv", "feature_id\tuniprot\tassay\n" + "".join(f"OID4{number:04d}\tQ{40000 + number}\tGENE{number}\n" for number in range(260)))
     write("genotype_samples.csv", "genotype_id,subject_id\n" + "".join(f"G{person[1:]},{person}\n" for person in people))
     one, start = place["Q40100"]
