@@ -352,6 +352,15 @@ class Platforms(Reader):
         self.assertNotIn("no_protein_ids", findings.index)
         self.assertEqual(set(found["uniprot"]), set(self.expected()["uniprot"]))
 
+    def test_pooled_controls_of_mass_spectrometry(self):
+        """Runs of a pooled sample are known by their name, and a name that only contains the letters is a person."""
+        names = {"QC01": "SAMPLE_CONTROL", "240617_pooled_QC_2": "SAMPLE_CONTROL", "batch1-QC": "SAMPLE_CONTROL", "P01": "SAMPLE", "FQC1": "SAMPLE", "QC1_P02": "SAMPLE"}
+        rows = [[name, "P70001;P70002", "P70001", "MS1", "mass spectrometry", 20.0 + index, 19.0, 3] for index, name in enumerate(names)]
+        table = pd.DataFrame(rows, columns=["SampleID", "ProteinGroup", "UniProt", "Assay", "Panel", "Log2Intensity", "LOD", "Count"])
+        table.to_parquet(self.work / "liver_1_proteins.parquet", index=False)
+        data = self.read(self.work / "liver_1_proteins.parquet", product="massspec", platform="massspec")[0]
+        self.assertEqual(data.set_index("sample_id")["sample_type"].to_dict(), names)
+
     def test_incomplete_adat(self):
         text = gzip.decompress((CASES / "somascan.adat.gz").read_bytes()).decode()
         for name, content in (("header_only.adat", text.split("^TABLE_BEGIN")[0]), ("cut.adat", text[:-200])):

@@ -9,13 +9,13 @@ nextflow_process {
     tag "npx"
     tag "npx/massspec"
 
-    test("DIA-NN report and quantms table of one study") {
+    test("DIA-NN report, its matrix of the peptides and quantms table of one study") {
         when {
             process {
                 """
-                input[0] = channel.of('diann_report.tsv', 'quantms_msstats.csv').map { name ->
+                input[0] = channel.of('diann_report.tsv', 'diann_pr_matrix.tsv', 'quantms_msstats.csv').map { name ->
                     [
-                        [id: name.tokenize('_')[0], product: 'massspec', matrix: 'plasma_edta', quant_type: 'NPX', platform: 'massspec', file_index: 1, n_files: 1],
+                        [id: name.tokenize('.')[0], product: 'massspec', matrix: 'plasma_edta', quant_type: 'NPX', platform: 'massspec', file_index: 1, n_files: 1],
                         file("${projectDir}/tests/data/cases/${'$'}{name}", checkIfExists: true)
                     ]
                 }

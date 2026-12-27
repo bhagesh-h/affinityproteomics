@@ -17,8 +17,11 @@ process NPX_MASSSPEC {
     script:
     prefix = task.ext.prefix ?: "${meta.id}_${meta.file_index}_proteins"
     """
+    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+
     npx_massspec.R \\
         --input ${peptides} \\
+        --cpus ${task.cpus} \\
         --output ${prefix}.parquet
 
     cat <<-END_VERSIONS > versions.yml

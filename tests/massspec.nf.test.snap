@@ -16,6 +16,11 @@
                     "survival": "3.8.12",
                     "variancePartition": "1.40.2"
                 },
+                "NPX_BRIDGEPLAN": {
+                    "pandas": "3.0.3",
+                    "pyarrow": "23.0.1",
+                    "python": "3.13.18"
+                },
                 "NPX_CHECK": {
                     "pandas": "3.0.3",
                     "pyarrow": "23.0.1",
@@ -90,6 +95,14 @@
             },
             [
                 "",
+                "peptides_group_context.tsv",
+                "peptides_group_design.tsv",
+                "peptides_group_model.json",
+                "peptides_group_noise.tsv",
+                "peptides_group_results.tsv",
+                "peptides_group_robustness.tsv",
+                "peptides_group_untested.tsv",
+                "peptides_group_values.tsv",
                 "spectra_group_context.tsv",
                 "spectra_group_design.tsv",
                 "spectra_group_model.json",
@@ -106,7 +119,7 @@
                 "spectra\tpanel_version_not_available\tnote\t1\tpanels"
             ]
         ],
-        "timestamp": "2026-12-27T16:12:32.495625287",
+        "timestamp": "2026-12-27T20:07:12.969576939",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

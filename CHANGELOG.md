@@ -10,7 +10,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 ### `Added`
 
 - Reading of Olink exports: CSV, TXT, Parquet and Excel, also in zip and gz files, long and wide layouts
-- Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`)
+- Reading of mass spectrometry results from DIA-NN and quantms, with protein values from limpa that take missing peptides into account (`product` = `massspec`). The matrix of the peptides of DIA-NN works as well, and pooled samples named `QC` are used as controls
 - Reading of SomaScan ADAT files and NULISA exports, with the same checks, quality control and models (`product` in the samplesheet)
 - Other data of the same people such as RNA, methylation or metabolites (`--omics`): agreement of the same gene, swapped samples, shared patterns (MOFA2), and groups that all data separate together (DIABLO)
 - The same models and gene sets for the RNA, and a joint test of each gene set over proteins and RNA that respects the background of both

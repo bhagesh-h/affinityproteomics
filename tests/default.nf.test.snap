@@ -42,6 +42,7 @@
                 "NPX_RNA",
                 "NPX_SAMPLEQC",
                 "NPX_SCORES",
+                "NPX_SDRF",
                 "NPX_SIGNATURES",
                 "NPX_VARIANCE",
                 "OLINKANALYZE_BRIDGE",
@@ -238,6 +239,10 @@
                     "python": "3.13.18"
                 },
                 "NPX_SCORES": {
+                    "pandas": "3.0.3",
+                    "python": "3.13.18"
+                },
+                "NPX_SDRF": {
                     "pandas": "3.0.3",
                     "python": "3.13.18"
                 },
@@ -673,10 +678,13 @@
                 "quality_control/second_batch_sample_qc.tsv",
                 "quality_control/second_batch_vendor_default.tsv",
                 "report",
-                "report/study_report.html"
+                "report/study_report.html",
+                "sdrf",
+                "sdrf/first_batch.sdrf.tsv",
+                "sdrf/second_batch.sdrf.tsv"
             ]
         ],
-        "timestamp": "2026-12-27T19:24:20.532095086",
+        "timestamp": "2026-12-27T20:15:31.065489097",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

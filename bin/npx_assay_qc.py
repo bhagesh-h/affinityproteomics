@@ -27,7 +27,8 @@ def cv(sd):
 def precision(data):
     """CV within a plate (mean over the plates) and over all plates, from the sample controls."""
     controls = data[(data["sample_type"] == "SAMPLE_CONTROL") & (data["sample_qc"] != "FAIL") & data["value"].notna()]
-    plates = controls.groupby(["feature_id", "plate_id"])["value"].agg(["std", "size"])
+    # Files without plates, such as mass spectrometry, count as one plate
+    plates = controls.groupby(["feature_id", controls["plate_id"].fillna("no plate")])["value"].agg(["std", "size"])
     plates = plates[plates["size"] >= 2]
     intra = cv(plates["std"]).groupby("feature_id").mean()
     # Over plates only if at least two plates have a control for the assay
