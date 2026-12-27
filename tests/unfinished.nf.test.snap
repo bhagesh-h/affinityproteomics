@@ -1,0 +1,24 @@
+{
+    "optional analyses stop with an error": {
+        "content": [
+            [
+                "Aging clocks",
+                "Comparison of the models",
+                "Gene sets",
+                "Genetic support (plasma_disease)",
+                "Genetic support (plasma_second_second_disease)",
+                "Information about the proteins",
+                "Other data of the same people (bridged)",
+                "Prediction (bridged, sex_predicted)",
+                "Proteins that could lie in between (bridged, sex_predicted)",
+                "Proteins that rise and fall together (bridged)",
+                "Values for the genetic variants (bridged)"
+            ]
+        ],
+        "timestamp": "2026-12-27T15:35:37.83766273",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

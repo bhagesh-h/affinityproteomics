@@ -14,6 +14,7 @@ include { NPX_JOINT                               } from '../../../modules/local
 include { NPX_OMICS                               } from '../../../modules/local/npx/omics'
 include { NPX_RNA                                 } from '../../../modules/local/npx/rna'
 include { NPX_SIGNATURES                          } from '../../../modules/local/npx/signatures'
+include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow INTEGRATE {
 
@@ -35,7 +36,8 @@ workflow INTEGRATE {
     def ch_omics = omics
         .filter { entries -> entries }
         .map { entries -> [entries.collect { _meta, matrix -> matrix }, entries.collect { meta, matrix -> meta + [file: matrix.name] }] }
-    NPX_OMICS(ch_values.combine(ch_omics))
+    def ch_connected = ch_values.combine(ch_omics)
+    NPX_OMICS(ch_connected)
     def ch_blocks = NPX_OMICS.out.blocks
 
     // The patterns are compared with the traits and covariates of all models
@@ -43,7 +45,11 @@ workflow INTEGRATE {
         [entries.collectMany { model -> [model.trait] + (model.covariates ?: []) }.findAll { name -> !name.startsWith('@') }.unique()]
     }
     NPX_FACTORS(ch_blocks.combine(ch_traits))
-    NPX_CLASSIFY(ch_blocks.combine(models.flatMap { entries -> entries.findAll { model -> model.prediction && model.trait_type == 'binary' } }))
+    def ch_groups = ch_blocks.combine(models.flatMap { entries -> entries.findAll { model -> model.prediction && model.trait_type == 'binary' } })
+    NPX_CLASSIFY(ch_groups)
+    def ch_unfinished = unfinished('Other data of the same people', 'NPX_OMICS', ch_connected, NPX_OMICS.out.json)
+        .mix(unfinished('Patterns of all data', 'NPX_FACTORS', ch_blocks, NPX_FACTORS.out.json))
+        .mix(unfinished('Prediction with all data', 'NPX_CLASSIFY', ch_groups, NPX_CLASSIFY.out.json))
 
     def ch_tables = NPX_OMICS.out.people
         .mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.patterns, NPX_FACTORS.out.variance, NPX_FACTORS.out.features, NPX_FACTORS.out.traits, NPX_FACTORS.out.json)
@@ -62,8 +68,10 @@ workflow INTEGRATE {
             .combine(ch_values.map { meta, _matrix, _features, samples -> [meta, samples] }, by: 0)
             .map { meta, table, samples -> [meta + [data: table.name.replaceFirst(/^rna_/, '').replaceFirst(/\.tsv\.gz$/, '')], table, samples] }
         NPX_RNA(ch_rna)
-        RNA_ASSOCIATION(NPX_RNA.out.npx.combine(ch_joint_models), ch_both[0], ch_both[1], [])
-        RNA_ENRICHMENT(RNA_ASSOCIATION.out.results, ch_collections.filter { files -> files })
+        def ch_rna_models = NPX_RNA.out.npx.combine(ch_joint_models)
+        RNA_ASSOCIATION(ch_rna_models, ch_both[0], ch_both[1], [])
+        def ch_given_sets = ch_collections.filter { files -> files }
+        RNA_ENRICHMENT(RNA_ASSOCIATION.out.results, ch_given_sets)
         def ch_proteins = ch_results
             .join(ch_gene_sets, by: [0, 1], remainder: true)
             .filter { entry -> entry[2] }
@@ -71,7 +79,13 @@ workflow INTEGRATE {
         def ch_of_rna = RNA_ASSOCIATION.out.results
             .join(RNA_ENRICHMENT.out.gene_sets, by: [0, 1], remainder: true)
             .map { meta, model, results, sets -> [meta.id, model.name, meta, model, results, sets ?: []] }
-        NPX_JOINT(ch_proteins.combine(ch_of_rna, by: [0, 1]).map { _id, _name, results, sets, meta, model, rna_results, rna_sets -> [meta, model, results, sets, rna_results, rna_sets] })
+        def ch_pairs = ch_proteins.combine(ch_of_rna, by: [0, 1]).map { _id, _name, results, sets, meta, model, rna_results, rna_sets -> [meta, model, results, sets, rna_results, rna_sets] }
+        NPX_JOINT(ch_pairs)
+        ch_unfinished = ch_unfinished
+            .mix(unfinished('RNA', 'NPX_RNA', ch_rna, NPX_RNA.out.npx))
+            .mix(unfinished('Models for the RNA', 'RNA_ASSOCIATION', ch_rna_models, RNA_ASSOCIATION.out.results))
+            .mix(unfinished('Gene sets of the RNA', 'RNA_ENRICHMENT', RNA_ASSOCIATION.out.results.combine(ch_given_sets.map { _files -> true }), RNA_ENRICHMENT.out.gene_sets))
+            .mix(unfinished('Proteins and RNA together', 'NPX_JOINT', ch_pairs, NPX_JOINT.out.json))
         ch_tables = ch_tables.mix(NPX_JOINT.out.sets.mix(NPX_JOINT.out.genes, NPX_JOINT.out.json).map { meta, _model, table -> [meta.subMap('id'), table] })
     }
 
@@ -80,21 +94,28 @@ workflow INTEGRATE {
         // The download only starts when there is RNA that fits to the samples
         def ch_signatures = signatures ? channel.value(signatures) : channel.empty()
         if (!signatures) {
-            NPX_SIGNATURES(NPX_OMICS.out.rna.first().map { _meta, _rna -> file("${projectDir}/assets/activity_sources.yml", checkIfExists: true) })
+            def ch_sources = NPX_OMICS.out.rna.first().map { _meta, _rna -> file("${projectDir}/assets/activity_sources.yml", checkIfExists: true) }
+            NPX_SIGNATURES(ch_sources)
             ch_signatures = NPX_SIGNATURES.out.signatures
+            ch_unfinished = ch_unfinished.mix(unfinished('Published responses of cells', 'NPX_SIGNATURES', ch_sources, ch_signatures))
         }
-        NPX_ACTIVITY(ch_values.join(NPX_OMICS.out.rna), ch_signatures)
+        def ch_with_rna = ch_values.join(NPX_OMICS.out.rna)
+        NPX_ACTIVITY(ch_with_rna, ch_signatures)
         ch_tables = ch_tables.mix(NPX_ACTIVITY.out.cytokines, NPX_ACTIVITY.out.json)
 
         // Cytokines, pathways and transcription factors are tested one after another, each kind with its own correction for many tests
+        def ch_activities = NPX_ACTIVITY.out.npx.transpose().combine(ch_joint_models)
         ACTIVITY_ASSOCIATION(
-            NPX_ACTIVITY.out.npx.transpose().combine(ch_joint_models),
+            ch_activities,
             ch_both[0],
             ch_both[1],
             []
         )
         ch_activity_results = ACTIVITY_ASSOCIATION.out.results
         ch_tables = ch_tables.mix(ch_activity_results.map { meta, _model, table -> [meta, table] })
+        ch_unfinished = ch_unfinished
+            .mix(unfinished('Activity of cytokines, pathways and transcription factors', 'NPX_ACTIVITY', ch_with_rna.combine(ch_signatures.map { _table -> true }), NPX_ACTIVITY.out.json))
+            .mix(unfinished('Models for the activities', 'ACTIVITY_ASSOCIATION', ch_activities, ch_activity_results))
     }
 
     emit:
@@ -102,4 +123,5 @@ workflow INTEGRATE {
     pairs    = NPX_OMICS.out.pairs      // channel: [ val(meta), path(tsv) ]
     patterns = NPX_FACTORS.out.patterns // channel: [ val(meta), path(tsv) ]
     tables   = ch_tables                // channel: [ val(meta), path(tsv or json) ], all tables for the report
+    unfinished = ch_unfinished          // channel: [ val(what), val(step) ], tasks that stopped with an error
 }

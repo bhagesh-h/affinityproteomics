@@ -32,7 +32,7 @@ FIT <- 2 # mean square of what the signals of a region leave over. 1 is expected
 setDTthreads(as.integer(option("cpus", "1")))
 fail <- function(...) {
     message("ERROR: ", ...)
-    quit(status = 1)
+    quit(status = 2)
 }
 write_tsv <- function(table, name) {
     table <- as.data.frame(table)
@@ -341,7 +341,7 @@ one_protein <- function(name) {
 }
 results <- parallel::mclapply(proteins, one_protein, mc.cores = if (is.null(panel)) 1 else as.integer(option("cpus", "1")), mc.preschedule = FALSE)
 broken <- !vapply(results, is.data.frame, TRUE)
-if (any(broken)) fail("These proteins could not be tested: ", paste(head(proteins[broken], 5), collapse = ", "), ". ", if (inherits(results[[which(broken)[1]]], "try-error")) results[[which(broken)[1]]] else "The task may need more memory.")
+if (any(broken)) stop("These proteins could not be tested: ", paste(head(proteins[broken], 5), collapse = ", "), ". ", if (inherits(results[[which(broken)[1]]], "try-error")) results[[which(broken)[1]]] else "The task may need more memory.")
 results <- rbindlist(results, fill = TRUE)
 if (!nrow(results)) results <- data.table(protein_study = character(), outcome = character(), uniprot = character(), protein = character(), variants = integer(), best_variant = character())
 

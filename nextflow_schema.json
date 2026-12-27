@@ -42,7 +42,7 @@
                     "mimetype": "application/yaml",
                     "pattern": "^\\S+\\.ya?ml$",
                     "description": "Association models.",
-                    "help_text": "YAML file with a list of models. Needs `--samples`. This version checks the models and does not fit them yet.",
+                    "help_text": "YAML file with a list of models. Needs `--samples`.",
                     "fa_icon": "fas fa-square-root-alt"
                 },
                 "panel_annotation": {
@@ -74,6 +74,12 @@
                     "description": "Stop after the quality control.",
                     "help_text": "Use it to look at the findings and to decide what to exclude, before the rest of the analysis runs. Continue with `-resume`.",
                     "fa_icon": "fas fa-hand-paper"
+                },
+                "stop_on_error": {
+                    "type": "boolean",
+                    "description": "Stop the run if an optional analysis fails.",
+                    "help_text": "The run normally goes on if an optional analysis stops with an error, for example the gene sets, the scores, the prediction, the genotypes or the RNA. The reports then say what is missing. With this option the run stops. Errors in the reading, the quality control, the normalisation, the bridging and the models always stop the run, and also mistakes in your files and options.",
+                    "fa_icon": "fas fa-exclamation-triangle"
                 },
                 "outdir": {
                     "type": "string",

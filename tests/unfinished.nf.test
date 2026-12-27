@@ -1,0 +1,49 @@
+nextflow_pipeline {
+
+    name "Test a run in which optional analyses fail"
+    script "../main.nf"
+    config "./data/cases/failures.config"
+    tag "pipeline"
+    tag "unfinished"
+
+    test("optional analyses stop with an error") {
+        when {
+            params {
+                input              = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples            = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models             = "$projectDir/tests/data/cases/models_bridge.yml"
+                gene_sets          = "$projectDir/tests/data/cases/sets.gmt"
+                context_annotation = "$projectDir/tests/data/cases/context.tsv"
+                score_sets         = "$projectDir/tests/data/cases/one_set.gmt"
+                aging_clocks       = "pac"
+                genetic_studies    = "$projectDir/tests/data/cases/genetic_studies_own.csv"
+                genotypes          = "$projectDir/tests/data/cases/genotypes.vcf.gz"
+                genotype_build     = "GRCh38"
+                gene_positions     = "$projectDir/tests/data/cases/gene_positions.csv"
+                confirm_genetic_assumptions = true
+                omics              = "$projectDir/tests/data/cases/omics.csv"
+                min_plate_samples  = 15
+                stop_on_error      = false
+                outdir             = "$outputDir"
+            }
+        }
+        then {
+            def missing = path("$outputDir/multiqc/multiqc_data/multiqc_not_finished_table.txt").readLines().drop(1)*.split("\t")*.getAt(0).sort()
+            def report = path("$outputDir/report/study_report.html").text
+            assert workflow.success
+            assertAll(
+                // The models and the grades do not need the analyses that failed
+                { assert path("$outputDir/association/bridged_sex_all_results.tsv").exists() },
+                { assert path("$outputDir/interpretation/bridged_sex_all_graded.tsv").exists() },
+                // The scores do not need the clocks
+                { assert path("$outputDir/gene_set_scores/bridged_scores.tsv").exists() },
+                // Both reports say what is missing
+                { assert report.contains("These analyses stopped with an error, so their results are missing") },
+                { assert missing.every { what -> report.contains(what) } },
+                // A section names the error, and not an option that was not used
+                { assert !report.contains("No other data were given") && !report.contains("No model has ") && !report.contains("No genetic studies were given") && !report.contains("No two traits of the models") },
+                { assert snapshot(missing).match() }
+            )
+        }
+    }
+}

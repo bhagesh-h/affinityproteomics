@@ -30,6 +30,9 @@ names(graded) <- names(answers)
 colours <- c(A = "#009E73", B = "#0072B2", C = "#E69F00", D = "#D55E00", `not significant` = "grey75")
 shapes <- c(A = 18, B = 16, C = 17, D = 15, `not significant` = 1)
 say <- function(...) cat(..., "\n\n", sep = "")
+# Steps that stopped with an error. A section without results then names this reason, and not a missing option
+unfinished <- do.call(rbind, lapply(files("not_finished_mqc.tsv"), read.delim, quote = "", comment.char = "#"))
+none <- function(steps, sentence) say(if (any(steps %in% unfinished$Step)) "This is missing, because a step stopped with an error. The beginning of this report lists it." else sentence)
 ```
 
 ## In short
@@ -41,6 +44,15 @@ for (one in answers) {
     if (one$status != "done") say("Not calculated: ", one$reason, ".")
     for (x in one$comparisons) say("- ", x$summary)
     for (x in one$warnings) say("> **Attention.** ", x)
+}
+```
+
+```{r}
+#| results: asis
+if (!is.null(unfinished)) {
+    say("> **Not complete.** These analyses stopped with an error, so their results are missing. The other results are complete:")
+    cat(paste0("> - ", unfinished$What, "\n"), "\n", sep = "")
+    say("The error is in the messages of the run. After solving it, start the run again with `-resume`.")
 }
 ```
 
@@ -135,7 +147,7 @@ for (path in files("_pca.tsv")) {
 #| results: asis
 groups <- files("_modules.tsv")
 groups <- groups[vapply(groups, function(path) nrow(read.delim(path, quote = "")) > 0, logical(1))]
-if (!length(groups)) say("No groups were calculated or found. The file with the ending `_modules_note.txt` names the reason.")
+if (!length(groups)) none("NPX_MODULES", "No groups were calculated or found. The file with the ending `_modules_note.txt` names the reason.")
 for (path in groups) {
     name <- sub("_modules.tsv$", "", basename(path))
     table <- read.delim(path, quote = "")
@@ -160,7 +172,7 @@ for (path in groups) {
 #| results: asis
 #| fig-height: 6
 found <- files("_scores.tsv")
-if (!length(found)) say("No scores were calculated.")
+if (!length(found)) none("NPX_SCORES", "No scores were calculated.")
 if (length(found)) say("The score of a gene set is the mean of its measured proteins, one number for each sample, in standard deviations. A published score is the weighted sum of its proteins, as in the publication. Sets that you chose before are tested with your models. Sets that this study has suggested are only shown, because a test with the same data would always look good.")
 for (path in found) {
     name <- sub("_scores.tsv$", "", basename(path))
@@ -208,7 +220,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 4
 found <- files("_prediction.json")
-if (!length(found)) say("No model has `prediction: true`.")
+if (!length(found)) none("NPX_PREDICTION", "No model has `prediction: true`.")
 if (length(found)) say("Proteins that differ between groups do not always predict well who belongs to which group. Here everybody was predicted by a model that was made without them. The question is whether the proteins add something to the clinical variables.")
 for (path in found) {
     one <- jsonlite::fromJSON(path)
@@ -261,7 +273,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- setdiff(files("_omics.json"), files("_summary.json"))
-if (!length(found)) say("No other data were given (`--omics`).")
+if (!length(found)) none("NPX_OMICS", "No other data were given (`--omics`).")
 for (path in found) {
     one <- jsonlite::fromJSON(path)
     name <- sub("_omics.json$", "", basename(path))
@@ -314,7 +326,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- files("_joint.json")
-if (!length(found)) say("No RNA of the same people was given, or `--skip_rna_models` was used.")
+if (!length(found)) none(c("NPX_OMICS", "NPX_RNA", "RNA_ASSOCIATION", "NPX_JOINT"), "No RNA of the same people was given, or `--skip_rna_models` was used.")
 if (length(found)) say("The RNA was tested with the same models and gene sets as the proteins, each against the genes that it measured. Then both results were compared.")
 for (path in found) {
     one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
@@ -348,7 +360,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- files("_activity.json")
-if (!length(found)) say("No RNA of the same people was given, or `--skip_activity` was used.")
+if (!length(found)) none(c("NPX_OMICS", "NPX_SIGNATURES", "NPX_ACTIVITY"), "No RNA of the same people was given, or `--skip_activity` was used.")
 if (length(found)) say("Cells change their RNA after contact with a cytokine. The activity is estimated from these published responses, and only from the RNA, never from the proteins in plasma.")
 for (path in found) {
     one <- jsonlite::fromJSON(path, simplifyDataFrame = FALSE)
@@ -388,7 +400,7 @@ for (path in found) {
 #| results: asis
 #| fig-height: 5
 found <- files("_mediation.json")
-if (!length(found)) say("No model has `mediation`.")
+if (!length(found)) none("NPX_MEDIATION", "No model has `mediation`.")
 if (length(found)) say("If an exposure changes a protein and the protein changes the outcome, a part of the effect may run through the protein. The numbers show what would fit to this idea. They cannot prove it.")
 for (path in found) {
     one <- jsonlite::fromJSON(path)
@@ -419,7 +431,8 @@ for (path in found) {
 #| fig-height: 5
 found <- files("_genotypes.json")
 declined <- Filter(function(path) jsonlite::fromJSON(path)$status != "done", c(files("_phenotypes.json"), found))
-if (!length(files("_phenotypes.json"))) say("No genotypes were given (`--genotypes`).")
+if (!length(files("_phenotypes.json"))) none(c("NPX_POSITIONS", "NPX_PHENOTYPES"), "No genotypes were given (`--genotypes`).")
+if (length(files("_phenotypes.json")) && !length(files("_pqtl.json")) && !length(declined)) none(c("NPX_GENOTYPES", "REGENIE_STEP1", "NPX_PQTLSCAN", "NPX_PQTL"), "The genotypes have no result.")
 for (path in declined) say("Not tested for ", sub("_(phenotypes|genotypes).json$", "", basename(path)), ": ", jsonlite::fromJSON(path)$sentence)
 if (length(files("_pqtl.json"))) say("Many people carry variants that raise or lower the level of a protein. A variant near the gene of the protein (cis) usually acts on this protein alone. A variant far away (trans) acts through something else. Such variants show which proteins are under genetic control. They say nothing about a disease yet.")
 for (path in files("_pqtl.json")) {
@@ -488,7 +501,7 @@ for (path in files("_pqtl.json")) {
 found <- files("_genetics.tsv")
 absent <- files("genetics_not_possible.txt")
 if (length(absent)) say("**", readLines(absent)[1], "** has no result, because the genotypes of this study could not be tested. The reason is in the section about the genotypes.")
-if (!length(found) && !length(absent)) say("No genetic studies were given (`--genetic_studies`).")
+if (!length(found) && !length(absent)) none("NPX_GENETICS", "No genetic studies were given (`--genetic_studies`).")
 if (length(found)) say("People inherit variants that raise or lower a protein for their whole life. If these variants also change the risk of an outcome, the protein may be one of its causes. This holds only if the variants act on the outcome through this protein alone, which cannot be proven. A result is called supported if both studies also share the same variant.")
 for (path in found) {
     table <- read.delim(path, quote = "", colClasses = c(uniprot = "character"))
@@ -518,7 +531,7 @@ for (path in found) {
 ```{r}
 #| results: asis
 found <- files("causal_evidence.tsv")
-if (!length(found)) say("This needs genetic studies (`--genetic_studies`).")
+if (!length(found)) none(c("NPX_GENETICS", "NPX_EVIDENCE"), "This needs genetic studies (`--genetic_studies`).")
 if (length(found)) {
     table <- read.delim(found, quote = "", colClasses = c(uniprot = "character"))
     say("For each outcome of the genetic studies, the difference between the people of this study is shown next to the genetics and the mediation. Results that disagree come first. No line of evidence proves a cause.")
@@ -557,7 +570,7 @@ known <- if (length(known)) read.delim(known, quote = "", colClasses = "characte
 strong <- do.call(rbind, lapply(graded, function(x) if ("evidence" %in% names(x)) x[x$significant == "yes" & x$evidence != "D", c("uniprot", "assay", "fdr", "direction", "contrast", "evidence")]))
 strong <- if (is.null(strong)) data.frame() else strong[order(strong$fdr), ]
 if (nrow(strong)) strong <- strong[!duplicated(strong$uniprot), ]
-if (!nrow(known)) say("This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
+if (!nrow(known)) none("NPX_CONTEXT", "This information was not asked for.") else if (!nrow(strong)) say("No protein passed the limit with a grade better than D.") else {
     # The table of the user can lack a column
     column <- function(row, name) if (is.null(row[[name]])) "" else row[[name]]
     say("The ", min(20, nrow(strong)), " most significant proteins without a grade D. The information describes the protein in healthy people. It does not say where a difference in this study comes from.")
@@ -616,7 +629,7 @@ links <- files("trait_links.tsv")
 links <- if (length(links)) read.delim(links, quote = "") else data.frame()
 if (nrow(links)) links <- links[links$related == "yes", ]
 for (i in seq_len(nrow(links))) cat("- **", links$trait_1[i], "** and **", links$trait_2[i], "** go together (", links$measure[i], " ", round(links$strength[i], 2), "). A protein that is linked to one of them is probably linked to the other as well\n", sep = "")
-if (nrow(links)) cat("\n") else say("No two traits of the models are closely related, or there is only one.")
+if (nrow(links)) cat("\n") else none("NPX_COMPARE", "No two traits of the models are closely related, or there is only one.")
 pairs <- files("model_comparison.tsv")
 pairs <- if (length(pairs)) read.delim(pairs, quote = "") else data.frame()
 if (nrow(pairs)) {

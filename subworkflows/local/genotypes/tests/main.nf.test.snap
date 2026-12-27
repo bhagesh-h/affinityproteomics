@@ -106,10 +106,13 @@
                         },
                         "study_pqtl_swaps.tsv:md5,7e0e179dad72f414514c7a00c60528d4"
                     ]
+                ],
+                "unfinished": [
+                    
                 ]
             }
         ],
-        "timestamp": "2026-12-27T13:23:14.980059547",
+        "timestamp": "2026-12-27T15:40:17.787381755",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

@@ -230,6 +230,51 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
+// Tasks of an optional analysis that started and gave no result, because an error was ignored.
+// Both channels have the meta map first if there is one, and the model as a second map if there is one
+//
+def unfinished(what, step, ch_started, ch_finished) {
+    return ch_started
+        .map { entry -> [taskName(entry), 1] }
+        .mix(ch_finished.map { entry -> [taskName(entry), -1] })
+        .groupTuple()
+        .filter { _name, counts -> counts.sum() > 0 }
+        .map { label, _counts -> [label ? "${what} (${label})".toString() : what, step] }
+}
+
+//
+// Name of a task: the analysis, the kind of other data and the model, as far as it has them
+//
+def taskName(entry) {
+    def maps = (entry instanceof List ? entry : [entry]).findAll { part -> part instanceof Map }
+    return [maps ? maps[0].id : null, maps ? maps[0].data : null, maps.size() > 1 ? maps[1].name : null].findAll().join(', ')
+}
+
+//
+// Table of these tasks for the reports. There is no file if everything is complete
+//
+def unfinishedTable(ch_unfinished) {
+    return ch_unfinished
+        .map { what, step -> "${what}\t${step}\n" }
+        .collectFile(
+            name: 'not_finished_mqc.tsv',
+            sort: true,
+            seed: [
+                "# id: 'not_finished'",
+                "# section_name: 'Not finished'",
+                "# description: 'These optional analyses stopped with an error, so their results are missing. The other results are complete. The error is in the messages of the run. After solving it, start the run again with -resume.'",
+                "# plot_type: 'table'",
+                "# pconfig:",
+                "#     id: 'not_finished_table'",
+                "#     title: 'Not finished'",
+                "#     col1_header: 'What is missing'",
+                "#     no_violin: true",
+                "What\tStep"
+            ].join('\n') + '\n'
+        )
+}
+
+//
 // Every file of a dataset must describe the same project: one product, one sample
 // material and one kind of values. Adds the platform and a fixed file number.
 //

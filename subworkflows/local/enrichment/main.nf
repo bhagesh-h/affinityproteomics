@@ -4,6 +4,7 @@
 
 include { NPX_ENRICHMENT } from '../../../modules/local/npx/enrichment'
 include { NPX_GENESETS   } from '../../../modules/local/npx/genesets'
+include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow ENRICHMENT {
 
@@ -17,9 +18,12 @@ workflow ENRICHMENT {
     def ch_sources = ch_results.map { _meta, _model, _table -> file("${projectDir}/assets/gene_set_sources.yml", checkIfExists: true) }.first()
     NPX_GENESETS(ch_sources, gene_sets, collections)
     NPX_ENRICHMENT(ch_results, NPX_GENESETS.out.gmt.first())
+    def ch_unfinished = unfinished('Gene sets', 'NPX_GENESETS', ch_sources, NPX_GENESETS.out.table)
+        .mix(unfinished('Tests of the gene sets', 'NPX_ENRICHMENT', ch_results.combine(NPX_GENESETS.out.table.map { _table -> true }), NPX_ENRICHMENT.out.gene_sets))
 
     emit:
     gene_sets   = NPX_ENRICHMENT.out.gene_sets                 // channel: [ val(meta), val(model), path(tsv) ]
     notes       = NPX_ENRICHMENT.out.notes                     // channel: [ val(meta), val(model), path(tsv) ]
     collections = NPX_GENESETS.out.gmt.ifEmpty { [] }.first() // channel: value, GMT files that were used
+    unfinished  = ch_unfinished                                // channel: [ val(what), val(step) ], tasks that stopped with an error
 }

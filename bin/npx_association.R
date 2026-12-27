@@ -25,7 +25,7 @@ MAX_CHECKED <- 200 # significant proteins that get the robustness checks
 KEEP <- 0.5 # an effect counts as similar if at least half of it is left
 fail <- function(...) {
     message("ERROR: ", ...)
-    quit(status = 1)
+    quit(status = 2)
 }
 write_tsv <- function(table, name) {
     numbers <- vapply(table, is.double, logical(1))

@@ -165,8 +165,9 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 - **Everything runs in Docker.** `dev/nfdev` starts Nextflow, nf-test, the linters and the metro map in one image, so nothing has to be installed. Run `dev/nfdev` without arguments to see its commands.
 - **One feature per pull request**, with tests, documentation and a line in `CHANGELOG.md`.
 - **Nothing is dropped silently.** Every value, sample or assay that a module removes or masks must appear in a table with the reason.
+- **An optional analysis must not stop the run.** Add its process to the list in `conf/modules.config`, and pass its input and output to `unfinished()`, so that the reports name it when it fails. A mistake of the user ends with exit status 2 (`InputError` in Python, `fail()` in R) and always stops the run.
 - **Every rule explains itself.** A new check needs an entry in `assets/check_rules.yml` with its meaning and what to do, and a row in `docs/output.md`. A test compares them.
-- **No study data in the repository.** Test files are artificial or come from public records without data of individual people. A pre-commit hook blocks other protein data.
+- **No study data in the repository.** Test files are artificial, or come from public records with a licence that allows it, for example CC BY 4.0. Such data are named in `docs/development/licences.md`. A pre-commit hook blocks protein data in other folders.
 - **After a change of the statistics, run `dev/validation/run.sh <empty output folder>`** and update [the validation page](validation.md).
 - **The metro map stays current.** Change `assets/metro_map.mmd` and run `dev/nfdev metro`. It also puts the sections close together (`dev/metro_layout.py`), so never change the last line of the file by hand.
 - **The website is made from the Markdown files of this repository.** Change these files and preview the result with `dev/nfdev docs serve`. A new page needs an entry in `PAGES` of `dev/docs/build_site.py` and in `nav` of `mkdocs.yml`. A broken link stops the build.

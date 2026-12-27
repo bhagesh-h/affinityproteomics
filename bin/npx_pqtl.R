@@ -159,7 +159,7 @@ if (length(args[["consequences"]])) {
     missing <- setdiff(c("chromosome", "position", "ref", "alt", "gene", "consequence"), names(known))
     if (length(missing)) {
         message("ERROR: The table with the consequences of the variants has no column ", paste0("'", missing, "'", collapse = ", "), ".")
-        quit(status = 1)
+        quit(status = 2)
     }
     known <- known[grepl(paste(CHANGING, collapse = "|"), consequence)]
     known[, chromosome := sub("^chr", "", chromosome)]
@@ -179,7 +179,7 @@ if (length(args[["published"]])) {
     file <- option("published")
     stop_with <- function(...) {
         message("ERROR: The table with the published variants, ", basename(file), ", ", ...)
-        quit(status = 1)
+        quit(status = 2)
     }
     # A damaged file stops here, and is not read up to the damage
     packed <- grepl("[.]gz$", file)

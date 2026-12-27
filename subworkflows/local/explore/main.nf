@@ -6,6 +6,7 @@
 include { NPX_ASSOCIATION as GROUP_ASSOCIATION } from '../../../modules/local/npx/association'
 include { NPX_EXPLORE                          } from '../../../modules/local/npx/explore'
 include { NPX_MODULES                          } from '../../../modules/local/npx/modules'
+include { unfinished } from '../utils_nfcore_affinityproteomics_pipeline'
 
 workflow EXPLORE {
 
@@ -30,12 +31,16 @@ workflow EXPLORE {
 
     def ch_groups = channel.empty()
     def ch_group_results = channel.empty()
+    def ch_unfinished = channel.empty()
     if (!skip_modules) {
         NPX_MODULES(NPX_EXPLORE.out.experiment)
         ch_groups = NPX_MODULES.out.modules
         def ch_joint = models.flatMap { entries -> entries.findAll { model -> model.strategy != 'meta' } }
-        GROUP_ASSOCIATION(NPX_MODULES.out.npx.combine(ch_joint), ch_tables[0], ch_tables[1], [])
+        def ch_input = NPX_MODULES.out.npx.combine(ch_joint)
+        GROUP_ASSOCIATION(ch_input, ch_tables[0], ch_tables[1], [])
         ch_group_results = GROUP_ASSOCIATION.out.results
+        ch_unfinished = unfinished('Proteins that rise and fall together', 'NPX_MODULES', NPX_EXPLORE.out.experiment, NPX_MODULES.out.npx)
+            .mix(unfinished('Models for the groups of proteins', 'GROUP_ASSOCIATION', ch_input, ch_group_results))
     }
 
     emit:
@@ -48,4 +53,5 @@ workflow EXPLORE {
     variance      = NPX_EXPLORE.out.variance   // channel: [ val(meta), path(tsv) ]
     groups        = ch_groups                  // channel: [ val(meta), path(tsv) ]
     group_results = ch_group_results           // channel: [ val(meta), val(model), path(tsv) ]
+    unfinished    = ch_unfinished              // channel: [ val(what), val(step) ], tasks that stopped with an error
 }

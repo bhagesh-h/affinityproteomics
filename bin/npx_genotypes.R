@@ -31,7 +31,7 @@ finish <- function(status, sentence) {
 }
 fail <- function(...) {
     message("ERROR: ", ...)
-    quit(status = 1)
+    quit(status = 2)
 }
 plink <- function(...) {
     log <- suppressWarnings(system2("plink2", c(..., "--threads", option("cpus", "1"), "--memory", option("memory", "2000")), stdout = TRUE, stderr = TRUE))

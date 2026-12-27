@@ -32,7 +32,15 @@ DATA_SUFFIXES = (".csv", ".txt", ".tsv", ".parquet", ".xlsx", ".adat")
 
 
 class InputError(Exception):
-    """A problem in the input that the user has to solve."""
+    """A problem in the input that the user has to solve. The run stops (exit status 2)."""
+
+    status = 2
+
+
+class SourceError(InputError):
+    """A file from the internet is missing. A run without this step is still useful (exit status 1)."""
+
+    status = 1
 
 
 def leave(code):
@@ -55,6 +63,7 @@ def run(main):
         code = 0
     except InputError as error:
         print(f"ERROR: {error}", file=sys.stderr)
+        code = error.status
     except Exception:
         traceback.print_exc()
     leave(code)
@@ -92,11 +101,11 @@ def download(name, source, advice):
             break
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             if attempt == 2:
-                raise InputError(f"'{name}' could not be downloaded from {source['url']} ({error}). {advice}") from error
+                raise SourceError(f"'{name}' could not be downloaded from {source['url']} ({error}). {advice}") from error
             time.sleep(source.get("pause", 10))
     checksum = hashlib.sha256(raw).hexdigest()
     if source.get("sha256", checksum) != checksum:
-        raise InputError(f"The file of '{name}' is not the expected one (checksum {checksum}). The source has changed it. {advice}")
+        raise SourceError(f"The file of '{name}' is not the expected one (checksum {checksum}). The source has changed it. {advice}")
     return raw, checksum
 
 

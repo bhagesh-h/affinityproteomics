@@ -522,12 +522,13 @@ Concentrations, different sample materials and products without a method in Olin
 
 ## Other options
 
-| Parameter            | Description                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------- |
-| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export |
-| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                   |
-| `--check_only`       | Lists all findings and does not stop at errors                                                      |
-| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`       |
+| Parameter            | Description                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `--panel_annotation` | Table with the column `OlinkID` and `UniProt`, `Assay` or both. It replaces the names in the export                     |
+| `--id_match`         | `exact` (default) or `relaxed`, see [Sample table](#sample-table)                                                       |
+| `--check_only`       | Lists all findings and does not stop at errors                                                                          |
+| `--qc_only`          | Stops after the quality control, so that you can decide what to exclude. Go on with `-resume`                           |
+| `--stop_on_error`    | Stops the run if an optional analysis fails, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing) |
 
 All parameters are listed with `nextflow run bhagesh-h/affinityproteomics --help`.
 
