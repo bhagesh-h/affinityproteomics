@@ -58,6 +58,11 @@ output:
       description: |
         Summary statistics
         Structure: [ val(meta), path(table) ]
+  - summary:
+      type: file
+      description: |
+        Number of people, proteins and regions
+        Structure: [ val(meta), path(json) ]
   - tables:
       type: file
       description: |

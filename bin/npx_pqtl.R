@@ -239,7 +239,13 @@ if (!is.null(swaps)) write_tsv(swaps[order(-evidence)], "_pqtl_swaps.tsv")
 close <- if (nrow(leads)) unique(kept[leads[, .(phenotype, chromosome, from = position - WINDOW, to = position + WINDOW)], on = .(phenotype, chromosome, position >= from, position <= to), .(phenotype, id), nomatch = NULL]) else data.table(phenotype = character(), id = character())
 export <- unique(rbind(near_gene[, .(phenotype, id)], close))
 export <- merge(kept[export, on = c("phenotype", "id")], proteins[, .(phenotype, uniprot, protein = assay)], by = "phenotype")
-fwrite(export[order(uniprot, as.integer(chromosome), position), .(chromosome, base_pair_location = position, effect_allele, other_allele, beta, standard_error = se, effect_allele_frequency = frequency, p_value = pmax(10^-log10p, 1e-300), n, uniprot, protein, cis)], paste0(PREFIX, "_pqtl_summary_statistics.tsv.gz"), sep = "\t")
+# In the same words as in published studies: a variant that changes the protein can change the binding, and not the amount
+export[, epitope := NA_character_]
+for (state in c("no", "yes")) {
+    places <- leads[protein_changed == state, .(phenotype, chromosome, from = position - WINDOW, to = position + WINDOW)]
+    if (nrow(places)) export[places, on = .(phenotype, chromosome, position >= from, position <= to), epitope := state]
+}
+fwrite(export[order(uniprot, as.integer(chromosome), position), .(chromosome, base_pair_location = position, effect_allele, other_allele, beta, standard_error = se, effect_allele_frequency = frequency, p_value = pmax(10^-log10p, 1e-300), n, uniprot, protein, cis, epitope)], paste0(PREFIX, "_pqtl_summary_statistics.tsv.gz"), sep = "\t")
 
 with_cis <- uniqueN(leads[type == "cis", phenotype])
 with_trans <- uniqueN(leads[type == "trans", phenotype])

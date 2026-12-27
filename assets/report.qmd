@@ -471,7 +471,9 @@ for (path in files("_pqtl.json")) {
 #| results: asis
 #| fig-height: 5
 found <- files("_genetics.tsv")
-if (!length(found)) say("No genetic studies were given (`--genetic_studies`).")
+absent <- files("genetics_not_possible.txt")
+if (length(absent)) say("**", readLines(absent)[1], "** has no result, because the genotypes of this study could not be tested. The reason is in the section about the genotypes.")
+if (!length(found) && !length(absent)) say("No genetic studies were given (`--genetic_studies`).")
 if (length(found)) say("People inherit variants that raise or lower a protein for their whole life. If these variants also change the risk of an outcome, the protein may be one of its causes. This holds only if the variants act on the outcome through this protein alone, which cannot be proven. A result is called supported if both studies also share the same variant.")
 for (path in found) {
     table <- read.delim(path, quote = "", colClasses = c(uniprot = "character"))

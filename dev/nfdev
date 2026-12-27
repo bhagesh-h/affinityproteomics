@@ -210,7 +210,7 @@ case "${COMMAND}" in
         echo "Then pin the digest shown by: docker images --digests ${2%%:*}"
         ;;
     metro)
-        run_in_devkit "${REPO}" bash -c "nf-metro render assets/metro_map.mmd -o docs/images/metro_map.svg --embed-font --validate \
+        run_in_devkit "${REPO}" bash -c "python3 dev/metro_layout.py assets/metro_map.mmd && nf-metro render assets/metro_map.mmd -o docs/images/metro_map.svg --embed-font --validate \
             && nf-metro render assets/metro_map.mmd -o '${NFDEV_OUT_ROOT}/tests/metro/metro_map_preview_light_1000px.png' --mode light --raster-width 1000 \
             && nf-metro render assets/metro_map.mmd -o '${NFDEV_OUT_ROOT}/tests/metro/metro_map_preview_dark_1000px.png' --mode dark --raster-width 1000"
         ;;

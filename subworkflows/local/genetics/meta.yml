@@ -1,0 +1,44 @@
+name: genetics
+description: Tests with summary statistics if a protein influences an outcome
+keywords:
+  - proteomics
+  - genetics
+  - mendelian randomisation
+components:
+  - npx/genetics
+input:
+  - ch_studies:
+      type: file
+      description: |
+        One element for each pair of a protein study and an outcome study. Without a file for the proteins, the own variants are used
+        Structure: [ val(meta), path(tsv), path(tsv) ]
+  - ch_statistics:
+      type: file
+      description: |
+        Own variants of each analysis
+        Structure: [ val(meta), path(tsv.gz) ]
+  - ch_summary:
+      type: file
+      description: |
+        Number of people of each analysis
+        Structure: [ val(meta), path(json) ]
+  - ch_results:
+      type: file
+      description: |
+        Results of the models
+        Structure: [ val(meta), val(model), path(tsv) ]
+output:
+  - genetics:
+      type: file
+      description: |
+        One row for each protein of the genetic study
+        Structure: [ val(meta), path(tsv) ]
+  - absent:
+      type: file
+      description: |
+        Name of the own study, only if its genotypes could not be tested
+        Structure: [ val(meta), path(txt) ]
+authors:
+  - "@bhagesh-h"
+maintainers:
+  - "@bhagesh-h"

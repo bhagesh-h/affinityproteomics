@@ -12,10 +12,10 @@ include { EXPLORE                } from '../subworkflows/local/explore'
 include { ASSOCIATION            } from '../subworkflows/local/association'
 include { ENRICHMENT             } from '../subworkflows/local/enrichment'
 include { INTERPRET              } from '../subworkflows/local/interpret'
+include { GENETICS               } from '../subworkflows/local/genetics'
 include { GENOTYPES              } from '../subworkflows/local/genotypes'
 include { INTEGRATE              } from '../subworkflows/local/integrate'
 include { SCORES                 } from '../subworkflows/local/scores'
-include { NPX_GENETICS           } from '../modules/local/npx/genetics'
 include { NPX_MEDIATION          } from '../modules/local/npx/mediation'
 include { NPX_PREDICTION         } from '../modules/local/npx/prediction'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
@@ -53,7 +53,7 @@ workflow AFFINITYPROTEOMICS {
     score_models         //    path: published linear models, or []
     aging_clocks         //  string: names of published aging clocks, separated by commas, or null
     replication          //    path: results of an independent study, or []
-    ch_genetics          // channel: [ val(meta), path(protein study), path(outcome study) ], summary statistics
+    ch_genetics          // channel: [ val(meta), path(protein study) or [], path(outcome study) ], summary statistics
     genotypes            // channel: value, map with the files of the genotypes and their tables, empty without genotypes
     omics                // channel: value, list of [ meta, matrix ] for each kind of other data of the same people
     skip_activity        // boolean: do not estimate activities from RNA
@@ -144,17 +144,9 @@ workflow AFFINITYPROTEOMICS {
                 )
 
                 //
-                // MODULE: Does genetics support that a protein influences an outcome? With the results of the model for the same outcome
+                // SUBWORKFLOW: Does genetics support that a protein influences an outcome?
                 //
-                def ch_observed = ASSOCIATION.out.results
-                    .map { _meta, model, table -> [model.name, table] }
-                    .toSortedList { a, b -> a[1].name <=> b[1].name }
-                    .map { entries -> [entries] }
-                NPX_GENETICS(
-                    ch_genetics.combine(ch_observed).map { meta, proteins, outcome, entries ->
-                        [meta, proteins, outcome, entries.findAll { name, _table -> name == meta.model }.collect { _name, table -> table }]
-                    }
-                )
+                GENETICS(ch_genetics, GENOTYPES.out.statistics, GENOTYPES.out.summary, ASSOCIATION.out.results)
 
                 //
                 // SUBWORKFLOW: Gene sets whose proteins change together
@@ -212,7 +204,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, NPX_GENETICS.out.genetics, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.variance, EXPLORE.out.groups, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }),
                     READ_NPX.out.samples,
                     models,
                     replication,
@@ -220,7 +212,7 @@ workflow AFFINITYPROTEOMICS {
                     skip_context,
                     context_annotation,
                     disease_profiles,
-                    NPX_GENETICS.out.genetics,
+                    GENETICS.out.genetics,
                     NPX_MEDIATION.out.mediation.map { meta, _model, table -> [meta, table] },
                     GENOTYPES.out.regions
                 )

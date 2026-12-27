@@ -39,7 +39,7 @@ write_tsv <- function(table, name) {
 
 # Column names of the GWAS-SSF standard, https://www.ebi.ac.uk/gwas/docs/summary-statistics-format
 needed <- c("chromosome", "base_pair_location", "effect_allele", "other_allele", "effect_allele_frequency", "beta", "standard_error", "p_value")
-load_study <- function(path, more = character(), optional = character()) {
+load_study <- function(path, more = character(), optional = character(), may_be_empty = FALSE) {
     # A damaged file stops here, and is not read up to the damage
     packed <- grepl("[.]gz$", path)
     if (packed && system2("gzip", c("-t", shQuote(path))) != 0) fail("The file ", basename(path), " is damaged or not a gz file.")
@@ -52,11 +52,14 @@ load_study <- function(path, more = character(), optional = character()) {
     table[, `:=`(chromosome = sub("^chr", "", as.character(chromosome)), effect_allele = toupper(effect_allele), other_allele = toupper(other_allele))]
     before <- nrow(table)
     table <- table[is.finite(beta) & is.finite(standard_error) & standard_error > 0 & is.finite(effect_allele_frequency) & effect_allele_frequency > 0 & effect_allele_frequency < 1]
+    if (!nrow(table) && may_be_empty) return(table)
     if (!nrow(table)) fail("The file ", basename(path), " has no variant with an effect, its standard error and an allele frequency.")
     if (nrow(table) < before) message(basename(path), ": ", before - nrow(table), " variants without an effect, its standard error or an allele frequency are not used")
     table
 }
-protein <- load_study(option("proteins"), "uniprot", c("protein", "cis", "epitope"))
+# The protein study can come from the genotypes of this run. Then it is small, and it can be without any variant
+OWN <- option("own", "no") == "yes"
+protein <- load_study(option("proteins"), "uniprot", c("protein", "cis", "epitope"), may_be_empty = OWN)
 for (name in c("protein", "cis", "epitope", "rsid")) if (!(name %in% names(protein))) protein[, (name) := NA_character_]
 outcome <- load_study(option("outcome"))
 protein_n <- as.numeric(option("protein_n"))
@@ -171,6 +174,7 @@ one_protein <- function(name) {
     row[, epitope := if (any(epitope)) "yes" else if (all(is.na(leads[["epitope"]]))) NA_character_ else "no"][]
 }
 results <- rbindlist(lapply(sort(unique(protein[["uniprot"]]), method = "radix"), one_protein), fill = TRUE)
+if (!nrow(results)) results <- data.table(protein_study = character(), outcome = character(), uniprot = character(), protein = character(), variants = integer(), best_variant = character())
 
 # --- what it means ---------------------------------------------------------------------------------------
 
@@ -188,7 +192,7 @@ judge <- function(row) {
         if (row[["without_one"]] %in% "direction changes") "the direction depends on a single variant"
     )
     if (length(against)) return(c("weak", paste(against, collapse = "; ")))
-    careful <- c(if (row[["cis"]] %in% "no") "only variants far from the gene of the protein were found, and these often act through other proteins", if (option("people", "unknown") != "separate") "the same people may be in both studies, which can make a weak result look clear", if (row[["same_variant_low"]] < SAME) "the shared variant depends on the assumption about how common shared variants are", if (row[["variants_disagree_p"]] %in% NA) NULL else if (row[["variants_disagree_p"]] < 0.05) "the variants disagree more than expected")
+    careful <- c(if (OWN) paste0("the variants were found in the ", format(protein_n, big.mark = ","), " people of this study, so their effect on the protein is probably too large, and the effect on the outcome looks too small"), if (row[["cis"]] %in% "no") "only variants far from the gene of the protein were found, and these often act through other proteins", if (option("people", "unknown") != "separate") "the same people may be in both studies, which can make a weak result look clear", if (row[["same_variant_low"]] < SAME) "the shared variant depends on the assumption about how common shared variants are", if (row[["variants_disagree_p"]] %in% NA) NULL else if (row[["variants_disagree_p"]] < 0.05) "the variants disagree more than expected")
     c("supported", if (length(careful)) paste0("but ", paste(careful, collapse = "; ")) else "")
 }
 for (i in which(tested)) set(results, i, c("support", "reason"), as.list(judge(as.list(results[i]))))

@@ -26,9 +26,23 @@ Each station on the map is a tool or a data resource. A line shows the way of on
 | Olink, one dataset                       | One or more export files of one product and one sample material                                                                                                                                                                               |
 | Olink, datasets without shared samples   | Each dataset is analysed on its own. With `strategy: meta` in a model, metafor combines the results                                                                                                                                           |
 | Olink, datasets joined by shared samples | The same people were measured at the same time point in both datasets. OlinkAnalyze uses these bridge samples to put the values on one scale, and the datasets are analysed as one. Also possible between Explore 3072, Explore HT and Reveal |
-| SomaScan, NULISA or mass spectrometry    | One dataset. OlinkAnalyze only knows Olink data, so its steps are left out. limpa is only for mass spectrometry, and OrganAge only for SomaScan. The clock PAC is only for Olink, so this line passes below its station                       |
+| SomaScan, NULISA or mass spectrometry    | One dataset. OlinkAnalyze only knows Olink data, so its steps are left out. limpa is only for mass spectrometry. Of the published aging clocks, PAC is only for Olink, and OrganAge has clocks for Olink and for SomaScan                     |
 
 ![affinityproteomics workflow](docs/images/metro_map.svg)
+
+The file icons are the files that you give and the files that you get:
+
+| File                          | What it is                                                                    | Option        |
+| ----------------------------- | ----------------------------------------------------------------------------- | ------------- |
+| Protein data                  | Exports of the measured proteins                                              | `--input`     |
+| Sample table                  | One row for each sample, with the traits of the person                        | `--samples`   |
+| Your models                   | The questions that you ask                                                    | `--models`    |
+| Genotypes                     | Optional. Genotypes of the people in your study as VCF file or as PLINK files | `--genotypes` |
+| RNA, methylation, metabolites | Optional. Tables with other data of the same people                           | `--omics`     |
+| Check results                 | Result: findings in the files, with advice                                    |               |
+| Normalised data               | Result: all values as one R object                                            |               |
+| Model results                 | Result: one table for each model                                              |               |
+| Study report, Quality report  | Result: the answers to your questions, and the quality of the data            |               |
 
 ## What works today
 
@@ -48,7 +62,7 @@ Each station on the map is a tool or a data resource. A line shows the way of on
 14. **Prediction.** If you ask for it in a model, the pipeline tests how well the proteins predict the trait, and whether they add something to variables such as age and sex. Everybody is predicted by a model that was made without them. It also shows how few proteins would be enough.
 15. **Mediation.** If you ask for it in a model, the pipeline looks for proteins that could lie between an exposure and an outcome, for example between body mass index and diabetes. It says how strong an unknown common cause must be to explain the result.
 16. **Genotypes.** If the people were genotyped, the pipeline finds variants that raise or lower a protein, near its gene and far away. It names the variants that could be the reason, warns if a variant changes the protein itself, and finds samples whose proteins fit the genotypes of somebody else.
-17. **Genetic support.** Summary statistics of a genetic study of proteins and one of an outcome show if a protein could be a cause and not only a companion. The pipeline also tests if both studies share the same variant. One table puts all evidence for a cause side by side, with results that disagree first, and with the assumptions that cannot be tested.
+17. **Genetic support.** Summary statistics of a genetic study of proteins and one of an outcome show if a protein could be a cause and not only a companion. The genotypes of your own study can be the study of the proteins. The pipeline also tests if both studies share the same variant. One table puts all evidence for a cause side by side, with results that disagree first, and with the assumptions that cannot be tested.
 18. **Other data.** RNA, methylation or metabolites of the same people can be connected with the proteins. The pipeline compares values of the same gene, finds swapped samples and patterns that all data share, tests the RNA with the same models and gene sets as the proteins, and tests whether all data together separate two groups better than the best single one.
 19. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
 20. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Pathways, Gene Ontology and protein complexes can be added. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.

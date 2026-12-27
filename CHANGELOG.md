@@ -18,7 +18,7 @@ Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](http
 - Validation with studies whose answer is known (`dev/validation/run.sh`, `docs/validation.md`), and a warning if the groups are not spread evenly over the plates and the model has no covariate for them
 - Proteins that could lie between an exposure and an outcome (`mediation` in a model), with intervals and a check against unknown common causes
 - Genetic variants that change the level of a protein (`--genotypes`), with PLINK 2, regenie and susieR: near the gene and far away, the variants that could be the reason, variants that change the protein itself, and swapped samples
-- Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`)
+- Genetic support: effect of a protein on an outcome from the summary statistics of two genetic studies, with the direction and with colocalisation (`--genetic_studies`). The protein study can be a published one or your own genotypes
 - All evidence for a cause side by side: your model, genetics, mediation and own genotypes, with the assumptions that passed, failed or cannot be tested, and a draft for the STROBE-MR checklist
 - Prediction of a trait from proteins (`prediction: true` in a model), always compared with the clinical variables alone, with calibration, net benefit, datasets that are kept back, and the smallest panel of proteins that is good enough
 - Published linear scores such as an age estimated from proteins, only if the platform fits and nearly all proteins were measured (`--score_models`)

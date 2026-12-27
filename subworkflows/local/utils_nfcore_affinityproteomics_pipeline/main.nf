@@ -150,12 +150,12 @@ workflow PIPELINE_INITIALISATION {
     if (aging_clocks) {
         validateClocks(aging_clocks, accept_noncommercial_clocks)
     }
-    def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list) : []
 
     if (genotypes && !samples) {
         error("--genotypes needs --samples, the table with one row per sample. It links the proteins and the genotypes of the same people.")
     }
     def genotype_files = genotypes ? validateGenotypes(genotypes, genotype_build, genotype_samples, genotype_covariates, gene_positions, variant_consequences, sample_rows) : [:]
+    def genetic_pairs = genetic_studies ? validateGenetics(genetic_studies, confirm_genetic_assumptions, model_list, genotypes ? genotype_build : null) : []
 
     if (omics && !samples) {
         error("--omics needs --samples, the table with one row per sample. It links the data of the same people.")
@@ -517,9 +517,10 @@ def validateGenotypes(genotypes, build, genotype_samples, covariates, positions,
 }
 
 //
-// Genetic studies: every protein study is combined with every outcome study of the same genome build and ancestry
+// Genetic studies: every protein study is combined with every outcome study of the same genome build and ancestry.
+// The file 'own' stands for the results of the genotypes of this run, which do not exist yet
 //
-def validateGenetics(genetic_studies, confirmed, model_list) {
+def validateGenetics(genetic_studies, confirmed, model_list, own_build) {
     if (!confirmed) {
         error("""\
             --genetic_studies tests if a protein influences an outcome. The result is only valid if these points are true, and data alone cannot show them:
@@ -535,13 +536,27 @@ def validateGenetics(genetic_studies, confirmed, model_list) {
     def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
     def problems = []
     def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
-    def absent = rows.collect { row -> resolved.call(row.file) }.findAll { one -> !one.exists() }
+    def absent = rows.findAll { row -> row.file != 'own' }.collect { row -> resolved.call(row.file) }.findAll { one -> !one.exists() }
     if (absent) {
         problems << "these files do not exist: ${shortList(absent)}"
     }
     def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
     if (repeated) {
         problems << "these names are used more than once: ${shortList(repeated)}"
+    }
+    def uncounted = rows.findAll { row -> row.file != 'own' && !row.n }.collect { row -> row.name }
+    if (uncounted) {
+        problems << "these studies need 'n', the number of people: ${shortList(uncounted)}"
+    }
+    def own = rows.findAll { row -> row.file == 'own' }
+    if (own.size() > 1 || own.any { row -> row.role != 'protein' }) {
+        problems << "the file 'own' is only possible for one protein study: ${shortList(own.collect { row -> row.name })}"
+    }
+    if (own && !own_build) {
+        problems << "the file 'own' stands for the results of --genotypes, but no genotypes were given"
+    }
+    if (own_build && own.any { row -> row.build != own_build }) {
+        problems << "the genotypes have the build ${own_build} (--genotype_build), but the row with the file 'own' has another one"
     }
     def unnamed = rows.findAll { row -> row.type == 'binary' && !row.case_fraction }.collect { row -> row.name }
     if (unnamed) {
@@ -562,8 +577,8 @@ def validateGenetics(genetic_studies, confirmed, model_list) {
                 [
                     id: "${row.name}_${outcome.name}".toString(), proteins: row.name, protein_n: row.n, outcome: outcome.name, outcome_type: outcome.type, outcome_n: outcome.n,
                     case_fraction: outcome.case_fraction, people: outcome.people ?: 'unknown', model: outcome.model
-                ],
-                resolved.call(row.file),
+                ] + (row.file == 'own' ? [own: true] : [:]),
+                row.file == 'own' ? [] : resolved.call(row.file),
                 resolved.call(outcome.file)
             ]
         }

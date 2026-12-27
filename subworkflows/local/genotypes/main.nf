@@ -80,5 +80,6 @@ workflow GENOTYPES {
     proteins   = NPX_PQTL.out.proteins   // channel: [ val(meta), path(tsv) ]
     swaps      = NPX_PQTL.out.swaps      // channel: [ val(meta), path(tsv) ]
     statistics = NPX_PQTL.out.statistics // channel: [ val(meta), path(tsv.gz) ], summary statistics
+    summary    = NPX_PQTL.out.json       // channel: [ val(meta), path(json) ], number of people, proteins and regions
     tables     = NPX_PQTL.out.regions.mix(NPX_PQTL.out.proteins, NPX_PQTL.out.swaps, NPX_PQTL.out.json, NPX_PHENOTYPES.out.json, NPX_GENOTYPES.out.json) // channel: [ val(meta), path(table) ], for the report
 }
