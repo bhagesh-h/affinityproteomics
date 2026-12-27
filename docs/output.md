@@ -647,7 +647,7 @@ The RNA is tested with the same models and gene sets as the proteins. A plasma p
   - `<analysis>_activity_cytokines.tsv`: cytokines in plasma against the response of the cells to them
   - `<analysis>_<data>_<kind>_<model>_activity_results.tsv`: your models for the activity
   - `<analysis>_activity.json`: the result in words, with its limits
-  - `activity_signatures.tsv.gz`, `activity_sources.tsv`: the published responses, with version, licence and checksum
+  - `activity_signatures.tsv.gz`, `activity_sources.tsv`: the published responses, with version, licence and checksum, and if they came from the container or were downloaded
 
 </details>
 

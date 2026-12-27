@@ -459,7 +459,7 @@ metabolites,metabolite,metabolites.tsv,true,sample_id
 - At least 15 samples must have all kinds of data.
 - A binary model with `prediction: true` also asks if all data together separate the groups better than the best single one.
 - RNA is also tested with your models and the gene sets, and compared with the proteins, see [the output documentation](output.md#proteins-and-rna-side-by-side).
-- From RNA, the activity of cytokines, pathways and transcription factors is estimated, see [the output documentation](output.md#activity-from-rna). The genes must have symbols such as `IL6`. For this, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB. No information about your data is sent.
+- From RNA, the activity of cytokines, pathways and transcription factors is estimated, see [the output documentation](output.md#activity-from-rna). The genes must have symbols such as `IL6`. CytoSig, PROGENy and CollecTRI, which this needs, are in the container. With Conda, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB. No information about your data is sent.
 
 | Parameter               | What it does                                                                                          |
 | ----------------------- | ----------------------------------------------------------------------------------------------------- |

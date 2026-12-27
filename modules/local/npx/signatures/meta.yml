@@ -30,7 +30,7 @@ output:
   table:
     - activity_sources.tsv:
         type: file
-        description: Version, licence and checksum of each source
+        description: Version, licence and checksum of each source, and if it came from the container
         pattern: "activity_sources.tsv"
         ontologies:
           - edam: http://edamontology.org/format_3475

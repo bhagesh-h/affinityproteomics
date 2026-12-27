@@ -8,6 +8,18 @@ source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE)
 sources <- yaml::read_yaml(option("sources"))
 advice <- "Try again later, or use the file multiomics/activity/activity_signatures.tsv.gz of an earlier run with --activity_signatures."
 
+# The container can have the files, each with its checksum as name (containers/signatures)
+store <- Sys.getenv("ACTIVITY_SIGNATURES")
+origin <- c()
+fetch <- function(name, source) {
+    kept <- file.path(store, source[["sha256"]])
+    if (nzchar(store) && file.exists(kept) && unname(tools::sha256sum(kept)) == source[["sha256"]]) {
+        origin[[name]] <<- "container"
+        return(kept)
+    }
+    origin[[name]] <<- "download"
+    download(name, source)
+}
 download <- function(name, source) {
     path <- tempfile()
     options(timeout = 120)
@@ -26,7 +38,7 @@ long <- function(type, signature, protein, gene, weight) {
     out[out[["weight"]] != 0 & !is.na(out[["weight"]]), ]
 }
 read_cytokines <- function(source) {
-    table <- as.matrix(read.delim(download("cytokines", source), row.names = 1, check.names = FALSE))
+    table <- as.matrix(read.delim(fetch("cytokines", source), row.names = 1, check.names = FALSE))
     protein <- vapply(colnames(table), function(name) if (name %in% names(source[["genes"]])) paste(unlist(source[["genes"]][[name]]), collapse = ",") else name, "")
     long("cytokines", rep(colnames(table), each = nrow(table)), rep(protein, each = nrow(table)), rep(rownames(table), ncol(table)), as.vector(table))
 }
@@ -39,7 +51,7 @@ read_pathways <- function(source) {
     long("pathways", as.character(table[["pathway"]]), "", as.character(table[["gene"]]), table[["weight"]])
 }
 read_factors <- function(source) {
-    table <- read.csv(download("transcription_factors", source), colClasses = "character")
+    table <- read.csv(fetch("transcription_factors", source), colClasses = "character")
     table <- table[!duplicated(table[c("source", "target")]), ]
     long("transcription_factors", table[["source"]], "", table[["target"]], as.numeric(table[["weight"]]))
 }
@@ -53,6 +65,6 @@ write_tsv(do.call(rbind, lapply(names(sources), function(name) {
     one <- sources[[name]]
     own <- signatures[signatures[["type"]] == name, ]
     version <- if (is.null(one[["package"]])) one[["version"]] else paste(one[["version"]], utils::packageVersion(one[["package"]]))
-    data.frame(type = name, signatures = length(unique(own[["signature"]])), genes = length(unique(own[["gene"]])), version = version, licence = one[["licence"]], url = if (is.null(one[["url"]])) "" else one[["url"]], sha256 = if (is.null(one[["sha256"]])) "" else one[["sha256"]])
+    data.frame(type = name, signatures = length(unique(own[["signature"]])), genes = length(unique(own[["gene"]])), version = version, licence = one[["licence"]], from = if (is.null(one[["package"]])) origin[[name]] else "R package", url = if (is.null(one[["url"]])) "" else one[["url"]], sha256 = if (is.null(one[["sha256"]])) "" else one[["sha256"]])
 })), "activity_sources.tsv")
 message(length(unique(paste(signatures[["type"]], signatures[["signature"]]))), " signatures")

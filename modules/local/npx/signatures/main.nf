@@ -2,10 +2,9 @@ process NPX_SIGNATURES {
     tag "CytoSig, PROGENy, CollecTRI"
     label 'process_single'
 
+    // This image has CytoSig and CollecTRI (containers/signatures), which Wave cannot add. Without it they are downloaded
     conda "${moduleDir}/environment.yml"
-    container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'oras://community.wave.seqera.io/library/bioconductor-decoupler_bioconductor-progeny_procps-ng_r-arrow_pruned:55f1880500f68a26' :
-        'community.wave.seqera.io/library/bioconductor-decoupler_bioconductor-progeny_procps-ng_r-arrow_pruned:ad91f3d65839fd55' }"
+    container "docker.io/bhagesh/affinityproteomics-signatures@sha256:02f234fd98d6cfcfe4c9e8e345efd13b49327949943db071f2f15aec8b93f9aa"
 
     input:
     path sources
