@@ -36,7 +36,7 @@ go_component:
   sha256: 1ee846c446a87c1b6cc2b097dc415bed1c2f6b539312d2611f946038c5f7e9f8
 tissue: &atlas
   version: Human Protein Atlas 24.0
-  licence: CC BY 4.0
+  licence: CC BY-SA 4.0
   url: https://v24.proteinatlas.org/download/proteinatlas.tsv.zip
   sha256: c987537be83a539a24936f2a2f0b7592402b6a4632e10fda3ca495b24c049cf4
   format: human_protein_atlas
