@@ -290,7 +290,7 @@ The table `<dataset>_attrition.tsv` shows how many samples, assays and values ea
 
 ### Checks that need the sample table
 
-The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person, and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
+The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person (give `age` as well if your study has children), and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
 
 ## Differences between plates
 
@@ -693,6 +693,9 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
   - A small file of reference plasma (Olink Reveal) for a short test of the first steps, without models
 - `test_full`
   - The complete file of this reference plasma, downloaded from PRIDE
+- `test_bridge`
+  - Plasma of the same people, measured with Olink Explore HT and Explore 3072, to see how two products are combined
+  - Both files are downloaded from PRIDE (50 MB). PRIDE sometimes refuses a connection. If this happens, start the same command again with `-resume`
 - `docker`
   - A generic configuration profile to be used with [Docker](https://docker.com/)
 - `singularity`
