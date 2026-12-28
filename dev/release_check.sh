@@ -29,8 +29,13 @@ if [[ -d "${first}/enrichment/collections" ]]; then
     [[ ! -f "${first}/pqtl/gene_positions.tsv" ]] || offline+=(--gene_positions "${first}/pqtl/gene_positions.tsv")
     [[ ! -f "${first}/interpretation/disease_atlas.tsv" ]] || offline+=(--disease_atlas false --disease_profiles "${first}/interpretation/disease_atlas.tsv")
 fi
+find "${first}" -type f -exec sha256sum {} + > "${folder}/given.sha256"
 run no_network "${offline[@]}"
 run no_network_again "${offline[@]}" -resume
+if ! sha256sum --check --quiet "${folder}/given.sha256"; then
+    echo "FAILED: the pipeline changed files that were given to it"
+    exit 1
+fi
 # Only MultiQC runs again, because its page has the name of the run
 if grep 'Submitted process' "${folder}/no_network_again.log" | grep -v ':MULTIQC'; then
     echo "FAILED: -resume repeated these tasks"
