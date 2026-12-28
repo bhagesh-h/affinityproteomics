@@ -71,6 +71,36 @@ class Results(unittest.TestCase):
         self.assertTrue(lines[0].endswith("2 other assays of this protein found the same direction."))
         self.assertEqual((graded["significant"] == "yes").sum(), 5)
 
+    def test_every_sentence_agrees_with_the_table(self):
+        """Direction, size, interval, detection limit and grade of each sentence are read again and compared with the numbers."""
+        rng = np.random.default_rng(7)
+        count = 300
+        effect = rng.normal(0, 1.2, count)
+        half = rng.uniform(0.05, 0.9, count)
+        sure = np.abs(effect) > half
+        ids = [f"OID{n}" for n in range(count)]
+        self.results = self.results.iloc[[0] * count].reset_index(drop=True).assign(
+            feature_id=ids, uniprot=[f"P{n}" for n in range(count)], assay=[f"GENE{n}" for n in range(count)], effect=effect, ci_low=effect - half, ci_high=effect + half,
+            direction=np.where(effect > 0, "higher in cases", "lower in cases"), significant=np.where(sure, "yes", "no"), fdr=np.where(sure, 0.01, 0.4), percent_below_lod=rng.choice([0.0, 12.0, 37.0, 80.0], count),
+        )  # fmt: skip
+        self.robust = pd.DataFrame({"model": "group", "contrast": "case-control", "feature_id": ids, "check": "ranks", "result": rng.choice(["pass", "fail"], count, p=[0.8, 0.2])})
+        graded, answer = self.interpret()
+        pattern = re.compile(r"^(GENE\d+): (higher|lower) in cases, ([\d.]+) times \(95% interval ([\d.]+) to ([\d.]+)\)\. (\d+)% of values were below the detection limit\. Evidence: ([A-D]), ")
+        told = graded[graded["significant"] == "yes"]
+        self.assertEqual(len(told), sure.sum())
+        self.assertGreater(told["evidence"].nunique(), 1)
+        for row in told.itertuples():
+            with self.subTest(row.assay):
+                name, direction, size, low, high, below, grade = pattern.match(row.sentence).groups()
+                self.assertEqual((name, direction, grade), (row.assay, "higher" if row.effect > 0 else "lower", row.evidence))
+                limits = sorted(2 ** (value if row.effect > 0 else -value) for value in (row.ci_low, row.ci_high))
+                for written, true in zip((size, low, high), (2 ** abs(row.effect), *limits), strict=True):
+                    # Written with one decimal place, from 10 on as a whole number
+                    self.assertAlmostEqual(float(written), true, delta=0.051 if true < 9.95 else 0.51)
+                self.assertEqual(float(below), row.percent_below_lod)
+                self.assertNotRegex(row.sentence, r"\b(cause[sd]?|because of|due to|leads? to|effect of|driv(es|en))\b")
+        self.assertEqual({line.split(":")[0] for line in answer["comparisons"][0]["top"]} - set(told["assay"]), set())
+
     def test_nothing_differs(self):
         """The short result is empty, and the step does not stop."""
         self.results["significant"] = "no"

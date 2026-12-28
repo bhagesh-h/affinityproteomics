@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Validation
 
-This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27.
+This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27, and the later ones from the development of version 0.2.0, 2026-12-28.
 
 ## Studies with a known answer
 
@@ -10,7 +10,7 @@ The studies are made up, so the truth of every protein is known. They are analys
 dev/validation/run.sh <empty output folder>
 ```
 
-This needs Docker, 4 CPUs and about 10 minutes. The random numbers are fixed, so a second run gives the same tables. It ends with an error if a limit is not kept.
+This needs Docker, 4 CPUs and about 15 minutes. The random numbers are fixed, so a second run gives the same tables. It ends with an error if a limit is not kept.
 
 | Question                                                              | Made-up data                                                  | Result                                                                                      | Limit       |
 | --------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------- |
@@ -21,6 +21,22 @@ This needs Docker, 4 CPUs and about 10 minutes. The random numbers are fixed, so
 | Can results of proteins and RNA from the same people be put together? | 500 studies for each of six cases, 100 gene sets              | 2.4 to 4.6% wrong sets. A set that both support is found in 65%, with one kind alone in 41% | 6%          |
 
 The kinds of models: ordered stages, a number, subgroups and the difference between them, two visits of each person, a group when each person has two visits, and time to an event.
+
+### Does an effect run through a protein?
+
+300 made-up studies for each case, 200 people and 40 proteins. One of the ten proteins that the exposure changes can also change the outcome, by 0.4 in the first two cases:
+
+| Truth                                      | Protein is reported | Size of the indirect effect | 95% interval has the true value | Typical percentage through the protein |
+| ------------------------------------------ | ------------------- | --------------------------- | ------------------------------- | -------------------------------------- |
+| All of the effect runs through the protein | 99%                 | 0.40                        | 96%                             | 86%                                    |
+| Half of it                                 | 99%                 | 0.40                        | 98%                             | 49%                                    |
+| Nothing                                    | 0%                  |                             |                                 |                                        |
+| **The outcome changes the protein**        | **53%**             | wrong, there is none        |                                 |                                        |
+
+- Another protein was reported by mistake in 1.7% of the studies.
+- The last case shows what the numbers cannot: the data look the same if the outcome came first. The result says so in all of these studies, unless you confirm the order with `order: in_time`.
+- A percentage below 100% does not show that there is another way. It is only given if the complete effect is clear, and such studies have a larger complete effect by chance.
+- In these studies the proteins do not depend on each other. In real data, proteins that rise and fall together with the right one are reported as well.
 
 ### Values below the detection limit
 
@@ -154,6 +170,9 @@ Made-up plates after the design of [Smits 2025](https://doi.org/10.1038/s41598-0
 
 Also made once, with made-up data and without a script in the repository:
 
+- **Repeated samples:** the study with CAR-T cells (PAD000041, 47 samples of 30 people) was calculated again with one mixed model for each protein, without the code of the pipeline. All 92 differences are the same, and all 62 significant proteins are significant in both.
+- **Published scores with missing proteins:** the clock `pac` was calculated for 88 samples of Explore 3072 with randomly chosen proteins left out, 500 times for each step. With 90% of the proteins the typical correlation with the full score is 0.99, with 80% 0.98 and with 50% 0.92. For this reason a score needs 90%. A single protein with a large weight can still matter more.
+- **Sentences:** a unit test reads 300 made-up results again and compares direction, size, interval and grade of each sentence with the table.
 - **Prediction:** with random outcomes the mean AUC is 0.50. If the proteins are chosen outside the cross-validation, which the pipeline never does, it is 0.84.
 - **Activity from RNA:** all 160 planted cytokines found in 20 studies, none reported in 48 studies without a relation. If the mixture of blood cells differs between the samples and is not known, single false agreements appear. The report warns about it.
 - **Genotypes:** no false region in 23 studies without effects. Swapped pairs found in 5 of 5 studies with strong variants.

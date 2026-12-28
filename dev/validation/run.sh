@@ -9,7 +9,7 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 shift
 cpus=${VALIDATION_CPUS:-4}
-[[ $# -gt 0 ]] || set -- no_effect known_effects uneven_plates kinds_of_models two_kinds_of_data bridging
+[[ $# -gt 0 ]] || set -- no_effect known_effects uneven_plates kinds_of_models two_kinds_of_data mediation bridging
 
 image() { grep -oh "'community.wave[^']*'" "$repo/modules/local/npx/$1/main.nf" | tr -d "'"; }
 inside() {
@@ -32,6 +32,10 @@ for check in "$@"; do
         inside context 'for truth in $(find . -name truth.tsv); do cd "/out/two_kinds_of_data/$(dirname "$truth")"
             npx_joint=/repo/bin/npx_joint.py
             python3 $npx_joint --protein_results protein_results.tsv --rna_results rna_results.tsv --protein_sets protein_sets.tsv --rna_sets rna_sets.tsv --analysis study --model known --data rna --prefix out 2> joint.log; done'
+    elif [[ $check == mediation ]]; then
+        # shellcheck disable=SC2016
+        inside association 'find . -name "*.model.json" | sort | xargs -P "$CPUS" -I{} bash -c '"'"'cd "$(dirname {})"
+            Rscript /repo/bin/npx_mediation.R --npx npx.parquet --samples samples.tsv --model path.model.json --analysis study --cpus 1 --prefix path > path.log 2>&1 || { cat path.log; exit 1; }'"'"
     else
         robustness=yes
         [[ $check != known_effects ]] || robustness=no
