@@ -49,6 +49,7 @@ workflow PIPELINE_INITIALISATION {
     variant_consequences         //  string: Path to the consequences of the variants (optional)
     published_pqtl               //  string: Path to the variants of a published protein study (optional)
     omics                        //  string: Path to a table with other data of the same people (optional)
+    id_map                       //  string: Path to a table with samples that are the same material in two datasets (optional)
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
     within_normalisation         //  string: none or intensity
@@ -137,6 +138,12 @@ workflow PIPELINE_INITIALISATION {
         error("--within_normalisation intensity uses the method of Olink. These datasets come from another platform and are already normalised by the vendor: ${shortList(others)}")
     }
     def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
+    if (id_map) {
+        if (!samples) {
+            error("--id_map needs --samples, the table with one row per sample.")
+        }
+        validateIdMap(id_map, files.collect { meta, _npx_file -> meta.id }.unique())
+    }
     def model_list = models ? validateModels(models, sample_rows) : []
     if (replication) {
         validateReplication(replication, model_list)
@@ -292,10 +299,7 @@ def validateDatasets(sheet, folder, lod_method) {
     rows.collect { meta, _npx_file -> meta.id }.unique().findAll { id -> id in ['bridged', 'meta'] }.each { id ->
         problems << "the name '${id}' is used by the pipeline, choose another name for this dataset"
     }
-    def absent = (rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()).findAll { path -> !path.exists() }.collect { path -> path.toString() }
-    if (absent) {
-        problems << "these files do not exist: ${absent.join(', ')}"
-    }
+    problems.addAll(missingFiles(rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()))
     rows.groupBy { meta, _npx_file -> meta.id }.each { dataset, entries ->
         ['product', 'matrix', 'quant_type'].each { column ->
             def found = entries.collect { meta, _npx_file -> meta[column] }.unique()
@@ -330,6 +334,23 @@ def validateDatasets(sheet, folder, lod_method) {
         [meta + [platform: platform_of.call(meta.product), file_index: number[meta.id], n_files: sizes[meta.id]], npx_file]
     }
     return [files: files, lod_files: lod_files.collect { dataset, paths -> [dataset, paths[0]] }]
+}
+
+//
+// Messages for files that cannot be opened. A server can refuse a connection for a moment, so online files are asked for again
+//
+def missingFiles(paths) {
+    def online = { path -> path.toUriString() ==~ /^(https?|ftp):.*/ }
+    def absent = paths.findAll { path -> !path.exists() }
+    (1..4).each { _again ->
+        if (absent.any(online)) {
+            sleep(8000)
+            absent = absent.findAll { path -> !online.call(path) || !path.exists() }
+        }
+    }
+    def (remote, local) = absent.split(online)
+    return (local ? ["these files do not exist: ${shortList(local)}"] : []) +
+        (remote ? ["these files do not exist, or their server does not answer: ${shortList(remote.collect { path -> path.toUriString() })}"] : [])
 }
 
 //
@@ -493,6 +514,36 @@ def validateReplication(replication, model_list) {
 }
 
 //
+// Samples that are the same material in two datasets
+//
+def validateIdMap(id_map, datasets) {
+    def path = file(id_map, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def problems = []
+    def unknown = rows.collectMany { row -> [row.dataset_1, row.dataset_2] }.unique() - datasets
+    if (unknown) {
+        problems << "these datasets are not in the samplesheet: ${shortList(unknown)}"
+    }
+    def alone = rows.findAll { row -> row.dataset_1 == row.dataset_2 }.collect { row -> row.sample_id_1 }
+    if (alone) {
+        problems << "both samples of a row are in the same dataset: ${shortList(alone)}. Repeated measurements in one dataset get the same 'replicate_group' in the sample table"
+    }
+    // A sample can be in several pairs only if they lead to different datasets
+    def repeated = rows.collectMany { row -> [[row.dataset_1, row.sample_id_1, row.dataset_2], [row.dataset_2, row.sample_id_2, row.dataset_1]] }
+        .countBy { side -> side }
+        .findAll { _side, n -> n > 1 }
+        .keySet()
+        .collect { side -> side[1] }
+    if (repeated) {
+        problems << "these samples are linked more than once with the same dataset: ${shortList(repeated)}"
+    }
+    if (problems) {
+        error("--id_map:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Samples linked by --id_map: ${rows.size()}")
+}
+
+//
 // Other data of the same people: one finished matrix for each kind
 //
 def validateOmics(omics, sample_rows) {
@@ -500,10 +551,7 @@ def validateOmics(omics, sample_rows) {
     def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
     def problems = []
     def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
-    def absent = rows.collect { row -> resolved.call(row.matrix) }.findAll { one -> !one.exists() }
-    if (absent) {
-        problems << "these files do not exist: ${shortList(absent)}"
-    }
+    problems.addAll(missingFiles(rows.collect { row -> resolved.call(row.matrix) }))
     def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
     if (repeated) {
         problems << "these names are used more than once: ${shortList(repeated)}"
@@ -597,10 +645,7 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build, own_file
     def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
     def problems = []
     def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
-    def absent = rows.findAll { row -> row.file != 'own' }.collect { row -> resolved.call(row.file) }.findAll { one -> !one.exists() }
-    if (absent) {
-        problems << "these files do not exist: ${shortList(absent)}"
-    }
+    problems.addAll(missingFiles(rows.findAll { row -> row.file != 'own' }.collect { row -> resolved.call(row.file) }))
     def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
     if (repeated) {
         problems << "these names are used more than once: ${shortList(repeated)}"

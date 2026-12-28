@@ -13,7 +13,7 @@
                             "product": "explore384",
                             "quant_type": "NPX"
                         },
-                        "quality_identity_checks.tsv:md5,44fe58936bd7cb96aba9eaa23f660081"
+                        "quality_identity_checks.tsv:md5,a3432617f3c388da710387559b1623d0"
                     ]
                 ],
                 "flags": [
@@ -55,7 +55,7 @@
                             "product": "explore384",
                             "quant_type": "NPX"
                         },
-                        "quality_identity_mqc.tsv:md5,505fe98ef3ed7e36135585669d1c8d45"
+                        "quality_identity_mqc.tsv:md5,7a3e6292694aa72ee800ba20e19f01ca"
                     ]
                 ],
                 "versions": [
@@ -63,7 +63,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-25T20:31:21.995382715",
+        "timestamp": "2026-12-28T15:34:37.873461988",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

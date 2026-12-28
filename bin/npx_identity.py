@@ -18,6 +18,7 @@ import yaml
 from npx_common import flag_table, run, write_tsv
 
 MIN_PER_SEX = 5
+MIN_AGE = 14  # before puberty boys have as little of these proteins as girls (PRIDE PAD000061)
 MIN_SEPARATION = 3  # distance between women and men in SD
 MIN_PEOPLE = 5  # with at least two samples
 MIN_ASSAYS = 10
@@ -48,20 +49,21 @@ def protein_columns(samples, wanted):
     return assays[assays.isin(wanted)]
 
 
-def sex_check(matrix, samples, reported, markers):
+def sex_check(matrix, samples, reported, markers, age=None):
     result = pd.DataFrame({"sex_score": np.nan, "sex_check": ""}, index=matrix.index)
     columns = protein_columns(samples, markers)
     if columns.empty:
         return result, "no", "the panel has none of the marker proteins"
     if reported is None:
         return result, "no", "the sample table has no column reported_sex"
-    known = reported.isin(["male", "female"])
+    young = pd.Series(False, index=reported.index) if age is None else pd.to_numeric(age, errors="coerce") < MIN_AGE
+    known = reported.isin(["male", "female"]) & ~young
     counts = reported[known].value_counts()
     if counts.reindex(["male", "female"], fill_value=0).min() < MIN_PER_SEX:
-        return result, "no", f"needs at least {MIN_PER_SEX} women and {MIN_PER_SEX} men"
-    values = matrix[columns.index]
+        return result, "no", f"needs at least {MIN_PER_SEX} women and {MIN_PER_SEX} men{f' of {MIN_AGE} years and older' if young.any() else ''}"
+    values = matrix.loc[~young, columns.index]
     score = ((values - values.mean()) / values.std().replace(0, np.nan)).mean(axis=1)
-    men, women = score[reported == "male"], score[reported == "female"]
+    men, women = score[known & (reported == "male")], score[known & (reported == "female")]
     width = np.sqrt((spread(men) ** 2 + spread(women) ** 2) / 2)
     separation = (men.median() - women.median()) / width if width > 0 else 0
     if separation < MIN_SEPARATION:
@@ -73,7 +75,11 @@ def sex_check(matrix, samples, reported, markers):
     clear = result["sex_score"].abs() >= 0.5
     checked = known & result["sex_score"].notna()
     result.loc[checked, "sex_check"] = np.where(~clear[checked], "unclear", np.where(side[checked] > 0, "agrees", "disagrees"))
-    return result, "yes", f"{len(columns)} assays, distance between women and men {separation:.1f} SD"
+    result.loc[young, "sex_check"] = "too young"
+    note = f", {young.sum()} samples of people below {MIN_AGE} years are not checked" if young.any() else ""
+    if age is None:
+        note = f". The sample table has no column age. If it has children, boys below {MIN_AGE} years are flagged without a reason"
+    return result, "yes", f"{len(columns)} assays, distance between women and men {separation:.1f} SD{note}"
 
 
 def repeatability(values, person):
@@ -180,15 +186,17 @@ def main():
     samples = data[(data["assay_type"] == "assay") & (data["sample_type"] == "SAMPLE")].copy()
     matrix, table = sample_matrix(samples)
 
-    reported = person = None
+    reported = person = age = None
     if args.samples:
         labels = pd.read_csv(args.samples, sep="\t", dtype="str", keep_default_na=False).drop_duplicates("sample_id").set_index("sample_id")
         if "reported_sex" in labels:
             reported = table["sample_id"].map(labels["reported_sex"])
+        if "age" in labels:
+            age = table["sample_id"].map(labels["age"])
         person = table["sample_id"].map(labels["subject_id"])
         table["subject_id"] = person
 
-    sex, *sex_state = sex_check(matrix, samples, reported, markers["male"])
+    sex, *sex_state = sex_check(matrix, samples, reported, markers["male"], age)
     people, *people_state = person_check(matrix, person)
     red, *red_state = haemolysis_check(matrix, samples, markers["red_cells"])
     table = table.join(sex).join(people).join(red)

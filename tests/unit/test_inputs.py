@@ -17,6 +17,7 @@ USER = {
     "olinkanalyze/readwide": {"npx_file"},
     "olinkanalyze/lod": {"lod_file"},
     "npx/check": {"samples"},
+    "npx/bridgeplan": {"id_map"},
     "npx/interpret": {"replication"},
     "npx/context": {"annotation"},
     "npx/compare": {"profiles"},

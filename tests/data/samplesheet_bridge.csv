@@ -1,0 +1,3 @@
+dataset,npx_file,product,matrix
+explore_ht,https://ftp.pride.ebi.ac.uk/pride/data/archive/2025/10/PAD000019/Olink5K_Data_npx.parquet,explore_ht,plasma_citrate
+explore_3072,https://ftp.pride.ebi.ac.uk/pride/data/archive/2025/11/PAD000022/Olink3K_Data_npx.csv,explore3072,plasma_citrate

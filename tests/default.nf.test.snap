@@ -299,7 +299,7 @@
                     "variancePartition": "1.40.2"
                 },
                 "Workflow": {
-                    "bhagesh-h/affinityproteomics": "v0.1.1"
+                    "bhagesh-h/affinityproteomics": "v0.2.0dev"
                 }
             },
             [
@@ -628,6 +628,7 @@
                 "pqtl/bridged_pqtl_regions.tsv",
                 "pqtl/bridged_pqtl_summary_statistics.tsv.gz",
                 "pqtl/bridged_pqtl_swaps.tsv",
+                "pqtl/gene_positions.tsv",
                 "prediction",
                 "prediction/bridged_severity_calibration.tsv",
                 "prediction/bridged_severity_decisions.tsv",

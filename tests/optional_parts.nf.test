@@ -1,0 +1,65 @@
+nextflow_pipeline {
+
+    name "Test that everything next to the main analysis of Olink data is optional"
+    script "../main.nf"
+    tag "pipeline"
+    tag "optional"
+
+    // Only the steps are of interest here, and not their results
+    options "-stub"
+
+    test("only the exports") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples = null
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            def steps = workflow.trace.tasks().collect { task -> task.name.tokenize(' ')[0].tokenize(':')[-1] }.unique().sort()
+            assert workflow.success
+            assert snapshot(steps).match()
+        }
+    }
+
+    test("models without the optional parts") {
+        when {
+            params {
+                input           = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples         = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models          = "$projectDir/tests/data/cases/models_sex.yml"
+                skip_bridging   = true
+                skip_modules    = true
+                skip_enrichment = true
+                skip_context    = true
+                outdir          = "$outputDir"
+            }
+        }
+        then {
+            def steps = workflow.trace.tasks().collect { task -> task.name.tokenize(' ')[0].tokenize(':')[-1] }.unique().sort()
+            assert workflow.success
+            assert snapshot(steps).match()
+        }
+    }
+
+    test("models with the parts that run by default") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples = "$projectDir/tests/data/cases/bridge_samples.csv"
+                models  = "$projectDir/tests/data/cases/models_sex.yml"
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            def steps = workflow.trace.tasks().collect { task -> task.name.tokenize(' ')[0].tokenize(':')[-1] }.unique().sort()
+            assert workflow.success
+            assert snapshot(
+                // Versions of the steps, without the version of Nextflow, because CI uses several
+                removeNextflowVersion("$outputDir/pipeline_info/affinityproteomics_software_mqc_versions.yml"),
+                steps
+            ).match()
+        }
+    }
+}

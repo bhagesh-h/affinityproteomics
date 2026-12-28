@@ -183,7 +183,25 @@ def two_kinds_of_data(rng, folder):
             (own / file).write_text("feature_id\tuniprot\tassay\tcontrast\n")
 
 
-STUDIES = {"no_effect": 200, "known_effects": 100, "uneven_plates": 50, "kinds_of_models": 40, "two_kinds_of_data": 1}
+def mediation(rng, folder):
+    """An exposure changes ten proteins, and one of them can change the outcome. In the last case the outcome changes the protein."""
+    people, proteins = 200, 40
+    for name, through, direct in (("all through the protein", 0.4, 0), ("half through the protein", 0.4, 0.4), ("nothing through a protein", 0, 0.8), ("outcome changes the protein", 0, 0.8)):
+        samples = people_table(rng, people)
+        exposed = (samples["group"] == "case").to_numpy()
+        # The proteins do not depend on each other. If they did, neighbours of the right protein would be on the way as well
+        values = 5 + rng.normal(0, 0.8, (people, proteins)) + np.outer(exposed, np.arange(proteins) < 10) * 0.8
+        outcome = direct * exposed + through / 0.8 * values[:, 0] + rng.normal(0, 1, people)
+        if name == "outcome changes the protein":
+            values[:, 0] = 5 + 0.6 * outcome + rng.normal(0, 0.8, people)
+        samples["outcome"] = outcome.round(4)
+        kind = np.where(np.arange(proteins) == 0, name, "not on the way")
+        truth = pd.DataFrame({"feature_id": names(proteins), "model": "path", "truth": np.where(np.arange(proteins) == 0, through, 0), "kind": kind, "case": name})
+        model = BASE | {"name": "path", "covariates": ["age"], "mediation": {"outcome": "outcome", "outcome_type": "continuous", "order": "in_time" if through else "exploratory"}}
+        write(folder / name.replace(" ", "_"), values, samples, [model], truth)
+
+
+STUDIES = {"no_effect": 200, "known_effects": 100, "uneven_plates": 50, "kinds_of_models": 40, "two_kinds_of_data": 1, "mediation": 300}
 
 if __name__ == "__main__":
     check, output = sys.argv[1], Path(sys.argv[2])

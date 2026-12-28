@@ -101,7 +101,7 @@
                     "arrow": "26.0.1.1"
                 },
                 "Workflow": {
-                    "bhagesh-h/affinityproteomics": "v0.1.1"
+                    "bhagesh-h/affinityproteomics": "v0.2.0dev"
                 }
             },
             [
@@ -240,12 +240,12 @@
                 "multiqc_npx_blocks_plot.txt:md5,321e1ec345236d4fc3ad99807b834e5e",
                 "multiqc_npx_checks_table.txt:md5,bb6ae7e1de35f52cdf4a65423e3655a4",
                 "multiqc_npx_detectability_plot.txt:md5,3756a7637e499e6fdaeaaf44f0dda234",
-                "multiqc_npx_identity_table.txt:md5,de5cf3106d837b7902970802b3698157",
+                "multiqc_npx_identity_table.txt:md5,25cf84349f9f1112ff9507866550b478",
                 "multiqc_npx_lod_source_table.txt:md5,99be2be84fc1aec3c46800572464153f",
                 "multiqc_npx_overview_table.txt:md5,3db9f5ea502eab10adb56c4f55c3285d",
                 "multiqc_npx_plates_table.txt:md5,f85a53d71a6767d2b8a4c02d8f21aa83",
                 "multiqc_npx_qc_attrition_table.txt:md5,0bca972343bc7164c48fa9087c033869",
-                "multiqc_npx_qc_findings_table.txt:md5,f4124ccd2e06d87af456847ecbc725fe",
+                "multiqc_npx_qc_findings_table.txt:md5,b6f17675ae8ac7a16ada3495d3101dce",
                 "multiqc_npx_qc_summary_table.txt:md5,e4633f6eaf547bff179c4946007a8622",
                 "multiqc_npx_sample_quality_table.txt:md5,4f015ae1ff055e565d22270525ea6973",
                 "quality_plate_balance.tsv:md5,b447951f373cfaf1e472d31c455766cf",
@@ -259,15 +259,15 @@
                 "quality_assay_qc.tsv:md5,1eb0cf2cd905f4bfae613e2306c31a89",
                 "quality_attrition.tsv:md5,f43f9b49bb02e817485caa8e65972747",
                 "quality_exclusions.tsv:md5,968eddd67fff2def65d8f312755abcd6",
-                "quality_findings.tsv:md5,c4ab9c4087c9eb7b2a38eb0474108bcd",
+                "quality_findings.tsv:md5,9a5642ed445fb6edb16c891a08808690",
                 "quality_identity.tsv:md5,04dedb324b11662b59f9201da0614923",
-                "quality_identity_checks.tsv:md5,44fe58936bd7cb96aba9eaa23f660081",
+                "quality_identity_checks.tsv:md5,a3432617f3c388da710387559b1623d0",
                 "quality_sample_metrics.tsv:md5,c3df340733649b6ff3e2ce11088912a6",
                 "quality_sample_qc.tsv:md5,0cb646e12b0fe3a7799719e137c6dc93",
                 "quality_vendor_default.tsv:md5,c6f47b1455c9000db079d02a4ff727d9"
             ]
         ],
-        "timestamp": "2026-12-27T16:46:14.932748324",
+        "timestamp": "2026-12-28T15:35:37.296771224",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"

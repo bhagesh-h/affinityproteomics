@@ -295,6 +295,25 @@
                     "description": "Smallest number of shared samples. With fewer the run stops.",
                     "help_text": "Olink recommends 8 to 64, depending on the products.",
                     "fa_icon": "fas fa-users"
+                },
+                "bridge_method": {
+                    "type": "string",
+                    "default": "median",
+                    "enum": ["median", "bamboo"],
+                    "description": "How the shift between two datasets of one product is calculated.",
+                    "help_text": "`median` is the method of Olink: the median difference of the shared samples, for each protein. `bamboo` also corrects an error that all proteins of a dataset have in common, and leaves out shared samples that differ from the others (Smits 2025). It needs at least 10 shared samples. Different products always use the median.",
+                    "fa_icon": "fas fa-ruler-combined"
+                },
+                "id_map": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "schema": "assets/schema_id_map.json",
+                    "description": "Table with samples of two datasets that are the same material, if `subject_id` and `timepoint` cannot show it.",
+                    "help_text": "Columns `dataset_1`, `sample_id_1`, `dataset_2` and `sample_id_2`. These pairs are used in addition to the samples with the same `subject_id` and `timepoint`.",
+                    "fa_icon": "fas fa-link"
                 }
             }
         },
@@ -358,19 +377,19 @@
                 },
                 "gene_sets": {
                     "type": "string",
-                    "format": "file-path",
+                    "format": "file-path-pattern",
                     "exists": true,
                     "pattern": "^\\S+\\.gmt$",
                     "mimetype": "text/plain",
-                    "description": "GMT file with your own gene sets, used instead of a download.",
-                    "help_text": "The members can be gene names or UniProt IDs. With this file the pipeline needs no network.",
+                    "description": "GMT file with your own gene sets, or a pattern in quotes for several files, used instead of a download.",
+                    "help_text": "The members can be gene names or UniProt IDs. The name of each file is the name of its collection. With these files no gene sets are downloaded.",
                     "fa_icon": "fas fa-file"
                 },
                 "gene_set_collections": {
                     "type": "string",
                     "default": "hallmark,reactome,tissue,blood_cells",
-                    "pattern": "^(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells)(,(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells))*$",
-                    "description": "Collections to download, separated by commas: hallmark, reactome, wikipathways, kegg_medicus, go_process, go_function, go_component, tissue, blood_cells.",
+                    "pattern": "^(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells|complexes)(,(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells|complexes))*$",
+                    "description": "Collections to download, separated by commas: hallmark, reactome, wikipathways, kegg_medicus, go_process, go_function, go_component, tissue, blood_cells, complexes.",
                     "fa_icon": "fas fa-download"
                 },
                 "enrichment_min_set": {

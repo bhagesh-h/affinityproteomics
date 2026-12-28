@@ -218,7 +218,7 @@ def decode(raw):
     return text.replace("\r\n", "\n").replace("\r", "\n"), encoding, "+".join(kinds) or "none"
 
 
-def excel_rows(raw):
+def excel_rows(raw, file):
     """Rows of the first worksheet as text. Whole numbers are written without '.0'."""
     import openpyxl
 
@@ -234,6 +234,15 @@ def excel_rows(raw):
             return str(int(cell))
         return str(cell)
 
+    # A second worksheet with values must not be left out without a word
+    names = [sheet.title]
+    for other in book.worksheets[1:]:
+        other.reset_dimensions()
+        top = [[text(cell) for cell in row] for row in other.iter_rows(max_row=12, values_only=True)]
+        if any("olinkid" in {column_key(cell) for cell in row} for row in top):
+            names.append(other.title)
+    if len(names) > 1:
+        raise InputError(f"{file} has {len(names)} worksheets with measurements: {examples(names)}. Save each of them as its own file, and give each file its own row in the samplesheet.")
     rows = [[text(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
     width = max(map(len, rows), default=0)
     return [row + [""] * (width - len(row)) for row in rows]
@@ -353,7 +362,7 @@ def inspect_export(path):
     else:
         if raw[:4] == b"PK\x03\x04":
             info["format"] = "excel"
-            rows = excel_rows(raw)
+            rows = excel_rows(raw, info["file"])
             head = rows[:12]
         elif raw[:4] == b"\xd0\xcf\x11\xe0":
             raise InputError(f"{info['file']} is an old Excel file (.xls). Save it as .xlsx or export it again as CSV or Parquet.")
@@ -402,7 +411,7 @@ def read_long(path, info):
         # Numbers keep their full precision, only text columns are compared as text
         return pd.DataFrame({name: table[name].to_pandas() for name in table.column_names})
     if info["format"] == "excel":
-        rows = [row for row in excel_rows(raw) if any(row)]
+        rows = [row for row in excel_rows(raw, info["file"]) if any(row)]
         return pd.DataFrame(rows[1:], columns=[name.strip() for name in rows[0]], dtype="str")
     text = decode(raw)[0]
     if info["format"] == "adat":

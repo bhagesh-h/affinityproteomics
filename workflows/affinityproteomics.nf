@@ -48,6 +48,7 @@ workflow AFFINITYPROTEOMICS {
     qc_only              // boolean: stop after the quality control
     within_normalisation //  string: none or intensity
     skip_bridging        // boolean: analyse every dataset on its own
+    id_map               //    path: samples that are the same material in two datasets, or []
     models               // channel: value, list of the models as maps, empty without models
     skip_modules         // boolean: do not look for groups of proteins
     skip_differential    // boolean: do not fit the models
@@ -154,7 +155,7 @@ workflow AFFINITYPROTEOMICS {
             //
             // SUBWORKFLOW: Connect datasets that share samples
             //
-            BRIDGE(NORMALISE.out.npx, READ_NPX.out.samples, skip_bridging)
+            BRIDGE(NORMALISE.out.npx, READ_NPX.out.samples, id_map, skip_bridging)
             ch_npx = BRIDGE.out.npx
             ch_multiqc_files = ch_multiqc_files.mix(BRIDGE.out.multiqc.map { _meta, tables -> tables })
 
@@ -266,7 +267,7 @@ workflow AFFINITYPROTEOMICS {
                     ch_gene_sets,
                     QUALITY_CONTROL.out.assays,
                     BRIDGE.out.quality,
-                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.pca_stability, EXPLORE.out.variance, EXPLORE.out.groups, ch_group_sets, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }, BRIDGE.out.plots, ASSOCIATION.out.plots),
+                    EXPLORE.out.pca.mix(NPX_PREDICTION.out.json.mix(NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel).map { meta, _model, table -> [meta, table] }, GENETICS.out.genetics, GENETICS.out.absent, GENOTYPES.out.tables, INTEGRATE.out.tables, NPX_MEDIATION.out.json.mix(NPX_MEDIATION.out.mediation).map { meta, _model, table -> [meta, table] }, SCORES.out.sets, SCORES.out.scores, SCORES.out.results.map { meta, _model, table -> [meta, table] }, EXPLORE.out.samples, EXPLORE.out.pca_traits, EXPLORE.out.pca_stability, EXPLORE.out.variance, EXPLORE.out.groups, ch_group_sets, EXPLORE.out.group_results.map { meta, _model, table -> [meta, table] }, BRIDGE.out.agreement.map { table -> [[id: 'platforms'], table] }, BRIDGE.out.plots, ASSOCIATION.out.plots, QUALITY_CONTROL.out.findings, QUALITY_CONTROL.out.identity),
                     READ_NPX.out.samples,
                     models,
                     replication,

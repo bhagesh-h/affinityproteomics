@@ -105,6 +105,23 @@ def two_kinds_of_data(folder):
                 show(f"{name}: found, {words}", (own[column] < 0.05).mean(), digits=2)
 
 
+def mediation(folder):
+    parts = [pd.read_csv(path, sep="\t").merge(pd.read_csv(path.parent / "path_mediation.tsv", sep="\t").drop(columns="model"), on="feature_id").assign(study=str(path.parent)) for path in sorted(folder.rglob("truth.tsv"))]
+    table = pd.concat(parts, ignore_index=True).assign(found=lambda rows: rows["on_the_way"] == "possible")
+    others = table[table["kind"] == "not on the way"]
+    show("Studies with a wrong protein on the way", others.groupby("study")["found"].any().mean(), high=0.08)
+    for case, own in table[table["kind"] == table["case"]].groupby("case", sort=False):
+        true = own["truth"].iloc[0]
+        show(f"{case}: the protein is reported", own["found"].mean(), 0.9 if true else None, 0.08 if case == "nothing through a protein" else None)
+        if true:
+            hits = own[own["found"]]
+            show(f"{case}: size of the indirect effect (true value 0.4)", hits["indirect_effect"].mean(), 0.36, 0.44)
+            show(f"{case}: interval has the true value", hits["truth"].between(hits["indirect_low"], hits["indirect_high"]).mean(), 0.89, 0.99)
+            show(f"{case}: median percent through the protein", hits["percent_through_protein"].median(), digits=0)
+    notes = ["The outcome may have changed the protein" in path.read_text() for path in folder.rglob("path_mediation.json") if "outcome_changes" in str(path)]
+    show("outcome changes the protein: the result says that the data cannot show the order", np.mean(notes), low=1)
+
+
 if __name__ == "__main__":
     np.seterr(all="ignore")
     check, folder = sys.argv[1], Path(sys.argv[2])

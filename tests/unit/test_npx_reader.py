@@ -297,6 +297,27 @@ class Errors(Reader):
             with self.subTest(file):
                 self.assertIn(message, self.refused(file, step))
 
+    def test_damaged_files(self):
+        """All of these were found in public records."""
+        table = pd.read_csv(CASES / "plain.csv", dtype="str", keep_default_na=False)
+        # Numbers after a spreadsheet program with another language, and a single lost decimal sign
+        table.assign(NPX="1.474.607").to_csv(self.work / "grouped.csv", index=False)
+        self.assertIn("are not numbers: 1.474.607.", message := self.refused(self.work / "grouped.csv", "npx_harmonise.py"))
+        self.assertIn("A spreadsheet program has changed them", message)
+        many = pd.concat([table.assign(SampleID=f"S{n}") for n in range(1 + 200 // len(table))], ignore_index=True)
+        many.loc[7, "NPX"] = "242578.0"
+        many.to_csv(self.work / "one.csv", index=False)
+        self.assertRegex(self.refused(self.work / "one.csv", "npx_harmonise.py"), r"1 of \d+ values cannot be NPX, .*\(S\d+, OID\d+: 242578\)\. The other values look right")
+        # A wide export without its first lines, and one with two tables
+        lines = (CASES / "wide_npx.csv").read_text().splitlines(keepends=True)
+        (self.work / "cut.csv").write_text("".join(lines[2:]))
+        self.assertIn("wide export without the line 'NPX data'", self.refused(self.work / "cut.csv"))
+        with pd.ExcelWriter(self.work / "two.xlsx") as book:
+            for name in ("Cells", "Sera"):
+                table.to_excel(book, sheet_name=name, index=False)
+            pd.DataFrame({"Note": ["made up"]}).to_excel(book, sheet_name="Notes", index=False)
+        self.assertIn("two.xlsx has 2 worksheets with measurements: Cells, Sera.", self.refused(self.work / "two.xlsx"))
+
     def test_wrong_quant_type(self):
         self.assertIn("quant_type", self.refused("plain.csv", "npx_harmonise.py", quant_type="QUANT"))
 
@@ -456,7 +477,8 @@ class Programs(unittest.TestCase):
     def test_every_script_ends_safely(self):
         """run() ends the program without the clean-up in which pyarrow can wait forever."""
         for path in (REPO / "bin").glob("npx_*.py"):
-            if path.name != "npx_common.py":
+            # These two only have functions for the others
+            if path.name not in ("npx_common.py", "npx_bamboo.py"):
                 with self.subTest(path.name):
                     self.assertTrue(path.read_text().endswith("\n\nrun(main)\n"))
 

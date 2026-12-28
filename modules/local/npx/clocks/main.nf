@@ -4,7 +4,7 @@ process NPX_CLOCKS {
 
     // This image has the weights (containers/agingclocks), which Wave cannot add. Without it they are downloaded
     conda "${moduleDir}/environment.yml"
-    container "docker.io/bhagesh/affinityproteomics-agingclocks@sha256:1b86c48c4cbe5de06921f9a4dc6985d52b838738f1810cbdaa3212c2331e17be"
+    container "docker.io/bhagesh/affinityproteomics-agingclocks@sha256:4e1dbb53998b9e4280b9fa3c919b2865250149b7c16cfb4de0889a3d2d9d8e3c"
 
     input:
     path sources

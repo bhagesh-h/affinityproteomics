@@ -3,6 +3,33 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.2.0dev
+
+### `Added`
+
+- The study report names samples that were probably swapped, and samples that do not fit the reported sex, before the first result
+- Another method of bridging for datasets of one product, BAMBOO (`--bridge_method bamboo`). The median stays the default. Both are compared with samples that were not used for the calculation
+- Table with samples of two datasets that are the same material, if the person and the time point cannot show it (`--id_map`)
+- Exact list of all packages in every image (`containers/locks/`), and a monthly test that the images can still be made and start without root and without a network
+- Table of all parts that are optional, with the options that start or stop them, and a test for it
+- Test profile that combines two products, with public plasma data of Explore HT and Explore 3072 (`-profile test_bridge`)
+- Several files with gene sets, given as a pattern in quotes. Each file is a collection of its own (`--gene_sets 'folder/*.gmt'`)
+- Explanation how to run without a network. The positions of the genes are kept in the results for this (`pqtl/gene_positions.tsv`)
+
+### `Changed`
+
+- The larger steps ask for 4 CPUs and 16 GB instead of 6 CPUs and 36 GB, so the pipeline runs on a normal computer. In public studies no step needed more than 7.1 GB
+- The test profiles need at most 8 GB of memory instead of 12 GB
+
+### `Fixed`
+
+- The images for the aging clocks and for the activity of cytokines, pathways and transcription factors can be used with Apptainer. Versions 0.1.0 and 0.1.1 stop with `blob is not correct mediatype`. The contents of the images are the same
+- Clear messages for damaged exports: numbers changed by a spreadsheet program, single values without their decimal sign, a wide export without its first lines, and an Excel file with several tables, of which only the first was read
+- The check of the reported sex leaves out people below 14 years. Boys before puberty have as little of the proteins as girls, and most of them were flagged
+- A file on a server that refuses a connection for a moment is asked for again. Before, the message said that the file does not exist
+- The protein complexes can be chosen as gene sets. The name was in the documentation, but the check of the options refused it (`--gene_set_collections complexes`)
+- Licence table: eleven packages were missing, and the licences of limpa and variancePartition were wrong. A test keeps it complete
+
 ## v0.1.1 - 2026-12-28
 
 ### `Fixed`

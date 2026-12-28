@@ -51,6 +51,25 @@ for (one in answers) {
 
 ```{r}
 #| results: asis
+# Swapped samples change every result, so the reader has to know them before the first result
+for (path in files("_findings.tsv")) {
+    dataset <- sub("_findings.tsv$", "", basename(path))
+    checked <- read.delim(path, quote = "", colClasses = "character")
+    people <- read.delim(file.path(params$folder, paste0(dataset, "_identity.tsv")), quote = "", colClasses = "character")
+    for (rule in c("matches_another_person", "sex_disagrees")) {
+        found <- checked[checked$rule == rule, ]
+        if (!nrow(found)) next
+        person <- people$closest_other_person[match(found$sample_id, people$sample_id)]
+        names <- paste0("`", found$sample_id, "`", if (rule == "matches_another_person") ifelse(is.na(person) | person == "", "", paste0(" (closest to `", person, "`)")))
+        if (length(names) > 10) names <- c(head(names, 10), paste("and", length(names) - 10, "more"))
+        used <- if (all(found$action == "flag only")) "They are part of all results below. Clear this up before you use the results, or leave them out with `--identity_action exclude`." else "They were left out of the results."
+        say("> **Attention.** In the dataset `", dataset, "`, ", if (nrow(found) == 1) "1 sample does" else paste(nrow(found), "samples do"), if (rule == "sex_disagrees") " not fit the reported sex" else " not fit the other samples of the same person, but those of another person. This is typical for swapped samples", ": ", paste(names, collapse = ", "), ". ", used)
+    }
+}
+```
+
+```{r}
+#| results: asis
 if (!is.null(unfinished)) {
     say("> **Not complete.** These analyses stopped with an error, so their results are missing. The other results are complete:")
     cat(paste0("> - ", unfinished$What, "\n"), "\n", sep = "")

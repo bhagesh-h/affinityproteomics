@@ -8,6 +8,34 @@ The pipeline reads the NPX files of an Olink project, brings them into one forma
 
 **Run the checks first:** `--check_only` lists every finding and does not stop at errors. With `--models` it also shows if your samples can answer the questions, for example if all cases are on one plate.
 
+## What runs, and what is optional
+
+With `--input` alone the pipeline reads and checks the files, controls the quality, compares the plates and explores the values. This is the main analysis of Olink data. All other parts are optional. The numbers are those of the [map](../README.md#introduction).
+
+| Section of the map               | Runs if you give                                                                 | Switch off with                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1 Read and check                 | `--input`                                                                        | Always runs                                                                      |
+| 2 Quality control                | `--input`                                                                        | Always runs. `--check_only` stops before it                                      |
+| 3 Normalise and explore          | `--input`. Bridging also needs `--samples` and shared samples                    | `--skip_bridging`. `--qc_only` stops before this section                         |
+| 4 Association                    | `--samples` and `--models`                                                       | `--skip_differential`, or no `--models`                                          |
+| 5 Enrichment                     | `--models`                                                                       | `--skip_enrichment`                                                              |
+| 6 Genetics                       | `--genotypes` or `--genetic_studies`, never by itself                            | Leave out these options                                                          |
+| 7 Other omics data               | `--omics`, never by itself                                                       | Leave out this option. `--skip_activity` and `--skip_rna_models` for parts of it |
+| 8 Networks: groups of proteins   | `--input`                                                                        | `--skip_modules`                                                                 |
+| 8 Networks: facts about proteins | `--models`                                                                       | `--skip_context`                                                                 |
+| 8 Scores                         | `--models` for the gene sets, `--score_sets`, `--score_models`, `--aging_clocks` | `--skip_enrichment`, and leave out the other options                             |
+| 8 Prediction and mediation       | `prediction` or `mediation` in a model, never by itself                          | Leave them out of the model                                                      |
+| 9 Report                         | Quality report: always. Study report: `--models`                                 | No `--models`, then there is no study report                                     |
+
+The shortest analysis with models is therefore:
+
+```bash
+nextflow run bhagesh-h/affinityproteomics -profile docker --input samplesheet.csv --samples samples.csv --models models.yml \
+   --skip_modules --skip_enrichment --skip_context --outdir results
+```
+
+It needs no download except the containers. If an optional part stops with an error, the other parts go on, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing).
+
 ## Export the files
 
 Ask the laboratory for an export with these properties:
@@ -262,7 +290,7 @@ The table `<dataset>_attrition.tsv` shows how many samples, assays and values ea
 
 ### Checks that need the sample table
 
-The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person, and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
+The sample table makes two more checks possible. With `reported_sex` the pipeline looks for samples that do not fit the sex of the person (give `age` as well if your study has children), and with several samples per `subject_id` it looks for swapped samples. See [Identity of the samples](output.md#identity-of-the-samples).
 
 ## Differences between plates
 
@@ -294,7 +322,7 @@ If models are given, gene sets are tested with their results. By default Hallmar
 | Parameter                       | What it does                                                                                                                                                                        |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--gene_set_collections`        | Names from the table below, separated by commas. Default `hallmark,reactome,tissue,blood_cells`                                                                                     |
-| `--gene_sets`                   | Your own GMT file with gene names or UniProt IDs. Nothing is downloaded then                                                                                                        |
+| `--gene_sets`                   | Your own GMT file with gene names or UniProt IDs, or a pattern in quotes for several files. No gene sets are downloaded then                                                        |
 | `--enrichment_min_set`          | Smallest number of measured members. Default 5                                                                                                                                      |
 | `--enrichment_max_set`          | Largest number of members. Default 500                                                                                                                                              |
 | `--enrichment_min_coverage`     | Smallest share of measured members. Default 0.1                                                                                                                                     |
@@ -415,7 +443,7 @@ Did you also genotype the people of your study? `--genotypes` finds the variants
 | `--genotype_build`       | `GRCh37` or `GRCh38`. Ask who made the file. A wrong build puts the variants in the wrong place                                                                                                                                                                                                                      |
 | `--genotype_samples`     | Table with the columns `genotype_id` and `subject_id`. Only needed if the IDs in the file are not the `subject_id` of your sample table                                                                                                                                                                              |
 | `--genotype_covariates`  | Columns of the sample table whose effects are removed first, for example `age,reported_sex,bmi`. Without it, `age` and `reported_sex` are used if the table has them. Dataset, plate and ancestry are always included                                                                                                |
-| `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network. Otherwise the positions come from the Human Protein Atlas                                                                                                                                                |
+| `--gene_positions`       | Table with the columns `uniprot`, `chromosome`, `start` and `end`. Needed for GRCh37, or without a network (then use `pqtl/gene_positions.tsv` of an earlier run). Otherwise the positions come from the Human Protein Atlas                                                                                         |
 | `--variant_consequences` | Table with the columns `chromosome`, `position`, `ref`, `alt`, `gene` and `consequence`, for example made from the output of [Ensembl VEP](https://doi.org/10.1186/s13059-016-0974-4). It shows where a variant changes the protein and not its level                                                                |
 | `--published_pqtl`       | Variants of a published protein study, to see which are found again and which of your regions are new, see below                                                                                                                                                                                                     |
 
@@ -530,6 +558,8 @@ Datasets are only merged if some samples were measured in both, see [the output 
 | `--skip_bridging`    | Analyse every dataset on its own                                                                  |
 | `--bridge_reference` | Dataset that stays unchanged. Default: the newest product, then the dataset with the most samples |
 | `--min_bridges`      | Smallest number of shared samples. With fewer the run stops. Default 8                            |
+| `--bridge_method`    | `median` (default) or `bamboo`, only for datasets of one product                                  |
+| `--id_map`           | Table with more shared samples                                                                    |
 
 Olink recommends these numbers of bridge samples. With fewer, the result has a note:
 
@@ -543,6 +573,18 @@ Olink recommends these numbers of bridge samples. With fewer, the result has a n
 | Explore HT and Reveal              | 24 to 40       |
 
 Concentrations, different sample materials and products without a method in OlinkAnalyze are not bridged.
+
+**Which method?** `median` is the method of Olink: each protein moves by the median difference of its shared samples. `bamboo` ([Smits 2025](https://doi.org/10.1038/s41598-024-84320-4)) also corrects an error that all proteins of a dataset have in common, for example if all high values are too high. It leaves out shared samples that differ from the others. It needs at least 10 shared samples and works best with large panels. With fewer than about 100 proteins the common error cannot be measured well. The table `bridged_bridge_summary.tsv` compares both methods with samples that were not used for the calculation. Keep `median` if the difference is not clearly smaller with `bamboo`.
+
+**If `subject_id` and `timepoint` cannot show which samples are the same**, for example a pool that was measured in both projects, give a table with `--id_map`:
+
+```csv title="id_map.csv"
+dataset_1,sample_id_1,dataset_2,sample_id_2
+cohort_a,POOL_1,cohort_b,REF_07
+cohort_a,POOL_2,cohort_b,REF_08
+```
+
+These pairs are used in addition to the others. A sample in this table is not paired by its person any more. All samples must be in the sample table. The samples of one row must be the same tube or the same pool, and not only the same person.
 
 ## Other options
 
@@ -651,6 +693,9 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
   - A small file of reference plasma (Olink Reveal) for a short test of the first steps, without models
 - `test_full`
   - The complete file of this reference plasma, downloaded from PRIDE
+- `test_bridge`
+  - Plasma of the same people, measured with Olink Explore HT and Explore 3072, to see how two products are combined
+  - Both files are downloaded from PRIDE (50 MB). PRIDE sometimes refuses a connection. If this happens, start the same command again with `-resume`
 - `docker`
   - A generic configuration profile to be used with [Docker](https://docker.com/)
 - `singularity`
@@ -671,6 +716,18 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 Specify this when restarting a pipeline. Nextflow will use cached results from any pipeline steps where the inputs are the same, continuing from where it got to previously. For input to be considered the same, not only the names must be identical but the files' contents as well. For more info about this parameter, see [this blog post](https://www.nextflow.io/blog/2019/demystifying-nextflow-resume.html).
 
 You can also supply a run name to resume a specific run: `-resume [run-name]`. Use the `nextflow log` command to show previous run names.
+
+### Without a network
+
+Some steps download published tables, such as gene sets. If your computers have no network, run the pipeline once where there is one, and give its files to the other runs:
+
+```bash
+nextflow run bhagesh-h/affinityproteomics ... \
+    --gene_sets 'first/enrichment/collections/*.gmt' \
+    --context_annotation first/interpretation/protein_context.tsv
+```
+
+Two more files are only needed if you use these parts: `--gene_positions first/pqtl/gene_positions.tsv` for genotypes, and `--disease_profiles first/interpretation/disease_atlas.tsv` instead of `--disease_atlas`.
 
 ### `-c`
 

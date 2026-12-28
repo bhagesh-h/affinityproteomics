@@ -42,7 +42,7 @@ control_deviates:
 sex_disagrees:
   level: sample
   meaning: Proteins that are made in testis, epididymis and prostate do not fit the reported sex of this person.
-  what_to_do: Check the sample table and the labels first. Surgery, hormone treatment and variations of sex development can also explain it. If both samples of a person are flagged, the entry in the table is more likely wrong than the tube.
+  what_to_do: Check the sample table and the labels first. Surgery, hormone treatment and variations of sex development can also explain it, and so does the age of boys before puberty if the sample table has no column age. If both samples of a person are flagged, the entry in the table is more likely wrong than the tube.
 matches_another_person:
   level: sample
   meaning: This sample is as similar to a sample of another person as samples of one person usually are, and it does not fit its own person. With two samples per person all samples of both people are listed, because the values cannot show which tube was swapped.

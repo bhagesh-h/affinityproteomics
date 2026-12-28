@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -22,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_npx_reader import CASES, REPO, main, script  # noqa: E402
 
 RULES = yaml.safe_load((REPO / "assets" / "qc_rules.yml").read_text())
-SCRIPTS = ["npx_bridge.py", "npx_bridge_plan.py", "npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py", "npx_qc_summary.py"]
+SCRIPTS = ["npx_bamboo.py", "npx_bridge.py", "npx_bridge_plan.py", "npx_assay_qc.py", "npx_sample_qc.py", "npx_identity.py", "npx_qc_summary.py"]
 
 
 class Study(unittest.TestCase):
@@ -222,6 +223,21 @@ class Identity(Study):
         self.assertIn("at least 5 people", checks.loc["same person", "detail"])
         self.assertTrue(table["sex_check"].isna().all())
 
+    def test_children_are_not_checked(self):
+        """Before puberty boys have as little of these proteins as girls."""
+        people = pd.read_csv(self.work / "quality_samples.tsv", sep="\t", dtype="str").drop(columns="age", errors="ignore")
+        boys = people["subject_id"].isin(["P01", "P02", "P03"])
+        people.assign(age=np.where(boys, "7.5", "40")).to_csv(self.work / "children.tsv", sep="\t", index=False)
+        table, checks, flags = self.identity(samples="children.tsv")
+        self.assertEqual(set(table.loc[people["sample_id"][boys], "sex_check"]), {"too young"})
+        self.assertIn("6 samples of people below 14 years are not checked", checks.loc["reported sex", "detail"])
+        self.assertNotIn("sex_disagrees", set(flags["rule"]))
+        # Without the column the table says so
+        people.to_csv(self.work / "no_age.tsv", sep="\t", index=False)
+        _, checks, flags = self.identity(samples="no_age.tsv")
+        self.assertIn("The sample table has no column age", checks.loc["reported sex", "detail"])
+        self.assertEqual(set(flags.loc[flags["rule"] == "sex_disagrees", "sample_id"]), {"0605", "0606"})
+
     def test_markers_that_do_not_separate(self):
         def change(data):
             markers = data["assay"].isin(["KLK3", "INSL3"])
@@ -409,14 +425,14 @@ class Bridge(Study):
         self.step("npx_bridge_plan.py", "--npx", "one.parquet", "two.parquet", "--meta", "meta.json", "--samples", samples, "--guidance", REPO / "assets/bridge_guidance.yml", "--prefix", "b", *extra)
         return self.table("b_bridge_plan.tsv").iloc[0], pd.read_csv(self.work / "b_bridges.tsv", sep="\t", dtype="str")
 
-    def join(self, extra=()):
+    def join(self, *options, extra=()):
         """In the pipeline the shifts come from OlinkAnalyze."""
         _, pairs = self.plan()
         one, two = (data[data["use"]].pivot(index="feature_id", columns="sample_id", values="value") for data in (self.first, self.second))
         shift = (one[pairs["sample_id_reference"]].to_numpy() - two.reindex(one.index)[pairs["sample_id"]].to_numpy()).tolist()
         rows = [("quality2", name, name, float(pd.Series(values).median()), "test") for name, values in zip(one.index, shift, strict=True)]
         pd.DataFrame([*rows, *extra], columns=["dataset", "feature_id", "reference_feature_id", "shift", "method"]).to_parquet(self.work / "shifts.parquet")
-        self.step("npx_bridge.py", "--npx", "one.parquet", "two.parquet", "--plan", "b_bridge_plan.tsv", "--bridges", "b_bridges.tsv", "--shifts", "shifts.parquet", "--prefix", "b")
+        self.step("npx_bridge.py", "--npx", "one.parquet", "two.parquet", "--plan", "b_bridge_plan.tsv", "--bridges", "b_bridges.tsv", "--shifts", "shifts.parquet", "--prefix", "b", *options)
         return pd.read_parquet(self.work / "b.parquet"), self.table("b_bridge_quality.tsv"), self.table("b_bridge_summary.tsv").iloc[0]
 
     def test_plan(self):
@@ -467,6 +483,71 @@ class Bridge(Study):
         _, quality, summary = self.join()
         self.assertEqual(quality.set_index("assay").loc["TNF", "result"], "poor")
         self.assertGreaterEqual(summary["Poorly bridged"], 1)
+
+    def test_linked_samples(self):
+        def linked(*rows):
+            (self.work / "map.csv").write_text("\n".join(["dataset_1,sample_id_1,dataset_2,sample_id_2", *rows]) + "\n")
+            return self.plan("--id_map", "map.csv")
+
+        # One new pair, in the other order, and one that replaces the pair with the same person
+        plan, pairs = linked("quality2,0914,quality,0640", "quality,0604,quality2,0801")
+        self.assertEqual([plan["bridge_samples"], len(pairs)], [13, 13])
+        names = dict(zip(pairs["sample_id"], pairs["sample_id_reference"], strict=True))
+        self.assertEqual([names["0914"], names["0801"], names["0802"]], ["0640", "0604", "0603"])
+        self.assertNotIn("0601", names.values())
+        with self.assertRaisesRegex(AssertionError, "not in the sample table: quality2: 9999"):
+            linked("quality,0601,quality2,9999")
+        # A linked sample that did not pass the quality control
+        self.second.loc[self.second["sample_id"] == "0914", "use"] = False
+        plan, pairs = linked("quality,0640,quality2,0914")
+        self.assertEqual(len(pairs), 12)
+        self.assertIn("1 of 1 pairs of --id_map were not used", plan["detail"])
+
+    def test_bamboo(self):
+        # The second batch is built from the first one, so that the right answer is known
+        _, pairs = self.plan()
+        random = np.random.default_rng(1)
+        names = sorted(self.first.loc[self.first["use"], "feature_id"].unique())
+        factor = pd.Series(random.normal(0, 0.05, len(names)), names)
+        values = self.first[self.first["use"]].set_index(["feature_id", "sample_id"])["value"]
+        true = dict(zip(pairs["sample_id"], pairs["sample_id_reference"], strict=True))
+        rows = self.second["use"] & self.second["sample_id"].isin(true)
+        reference = [values.get((row.feature_id, true[row.sample_id]), np.nan) for row in self.second[rows].itertuples()]
+        # reference = 0.4 + 1.1 x value + factor. One bridge sample is 3 lower in all assays
+        changed = (np.array(reference) - 0.4 - self.second.loc[rows, "feature_id"].map(factor)) / 1.1 + random.normal(0, 0.02, rows.sum())
+        self.second.loc[rows, "value"] = changed - 3 * (self.second.loc[rows, "sample_id"] == "0805")
+        self.second.loc[rows, "below_lod"] = False
+        self.first["below_lod"] = False
+        assay = names[0]
+        self.second.loc[rows & (self.second["feature_id"] == assay) & (self.second["sample_id"] < "0809"), "below_lod"] = True
+        data, quality, summary = self.join("--method", "bamboo")
+
+        intercept, slope = (float(number) for number in re.search(r"new value = (\S+) \+ (\S+) x value", summary["Note"]).groups())
+        self.assertAlmostEqual(slope, 1.1, delta=0.03)
+        self.assertRegex(summary["Note"], "left out because they differ from the others: 0805")
+        self.assertRegex(summary["Note"], r"With the median, the difference in new samples would be 0\.\d+\.")
+        usual = float(re.search(r"would be (\S+)\.$", summary["Note"]).group(1))
+        self.assertLess(summary["Difference in new samples"], usual)
+        self.assertEqual(set(quality["method"]), {"BAMBOO"})
+        # Fewer than 6 bridge samples above the limit of detection
+        self.assertEqual(quality.set_index("feature_id").loc[assay, "result"], "poor")
+        # The values are right again, and the limit of detection is on the same scale
+        second = data[(data["dataset"] == "quality2") & data["sample_id"].isin(true) & (data["sample_id"] != "0805") & data["value"].notna()]
+        error = second["value"] - [values.get((row.feature_id, true[row.sample_id]), np.nan) for row in second.itertuples()]
+        self.assertLess(error.abs().quantile(0.95), 0.15)
+        old = self.second.set_index(["feature_id", "sample_id"])
+        new = data[data["dataset"] == "quality2"].set_index(["feature_id", "sample_id"])
+        old = old.loc[new.index]
+        pd.testing.assert_series_equal(new["value"] - new["bridge_shift"], old["value"], check_names=False)
+        distance = (new["value"] - new["lod"]).dropna()
+        np.testing.assert_allclose(distance, (old["value"] - old["lod"]).loc[distance.index] * slope, atol=0.01)
+
+    def test_bamboo_needs_ten_bridges(self):
+        people = pd.read_csv(CASES / "bridge_samples.csv", dtype="str", keep_default_na=False)
+        people["is_bridge"] = (~people["sample_id"].isin(["0801", "0802", "0803"])).astype(str)
+        people.to_csv(self.work / "marked.csv", index=False)
+        with self.assertRaisesRegex(AssertionError, "bamboo needs at least 10 bridge samples, but 'quality' and 'quality2' share 9"):
+            self.plan("--method", "bamboo", samples="marked.csv")
 
     def test_every_assay_is_used_once(self):
         ids = self.first.loc[self.first["assay"] == "TNF", "feature_id"].iloc[0], self.first.loc[self.first["assay"] == "CRP", "feature_id"].iloc[0]

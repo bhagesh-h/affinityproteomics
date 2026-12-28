@@ -52,6 +52,7 @@
 - [CellPhoneDB](https://doi.org/10.1038/s41596-024-01137-1), signals and their receptors
 - [Open Targets](https://doi.org/10.1093/nar/gkae1128), only with `--drug_information`
 - [ashr](https://doi.org/10.1093/biostatistics/kxw041)
+- [BAMBOO, bridging of datasets](https://doi.org/10.1038/s41598-024-84320-4), only with `--bridge_method bamboo`. The method was written again from the article
 - [Olink Explore and intensity normalisation](https://doi.org/10.1016/j.mcpro.2021.100168)
 
   > Wik L, Nordberg N, Broberg J, et al. Proximity Extension Assay in Combination with Next-Generation Sequencing for High-throughput Proteome-wide Analysis. Mol Cell Proteomics. 2021;20:100168. doi: 10.1016/j.mcpro.2021.100168.

@@ -21,6 +21,10 @@ input:
       description: |
         Matched sample tables. Without them nothing is bridged
         Structure: [ val(meta), path(tsv) ]
+  - id_map:
+      type: file
+      description: |
+        Samples that are the same material in two datasets, or empty
   - skip_bridging:
       type: boolean
       description: |

@@ -1,0 +1,32 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/bhagesh-h/affinityproteomics/main/assets/schema_id_map.json",
+    "title": "bhagesh-h/affinityproteomics pipeline - params.id_map schema",
+    "description": "Samples of two datasets that are the same material",
+    "type": "array",
+    "minItems": 1,
+    "items": {
+        "type": "object",
+        "properties": {
+            "dataset_1": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "errorMessage": "Column 'dataset_1' must be a dataset of the samplesheet"
+            },
+            "sample_id_1": {
+                "type": ["string", "number"],
+                "errorMessage": "Column 'sample_id_1' is the sample in dataset_1"
+            },
+            "dataset_2": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "errorMessage": "Column 'dataset_2' must be a dataset of the samplesheet"
+            },
+            "sample_id_2": {
+                "type": ["string", "number"],
+                "errorMessage": "Column 'sample_id_2' is the same material in dataset_2"
+            }
+        },
+        "required": ["dataset_1", "sample_id_1", "dataset_2", "sample_id_2"]
+    }
+}
