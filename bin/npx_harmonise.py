@@ -56,7 +56,10 @@ def number(series, name, file, log):
     values = pd.to_numeric(clean.mask(missing, None), errors="coerce").astype("float64")
     bad = values.isna() & ~missing
     if bad.any():
-        raise InputError(f"{file}: column '{name}' has {bad.sum()} values that are not numbers: {examples(series[bad], 3)}.")
+        # 1.474.607 was 1.474607 before a spreadsheet program with another language opened the file
+        grouped = clean[bad].str.fullmatch(r"[-+]?\d{1,3}([.,]\d{3}){2,}").any()
+        hint = " A spreadsheet program has changed them, and the real values cannot be found again. Ask for the original export and do not save it with a spreadsheet program." if grouped else ""
+        raise InputError(f"{file}: column '{name}' has {bad.sum()} values that are not numbers: {examples(series[bad], 3)}.{hint}")
     return values.where(np.isfinite(values))
 
 
@@ -156,7 +159,14 @@ def values(mapped, declared, platform, file, log):
         raise InputError(f"{file} has no values at all in its {VALUE_COLUMNS[source]} column.")
     limit = platform["max_log2"]
     if declared != "QUANT" and platform["scale"] == "log2":
-        if value.max() > limit:
+        large = value > limit
+        if large.any() and large.mean() < 0.01:
+            where = [f"{sample}, {assay}: {one:.10g}" for sample, assay, one in zip(mapped["sample_id"][large], mapped["feature_id"][large], value[large], strict=True)]
+            raise InputError(
+                f"{file}: {large.sum()} of {len(value)} values cannot be {platform['unit']}, because they are above {limit} ({examples(where, 3)}). "
+                "The other values look right, so these have probably lost their decimal sign when somebody edited the file. Ask for the original export."
+            )
+        if large.any():
             raise InputError(
                 f"{file}: the largest {platform['unit']} is {value.max():.6g}. {platform['unit']} is a log2 scale and stays below {limit}, "
                 f"so these look like values on a linear scale. Use the {platform['unit']} column as exported by the vendor software."

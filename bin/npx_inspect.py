@@ -18,6 +18,11 @@ def main():
             f"{info['file']} contains Ct values. This pipeline starts from NPX or QUANT values. "
             "Export the project from the vendor software as NPX."
         )
+    if info["quant_type"] == "unknown" and info["layout"] == "wide":
+        raise InputError(
+            f"{info['file']} is a wide export without the line 'NPX data' above the line 'Panel', so nobody can see if it has NPX or Ct values. "
+            "The first lines were probably deleted. Use the original export of the vendor software."
+        )
     if info["quant_type"] == "unknown":
         found = ", ".join(info["columns"][:8]) or "none"
         raise InputError(

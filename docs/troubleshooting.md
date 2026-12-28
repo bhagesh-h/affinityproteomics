@@ -4,15 +4,19 @@ Run with `--check_only` first. It lists every finding in `checks/<dataset>_check
 
 ## The file cannot be read
 
-| Message or problem                                          | Reason                                                 | What to do                                                                           |
-| ----------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `contains Ct values`                                        | The export has raw values                              | Export the project as NPX from the vendor software                                   |
-| `has no column 'NPX', 'Quantified_value' or 'NPQ'`          | The file is not an export, or its columns were renamed | Export again in the long format. Do not rename columns                               |
-| `the largest NPX is ... look like values on a linear scale` | Somebody changed the values back from the log2 scale   | Use the original export                                                              |
-| `values that are not numbers`                               | Text such as `> LOD` in the value column               | Use the original export. Values below the limit of detection should stay in the file |
-| `does not match the checksum`                               | The ZIP file changed after the export                  | Copy or download the file again                                                      |
-| `is an old Excel file (.xls)`                               | This format is not supported                           | Save it as `.xlsx`, or better export it as CSV or Parquet                            |
-| `The ADAT file is not complete`                             | The copy of the SomaScan file was cut off              | Copy the file again                                                                  |
+| Message or problem                                          | Reason                                                                      | What to do                                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `contains Ct values`                                        | The export has raw values                                                   | Export the project as NPX from the vendor software                                   |
+| `has no column 'NPX', 'Quantified_value' or 'NPQ'`          | The file is not an export, or its columns were renamed                      | Export again in the long format. Do not rename columns                               |
+| `the largest NPX is ... look like values on a linear scale` | Somebody changed the values back from the log2 scale                        | Use the original export                                                              |
+| `values that are not numbers`                               | Text such as `> LOD` in the value column                                    | Use the original export. Values below the limit of detection should stay in the file |
+| `A spreadsheet program has changed them`                    | Numbers such as `1.474.607`. The public record PAD000044 has such files     | Ask for the original export, and never save it with a spreadsheet program            |
+| `have probably lost their decimal sign`                     | Single values such as `242578` instead of `2.42578`                         | Ask for the original export                                                          |
+| `worksheets with measurements`                              | The Excel file has several tables, for example one for each sample material | Save each worksheet as its own file, with its own row in the samplesheet             |
+| `without the line 'NPX data'`                               | Somebody deleted the first lines of a wide export                           | Use the original export                                                              |
+| `does not match the checksum`                               | The ZIP file changed after the export                                       | Copy or download the file again                                                      |
+| `is an old Excel file (.xls)`                               | This format is not supported                                                | Save it as `.xlsx`, or better export it as CSV or Parquet                            |
+| `The ADAT file is not complete`                             | The copy of the SomaScan file was cut off                                   | Copy the file again                                                                  |
 
 Semicolons, tabs, decimal commas, old line ends and two QC columns are recognised and need no action. What was changed is in `checks/files/<dataset>_<n>_npx_harmonise_log.tsv`.
 
