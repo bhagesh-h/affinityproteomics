@@ -12,7 +12,7 @@ process NPX_INTERPRET {
     path assay_qc, stageAs: 'assay_qc/*'
     path bridge_quality, stageAs: 'bridge/*'
     path rules
-    path replication
+    path replication, stageAs: 'given/*'
 
     output:
     tuple val(meta), val(model), path("${prefix}_graded.tsv")  , emit: graded

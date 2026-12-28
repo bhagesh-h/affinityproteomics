@@ -9,7 +9,7 @@ process NPX_ACTIVITY {
 
     input:
     tuple val(meta), path(matrix), path(features), path(samples), path(rna)
-    path signatures
+    path signatures, stageAs: 'given/*'
 
     output:
     tuple val(meta), path("${prefix}_activity_signatures.tsv"), emit: signatures

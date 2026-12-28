@@ -7,7 +7,7 @@ process OLINKANALYZE_READWIDE {
     container "docker.io/bhagesh/affinityproteomics-olinkanalyze@sha256:6c6fe835a98ddd95ea5a2e666e123cc52dcaf601830c43c0affb4c8f291eb980"
 
     input:
-    tuple val(meta), path(npx_file)
+    tuple val(meta), path(npx_file, stageAs: 'given/*')
 
     output:
     tuple val(meta), path("${prefix}.parquet"), emit: npx

@@ -9,7 +9,7 @@ process NPX_CHECK {
 
     input:
     tuple val(meta), path(npx, stageAs: 'npx/*'), path(logs, stageAs: 'logs/*'), path(inspect, stageAs: 'inspect/*'), path(vendor_checks, stageAs: 'vendor/*')
-    path samples
+    path samples, stageAs: 'given/*'
     path platforms
     path rules
     val id_match
