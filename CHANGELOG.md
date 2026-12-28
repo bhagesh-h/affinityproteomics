@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- The larger steps ask for 4 CPUs and 16 GB instead of 6 CPUs and 36 GB, so the pipeline runs on a normal computer. In public studies no step needed more than 7.1 GB
 - The test profiles need at most 8 GB of memory instead of 12 GB
 
 ### `Fixed`
