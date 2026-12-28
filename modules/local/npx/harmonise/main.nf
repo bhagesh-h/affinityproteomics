@@ -1,5 +1,5 @@
 process NPX_HARMONISE {
-    tag "${meta.id}: ${npx_file.name}"
+    tag "${meta.id}: ${npx_file.name.tokenize('/').last()}"
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
@@ -8,10 +8,10 @@ process NPX_HARMONISE {
         'community.wave.seqera.io/library/openpyxl_pandas_procps-ng_pyarrow_pruned:64c6158479377b6a' }"
 
     input:
-    tuple val(meta), path(npx_file), path(inspect)
+    tuple val(meta), path(npx_file, stageAs: 'given/*'), path(inspect)
     path platforms
     path synonyms
-    path panel_annotation
+    path panel_annotation, stageAs: 'annotation/*'
 
     output:
     tuple val(meta), path("${prefix}.parquet")          , emit: npx

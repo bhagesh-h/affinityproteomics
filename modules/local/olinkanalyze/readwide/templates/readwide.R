@@ -11,7 +11,7 @@ file <- "${npx_file}"
 long <- tryCatch(
     as.data.frame(read_npx(file, long_format = FALSE)),
     error = function(e) {
-        message("ERROR: ", file, " is a wide export that OlinkAnalyze cannot read: ", conditionMessage(e),
+        message("ERROR: ", basename(file), " is a wide export that OlinkAnalyze cannot read: ", conditionMessage(e),
                 "\\nExport the project in the long format, which contains the same values.")
         quit(status = 1)
     }

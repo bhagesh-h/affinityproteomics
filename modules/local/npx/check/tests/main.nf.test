@@ -51,11 +51,14 @@ nextflow_process {
         when {
             process {
                 """
+                // The name is the name of an output of this step
+                def own = file("${launchDir}/cases_samples.tsv")
+                own.text = file("${projectDir}/tests/data/cases/samples.csv", checkIfExists: true).text
                 input[0] = NPX_HARMONISE.out.npx
                     .join(NPX_HARMONISE.out.log)
                     .join(NPX_INSPECT.out.json)
                     .join(OLINKANALYZE_CHECKNPX.out.check)
-                input[1] = file("${projectDir}/tests/data/cases/samples.csv", checkIfExists: true)
+                input[1] = own
                 input[2] = file("${projectDir}/assets/platforms.yml", checkIfExists: true)
                 input[3] = file("${projectDir}/assets/check_rules.yml", checkIfExists: true)
                 input[4] = 'exact'
@@ -65,6 +68,8 @@ nextflow_process {
         then {
             assert process.success
             assert snapshot(sanitizeOutput(process.out)).match()
+            // The file of the user must never be changed
+            assert path("${launchDir}/cases_samples.tsv").text == path("${projectDir}/tests/data/cases/samples.csv").text
         }
     }
 

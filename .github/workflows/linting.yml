@@ -65,7 +65,10 @@ jobs:
           GITHUB_COMMENTS_URL: ${{ github.event.pull_request.comments_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_PR_COMMIT: ${{ github.event.pull_request.head.sha }}
-        run: nf-core -l lint_log.txt pipelines lint --release --dir ${GITHUB_WORKSPACE} --markdown lint_results.md
+        # The tag of a release has a "v" in front of the version. The lint compares it with the version of the pipeline, which has none
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then export GITHUB_REF="refs/tags/${GITHUB_REF_NAME#v}"; fi
+          nf-core -l lint_log.txt pipelines lint --release --dir ${GITHUB_WORKSPACE} --markdown lint_results.md
 
       - name: Save PR number
         if: ${{ always() }}

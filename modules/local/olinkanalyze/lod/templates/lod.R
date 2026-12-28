@@ -59,11 +59,11 @@ if (lod_file == "") {
     wanted <- c("OlinkID", "DataAnalysisRefID", "LODNPX", "LODCount", "LODMethod", "Panel")
     header <- names(utils::read.table(lod_file, sep = ";", header = TRUE, nrows = 1))
     if (!all(wanted %in% header)) {
-        note("fixed", FALSE, paste0(lod_file, " is not a fixed LOD file of the vendor: it needs the columns ", paste(wanted, collapse = ", "), ", separated by semicolons"))
+        note("fixed", FALSE, paste0(basename(lod_file), " is not a fixed LOD file of the vendor: it needs the columns ", paste(wanted, collapse = ", "), ", separated by semicolons"))
     } else if (length(absent) > 0) {
         note("fixed", FALSE, reason)
     } else {
-        calculate("fixed", paste("read from", lod_file), lod_method = "FixedLOD", lod_file_path = lod_file)
+        calculate("fixed", paste("read from", basename(lod_file)), lod_method = "FixedLOD", lod_file_path = lod_file)
     }
 }
 

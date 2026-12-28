@@ -8,7 +8,7 @@ process NPX_MASSSPEC {
         'community.wave.seqera.io/library/bioconductor-limpa_procps-ng_r-arrow_r-base_pruned:a0e77d0d53659570' }"
 
     input:
-    tuple val(meta), path(peptides)
+    tuple val(meta), path(peptides, stageAs: 'given/*')
 
     output:
     tuple val(meta), path("${prefix}.parquet"), emit: proteins

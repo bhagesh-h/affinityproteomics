@@ -10,7 +10,7 @@ process NPX_CONTEXT {
     input:
     path features, stageAs: 'features/*'
     path sources
-    path annotation
+    path annotation, stageAs: 'given/*'
 
     output:
     path "protein_context.tsv"        , emit: context

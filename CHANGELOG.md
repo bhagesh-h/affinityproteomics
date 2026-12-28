@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.1.1 - 2026-12-28
+
+### `Fixed`
+
+- **Files of the user could be overwritten.** If a file had the name of an output, the step wrote into the original: a sample table `<dataset>_samples.tsv`, the `protein_context.tsv` of another run given with `--context_annotation`, and a few more. Every file of the user now has its own folder in the step, and a test checks it for all steps. Version 0.1.0 has this fault
+- The check of a release on GitHub accepts a tag with a "v" in front of the version
+
 ## v0.1.0 - 2026-12-27
 
 Initial release of bhagesh-h/affinityproteomics, created with the [nf-core](https://nf-co.re/) template.
