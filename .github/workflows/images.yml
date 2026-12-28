@@ -69,7 +69,13 @@ jobs:
           modules=$(grep -rlE "$image" --include=main.nf modules/local)
           sed -i "s#$image#localhost/rebuilt:test#" $modules
           grep -h "localhost/rebuilt:test" $modules
-          echo "tests=$(for module in $modules; do ls "$(dirname "$module")/tests/main.nf.test"; done | paste -sd' ')" | tee -a "$GITHUB_OUTPUT"
+          # The modules for genotypes have no tests of their own, they are tested together
+          tests=$(for module in $modules; do
+              own="$(dirname "$module")/tests/main.nf.test"
+              if [[ -f "$own" ]]; then echo "$own"; else echo subworkflows/local/genotypes/tests/main.nf.test; fi
+          done | sort -u | paste -sd' ')
+          test -n "$tests"
+          echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
 
       - uses: nf-core/setup-nextflow@v3
         with:
