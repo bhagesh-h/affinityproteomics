@@ -223,6 +223,21 @@ class Identity(Study):
         self.assertIn("at least 5 people", checks.loc["same person", "detail"])
         self.assertTrue(table["sex_check"].isna().all())
 
+    def test_children_are_not_checked(self):
+        """Before puberty boys have as little of these proteins as girls."""
+        people = pd.read_csv(self.work / "quality_samples.tsv", sep="\t", dtype="str").drop(columns="age", errors="ignore")
+        boys = people["subject_id"].isin(["P01", "P02", "P03"])
+        people.assign(age=np.where(boys, "7.5", "40")).to_csv(self.work / "children.tsv", sep="\t", index=False)
+        table, checks, flags = self.identity(samples="children.tsv")
+        self.assertEqual(set(table.loc[people["sample_id"][boys], "sex_check"]), {"too young"})
+        self.assertIn("6 samples of people below 14 years are not checked", checks.loc["reported sex", "detail"])
+        self.assertNotIn("sex_disagrees", set(flags["rule"]))
+        # Without the column the table says so
+        people.to_csv(self.work / "no_age.tsv", sep="\t", index=False)
+        _, checks, flags = self.identity(samples="no_age.tsv")
+        self.assertIn("The sample table has no column age", checks.loc["reported sex", "detail"])
+        self.assertEqual(set(flags.loc[flags["rule"] == "sex_disagrees", "sample_id"]), {"0605", "0606"})
+
     def test_markers_that_do_not_separate(self):
         def change(data):
             markers = data["assay"].isin(["KLK3", "INSL3"])
