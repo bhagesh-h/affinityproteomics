@@ -21,7 +21,7 @@ Documentation website: [bhagesh-h.github.io/affinityproteomics](https://bhagesh-
 
 > **Status:** v0.1.1. It fixes a fault of v0.1.0 that could overwrite your own files, see the [changelog](CHANGELOG.md). Options and tables can still change before v1.0.0. All steps below work and are tested with made-up studies and public data. The genetic steps have not been checked on a real study yet, see [Validation](docs/validation.md).
 
-Each station on the map is a tool or a data resource. A line shows the way of one kind of input. A tool can be optional or depend on your models and options.
+Each station on the map is a tool or a data resource. A line shows the way of one kind of input. Sections 1 to 3 and the quality report are the main analysis of Olink data. All other sections are optional, see [What runs, and what is optional](docs/usage.md#what-runs-and-what-is-optional).
 
 | Line                                     | What it means                                                                                                                                                                                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

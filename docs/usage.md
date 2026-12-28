@@ -8,6 +8,34 @@ The pipeline reads the NPX files of an Olink project, brings them into one forma
 
 **Run the checks first:** `--check_only` lists every finding and does not stop at errors. With `--models` it also shows if your samples can answer the questions, for example if all cases are on one plate.
 
+## What runs, and what is optional
+
+With `--input` alone the pipeline reads and checks the files, controls the quality, compares the plates and explores the values. This is the main analysis of Olink data. All other parts are optional. The numbers are those of the [map](../README.md#introduction).
+
+| Section of the map               | Runs if you give                                                                 | Switch off with                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1 Read and check                 | `--input`                                                                        | Always runs                                                                      |
+| 2 Quality control                | `--input`                                                                        | Always runs. `--check_only` stops before it                                      |
+| 3 Normalise and explore          | `--input`. Bridging also needs `--samples` and shared samples                    | `--skip_bridging`. `--qc_only` stops before this section                         |
+| 4 Association                    | `--samples` and `--models`                                                       | `--skip_differential`, or no `--models`                                          |
+| 5 Enrichment                     | `--models`                                                                       | `--skip_enrichment`                                                              |
+| 6 Genetics                       | `--genotypes` or `--genetic_studies`, never by itself                            | Leave out these options                                                          |
+| 7 Other omics data               | `--omics`, never by itself                                                       | Leave out this option. `--skip_activity` and `--skip_rna_models` for parts of it |
+| 8 Networks: groups of proteins   | `--input`                                                                        | `--skip_modules`                                                                 |
+| 8 Networks: facts about proteins | `--models`                                                                       | `--skip_context`                                                                 |
+| 8 Scores                         | `--models` for the gene sets, `--score_sets`, `--score_models`, `--aging_clocks` | `--skip_enrichment`, and leave out the other options                             |
+| 8 Prediction and mediation       | `prediction` or `mediation` in a model, never by itself                          | Leave them out of the model                                                      |
+| 9 Report                         | Quality report: always. Study report: `--models`                                 | No `--models`, then there is no study report                                     |
+
+The shortest analysis with models is therefore:
+
+```bash
+nextflow run bhagesh-h/affinityproteomics -profile docker --input samplesheet.csv --samples samples.csv --models models.yml \
+   --skip_modules --skip_enrichment --skip_context --outdir results
+```
+
+It needs no download except the containers. If an optional part stops with an error, the other parts go on, see [Troubleshooting](troubleshooting.md#a-part-of-the-results-is-missing).
+
 ## Export the files
 
 Ask the laboratory for an export with these properties:

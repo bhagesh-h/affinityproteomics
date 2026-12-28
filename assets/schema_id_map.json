@@ -14,10 +14,7 @@
                 "errorMessage": "Column 'dataset_1' must be a dataset of the samplesheet"
             },
             "sample_id_1": {
-                "type": [
-                    "string",
-                    "number"
-                ],
+                "type": ["string", "number"],
                 "errorMessage": "Column 'sample_id_1' is the sample in dataset_1"
             },
             "dataset_2": {
@@ -26,18 +23,10 @@
                 "errorMessage": "Column 'dataset_2' must be a dataset of the samplesheet"
             },
             "sample_id_2": {
-                "type": [
-                    "string",
-                    "number"
-                ],
+                "type": ["string", "number"],
                 "errorMessage": "Column 'sample_id_2' is the same material in dataset_2"
             }
         },
-        "required": [
-            "dataset_1",
-            "sample_id_1",
-            "dataset_2",
-            "sample_id_2"
-        ]
+        "required": ["dataset_1", "sample_id_1", "dataset_2", "sample_id_2"]
     }
 }

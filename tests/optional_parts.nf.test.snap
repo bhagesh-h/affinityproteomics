@@ -1,0 +1,171 @@
+{
+    "models without the optional parts": {
+        "content": [
+            [
+                "MULTIQC",
+                "NPX_ASSAYQC",
+                "NPX_ASSOCIATION",
+                "NPX_CHECK",
+                "NPX_COMPARE",
+                "NPX_EXPLORE",
+                "NPX_HARMONISE",
+                "NPX_IDENTITY",
+                "NPX_INSPECT",
+                "NPX_INTERPRET",
+                "NPX_LOD",
+                "NPX_NORMALISE",
+                "NPX_QCSUMMARY",
+                "NPX_SAMPLEQC",
+                "NPX_VARIANCE",
+                "OLINKANALYZE_CHECKNPX",
+                "OLINKANALYZE_CLEANNPX",
+                "QUARTO_REPORT"
+            ]
+        ],
+        "timestamp": "2026-12-28T11:04:02.570803941",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "only the exports": {
+        "content": [
+            [
+                "MULTIQC",
+                "NPX_ASSAYQC",
+                "NPX_BRIDGEPLAN",
+                "NPX_CHECK",
+                "NPX_EXPLORE",
+                "NPX_HARMONISE",
+                "NPX_IDENTITY",
+                "NPX_INSPECT",
+                "NPX_LOD",
+                "NPX_MODULES",
+                "NPX_NORMALISE",
+                "NPX_QCSUMMARY",
+                "NPX_SAMPLEQC",
+                "NPX_VARIANCE",
+                "OLINKANALYZE_CHECKNPX",
+                "OLINKANALYZE_CLEANNPX"
+            ]
+        ],
+        "timestamp": "2026-12-28T11:03:39.630013407",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "models with the parts that run by default": {
+        "content": [
+            {
+                "NPX_ASSAYQC": {
+                    "python": "stub"
+                },
+                "NPX_ASSOCIATION": {
+                    "R": "stub"
+                },
+                "NPX_BRIDGEPLAN": {
+                    "python": "stub"
+                },
+                "NPX_CHECK": {
+                    "python": "stub"
+                },
+                "NPX_COMPARE": {
+                    "stub": "stub"
+                },
+                "NPX_CONTEXT": {
+                    "stub": "stub"
+                },
+                "NPX_ENRICHMENT": {
+                    "stub": "stub"
+                },
+                "NPX_EXPLORE": {
+                    "stub": "stub"
+                },
+                "NPX_GENESETS": {
+                    "stub": "stub"
+                },
+                "NPX_HARMONISE": {
+                    "python": "stub"
+                },
+                "NPX_IDENTITY": {
+                    "python": "stub"
+                },
+                "NPX_INSPECT": {
+                    "python": "stub"
+                },
+                "NPX_INTERPRET": {
+                    "stub": "stub"
+                },
+                "NPX_LOD": {
+                    "python": "stub"
+                },
+                "NPX_MODULES": {
+                    "stub": "stub"
+                },
+                "NPX_MODULESETS": {
+                    "stub": "stub"
+                },
+                "NPX_NORMALISE": {
+                    "python": "stub"
+                },
+                "NPX_QCSUMMARY": {
+                    "python": "stub"
+                },
+                "NPX_SAMPLEQC": {
+                    "python": "stub"
+                },
+                "NPX_SCORES": {
+                    "stub": "stub"
+                },
+                "NPX_VARIANCE": {
+                    "stub": "stub"
+                },
+                "OLINKANALYZE_CHECKNPX": {
+                    "R": "stub"
+                },
+                "OLINKANALYZE_CLEANNPX": {
+                    "R": "stub"
+                },
+                "QUARTO_REPORT": {
+                    "stub": "stub"
+                },
+                "Workflow": {
+                    "bhagesh-h/affinityproteomics": "v0.2.0dev"
+                }
+            },
+            [
+                "MULTIQC",
+                "NPX_ASSAYQC",
+                "NPX_ASSOCIATION",
+                "NPX_BRIDGEPLAN",
+                "NPX_CHECK",
+                "NPX_COMPARE",
+                "NPX_CONTEXT",
+                "NPX_ENRICHMENT",
+                "NPX_EXPLORE",
+                "NPX_GENESETS",
+                "NPX_HARMONISE",
+                "NPX_IDENTITY",
+                "NPX_INSPECT",
+                "NPX_INTERPRET",
+                "NPX_LOD",
+                "NPX_MODULES",
+                "NPX_MODULESETS",
+                "NPX_NORMALISE",
+                "NPX_QCSUMMARY",
+                "NPX_SAMPLEQC",
+                "NPX_SCORES",
+                "NPX_VARIANCE",
+                "OLINKANALYZE_CHECKNPX",
+                "OLINKANALYZE_CLEANNPX",
+                "QUARTO_REPORT"
+            ]
+        ],
+        "timestamp": "2026-12-28T15:37:22.605011858",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}
