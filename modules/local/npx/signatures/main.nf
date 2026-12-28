@@ -4,7 +4,7 @@ process NPX_SIGNATURES {
 
     // This image has CytoSig and CollecTRI (containers/signatures), which Wave cannot add. Without it they are downloaded
     conda "${moduleDir}/environment.yml"
-    container "docker.io/bhagesh/affinityproteomics-signatures@sha256:02f234fd98d6cfcfe4c9e8e345efd13b49327949943db071f2f15aec8b93f9aa"
+    container "docker.io/bhagesh/affinityproteomics-signatures@sha256:8bb86dfc7a97c185b8dfd4d88d51462b2287be26718ad5238144acc18c2cdd65"
 
     input:
     path sources

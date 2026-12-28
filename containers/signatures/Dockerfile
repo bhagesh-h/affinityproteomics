@@ -7,7 +7,9 @@
 # The name of each file is its checksum in assets/activity_sources.yml.
 # After a change of a checksum the module downloads the file, until the image is built again.
 # Build from the repository root:
-#   docker build -t bhagesh/affinityproteomics-signatures:1.0.0 -f containers/signatures/Dockerfile .
+#   docker buildx build -t bhagesh/affinityproteomics-signatures:<tag> -f containers/signatures/Dockerfile .
+# Without buildx, Docker gives the layers of ADD and COPY a type that Apptainer refuses. This was the fault of 1.0.0,
+# and 1.0.1 has the same contents with the right type. Check it with containers/start_images.sh apptainer
 # Then push it under a new tag and write its digest into modules/local/npx/signatures/main.nf
 #
 FROM community.wave.seqera.io/library/bioconductor-decoupler_bioconductor-progeny_procps-ng_r-arrow_pruned@sha256:ce45a667c77ba897ad9b6ac8a1f82b94f5f3fb8f1df7e6fc6c1904df1fb1b98e

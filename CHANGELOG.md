@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- The images for the aging clocks and for the activity of cytokines, pathways and transcription factors can be used with Apptainer. Versions 0.1.0 and 0.1.1 stop with `blob is not correct mediatype`. The contents of the images are the same
 - Clear messages for damaged exports: numbers changed by a spreadsheet program, single values without their decimal sign, a wide export without its first lines, and an Excel file with several tables, of which only the first was read
 - The check of the reported sex leaves out people below 14 years. Boys before puberty have as little of the proteins as girls, and most of them were flagged
 - A file on a server that refuses a connection for a moment is asked for again. Before, the message said that the file does not exist

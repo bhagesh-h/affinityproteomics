@@ -6,7 +6,9 @@
 # The weights are only found by the same version of bin/npx_clocks.py and assets/aging_clocks.yml.
 # After a change of one of them the module downloads the weights, until the image is built again.
 # Build from the repository root:
-#   docker build -t bhagesh/affinityproteomics-agingclocks:1.0.0 -f containers/agingclocks/Dockerfile .
+#   docker buildx build -t bhagesh/affinityproteomics-agingclocks:<tag> -f containers/agingclocks/Dockerfile .
+# Without buildx, Docker gives the layers of ADD and COPY a type that Apptainer refuses. This was the fault of 1.0.0,
+# and 1.0.1 has the same contents with the right type. Check it with containers/start_images.sh apptainer
 # Then push it under a new tag and write its digest into modules/local/npx/clocks/main.nf
 #
 FROM community.wave.seqera.io/library/openpyxl_pandas_procps-ng_pyarrow_pruned@sha256:f58e0d0593daa193e120252133d73b6d3789563bc7693c240783ee9678bbdfdf
