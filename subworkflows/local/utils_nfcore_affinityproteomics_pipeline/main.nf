@@ -299,10 +299,7 @@ def validateDatasets(sheet, folder, lod_method) {
     rows.collect { meta, _npx_file -> meta.id }.unique().findAll { id -> id in ['bridged', 'meta'] }.each { id ->
         problems << "the name '${id}' is used by the pipeline, choose another name for this dataset"
     }
-    def absent = (rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()).findAll { path -> !path.exists() }.collect { path -> path.toString() }
-    if (absent) {
-        problems << "these files do not exist: ${absent.join(', ')}"
-    }
+    problems.addAll(missingFiles(rows.collect { _meta, npx_file -> npx_file } + lod_files.values().flatten()))
     rows.groupBy { meta, _npx_file -> meta.id }.each { dataset, entries ->
         ['product', 'matrix', 'quant_type'].each { column ->
             def found = entries.collect { meta, _npx_file -> meta[column] }.unique()
@@ -337,6 +334,23 @@ def validateDatasets(sheet, folder, lod_method) {
         [meta + [platform: platform_of.call(meta.product), file_index: number[meta.id], n_files: sizes[meta.id]], npx_file]
     }
     return [files: files, lod_files: lod_files.collect { dataset, paths -> [dataset, paths[0]] }]
+}
+
+//
+// Messages for files that cannot be opened. A server can refuse a connection for a moment, so online files are asked for again
+//
+def missingFiles(paths) {
+    def online = { path -> path.toUriString() ==~ /^(https?|ftp):.*/ }
+    def absent = paths.findAll { path -> !path.exists() }
+    (1..4).each { _again ->
+        if (absent.any(online)) {
+            sleep(8000)
+            absent = absent.findAll { path -> !online.call(path) || !path.exists() }
+        }
+    }
+    def (remote, local) = absent.split(online)
+    return (local ? ["these files do not exist: ${shortList(local)}"] : []) +
+        (remote ? ["these files do not exist, or their server does not answer: ${shortList(remote.collect { path -> path.toUriString() })}"] : [])
 }
 
 //
@@ -537,10 +551,7 @@ def validateOmics(omics, sample_rows) {
     def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
     def problems = []
     def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
-    def absent = rows.collect { row -> resolved.call(row.matrix) }.findAll { one -> !one.exists() }
-    if (absent) {
-        problems << "these files do not exist: ${shortList(absent)}"
-    }
+    problems.addAll(missingFiles(rows.collect { row -> resolved.call(row.matrix) }))
     def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
     if (repeated) {
         problems << "these names are used more than once: ${shortList(repeated)}"
@@ -634,10 +645,7 @@ def validateGenetics(genetic_studies, confirmed, model_list, own_build, own_file
     def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
     def problems = []
     def resolved = { name -> name ==~ /^(\/|[A-Za-z][A-Za-z0-9+.-]*:\/\/).*/ ? file(name) : path.parent.resolve(name) }
-    def absent = rows.findAll { row -> row.file != 'own' }.collect { row -> resolved.call(row.file) }.findAll { one -> !one.exists() }
-    if (absent) {
-        problems << "these files do not exist: ${shortList(absent)}"
-    }
+    problems.addAll(missingFiles(rows.findAll { row -> row.file != 'own' }.collect { row -> resolved.call(row.file) }))
     def repeated = rows.countBy { row -> row.name }.findAll { _name, n -> n > 1 }.keySet()
     if (repeated) {
         problems << "these names are used more than once: ${shortList(repeated)}"
