@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Before each release: the complete test study with Docker, then without a network for the tasks, then with -resume.
-# The last run must not repeat any task. Results go to $NFDEV_OUT_ROOT/results/release_check.
+# The last run must not repeat any task except MultiQC. Results go to $NFDEV_OUT_ROOT/results/release_check.
 # Usage: dev/release_check.sh [profile]     (default: test)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -31,7 +31,8 @@ if [[ -d "${first}/enrichment/collections" ]]; then
 fi
 run no_network "${offline[@]}"
 run no_network_again "${offline[@]}" -resume
-if grep 'Submitted process' "${folder}/no_network_again.log"; then
+# Only MultiQC runs again, because its page has the name of the run
+if grep 'Submitted process' "${folder}/no_network_again.log" | grep -v ':MULTIQC'; then
     echo "FAILED: -resume repeated these tasks"
     exit 1
 fi
