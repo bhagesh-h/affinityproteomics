@@ -51,12 +51,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # The name needs a dot. Without it, Nextflow takes it for an image on quay.io
       - name: Build the image
         run: |
           case "$RECIPE" in
-            containers/locks/*) docker build -f containers/lock.Dockerfile --build-arg LOCK="$RECIPE" -t localhost/rebuilt:test . ;;
-            containers/olinkanalyze/*) docker build -t localhost/rebuilt:test containers/olinkanalyze ;;
-            *) docker build -f "$RECIPE" -t localhost/rebuilt:test . ;;
+            containers/locks/*) docker build -f containers/lock.Dockerfile --build-arg LOCK="$RECIPE" -t rebuilt.local/affinityproteomics:test . ;;
+            containers/olinkanalyze/*) docker build -t rebuilt.local/affinityproteomics:test containers/olinkanalyze ;;
+            *) docker build -f "$RECIPE" -t rebuilt.local/affinityproteomics:test . ;;
           esac
 
       - name: Use it in the modules
@@ -67,8 +68,8 @@ jobs:
             *) image="docker.io/bhagesh/affinityproteomics-$(basename "$(dirname "$RECIPE")")@sha256:[0-9a-f]*" ;;
           esac
           modules=$(grep -rlE "$image" --include=main.nf modules/local)
-          sed -i "s#$image#localhost/rebuilt:test#" $modules
-          grep -h "localhost/rebuilt:test" $modules
+          sed -i "s#$image#rebuilt.local/affinityproteomics:test#" $modules
+          grep -h "rebuilt.local/affinityproteomics:test" $modules
           # The modules for genotypes have no tests of their own, they are tested together
           tests=$(for module in $modules; do
               own="$(dirname "$module")/tests/main.nf.test"
