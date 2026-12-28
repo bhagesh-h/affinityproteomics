@@ -21,6 +21,48 @@ nextflow_pipeline {
         }
     }
 
+    test("linked samples and the BAMBOO method") {
+        when {
+            params {
+                input             = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples           = "$projectDir/tests/data/cases/bridge_samples.csv"
+                id_map            = "$projectDir/tests/data/cases/id_map.csv"
+                bridge_method     = "bamboo"
+                min_plate_samples = 15
+                outdir            = "$outputDir"
+            }
+        }
+        then {
+            def lines = path("$outputDir/bridging/bridged_bridge_summary.tsv").readLines().collect { line -> line.split("\t", -1) }
+            def summary = [lines[0], lines[1]].transpose().collectEntries()
+            def quality = path("$outputDir/bridging/bridged_bridge_quality.tsv").readLines()
+            assert workflow.success
+            // 12 samples of the same people, and one pair of the table
+            assert summary["Bridge samples"] == "13"
+            assert summary.Note.contains("BAMBOO: new value = ") && summary.Note.contains("With the median, the difference in new samples would be ")
+            assert quality.drop(1).every { line -> line.split("\t")[4] == "BAMBOO" }
+            assert (summary["Difference in new samples"] as double) < 0.5 * (summary["Difference before"] as double)
+        }
+    }
+
+    test("wrong rows in the table of linked samples") {
+        when {
+            params {
+                input   = "$projectDir/tests/data/cases/samplesheet_bridge.csv"
+                samples = "$projectDir/tests/data/cases/bridge_samples.csv"
+                id_map  = "$projectDir/tests/data/cases/id_map_wrong.csv"
+                outdir  = "$outputDir"
+            }
+        }
+        then {
+            def messages = (workflow.stdout + workflow.stderr).toString()
+            assert workflow.failed
+            assert messages.contains("these datasets are not in the samplesheet: quality3")
+            assert messages.contains("both samples of a row are in the same dataset: 0601")
+            assert messages.contains("these samples are linked more than once with the same dataset: 0640")
+        }
+    }
+
     test("skip_bridging keeps the datasets apart") {
         when {
             params {

@@ -530,6 +530,8 @@ Datasets are only merged if some samples were measured in both, see [the output 
 | `--skip_bridging`    | Analyse every dataset on its own                                                                  |
 | `--bridge_reference` | Dataset that stays unchanged. Default: the newest product, then the dataset with the most samples |
 | `--min_bridges`      | Smallest number of shared samples. With fewer the run stops. Default 8                            |
+| `--bridge_method`    | `median` (default) or `bamboo`, only for datasets of one product                                  |
+| `--id_map`           | Table with more shared samples                                                                    |
 
 Olink recommends these numbers of bridge samples. With fewer, the result has a note:
 
@@ -543,6 +545,18 @@ Olink recommends these numbers of bridge samples. With fewer, the result has a n
 | Explore HT and Reveal              | 24 to 40       |
 
 Concentrations, different sample materials and products without a method in OlinkAnalyze are not bridged.
+
+**Which method?** `median` is the method of Olink: each protein moves by the median difference of its shared samples. `bamboo` ([Smits 2025](https://doi.org/10.1038/s41598-024-84320-4)) also corrects an error that all proteins of a dataset have in common, for example if all high values are too high. It leaves out shared samples that differ from the others. It needs at least 10 shared samples and works best with large panels. With fewer than about 100 proteins the common error cannot be measured well. The table `bridged_bridge_summary.tsv` compares both methods with samples that were not used for the calculation. Keep `median` if the difference is not clearly smaller with `bamboo`.
+
+**If `subject_id` and `timepoint` cannot show which samples are the same**, for example a pool that was measured in both projects, give a table with `--id_map`:
+
+```csv title="id_map.csv"
+dataset_1,sample_id_1,dataset_2,sample_id_2
+cohort_a,POOL_1,cohort_b,REF_07
+cohort_a,POOL_2,cohort_b,REF_08
+```
+
+These pairs are used in addition to the others. A sample in this table is not paired by its person any more. All samples must be in the sample table. The samples of one row must be the same tube or the same pool, and not only the same person.
 
 ## Other options
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Joins connected datasets and measures how well the bridging worked.
 
-The shifts come from OlinkAnalyze. To test them, half of the bridge samples is used to
+The shifts come from OlinkAnalyze, or from the BAMBOO method for datasets of one product. To test them, half of the bridge samples is used to
 calculate the shift, and the other half shows how large the remaining difference is. This
 is repeated with different halves. A bridge sample is the same material twice, so only the
 measurement in the reference is used in the analysis.
@@ -10,20 +10,21 @@ measurement in the reference is used in the analysis.
 import argparse
 import sys
 
+import npx_bamboo
 import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
-from npx_common import run, write_parquet, write_tsv
+from npx_common import examples, run, write_parquet, write_tsv
 
 SPLITS = 50
 MAX_OFFSET, MIN_CORRELATION = 0.3, 0.5
 
 
-def matrix(data, dataset, samples, features):
+def matrix(data, dataset, samples, features, column="value"):
     """Values of the bridge samples: one row per assay, one column per bridge sample."""
     rows = data[(data["dataset"] == dataset) & data["use"] & data["sample_id"].isin(samples)]
-    return rows.pivot_table(index="feature_id", columns="sample_id", values="value").reindex(index=features, columns=samples).to_numpy("float64")
+    return rows.assign(chosen=rows[column].astype("float64")).pivot_table(index="feature_id", columns="sample_id", values="chosen").reindex(index=features, columns=samples).to_numpy("float64")
 
 
 def correlation(first, second):
@@ -41,6 +42,17 @@ def held_out(difference, random):
     for _ in range(SPLITS):
         order = random.permutation(n)
         left.append(np.abs(np.nanmedian(difference[:, order[n // 2 :]], axis=1) - np.nanmedian(difference[:, order[: n // 2]], axis=1)))
+    return np.nanmean(left, axis=0)
+
+
+def held_out_bamboo(first, second, below, random):
+    """The same as held_out for BAMBOO. All its steps are repeated without the other half."""
+    n, left = first.shape[1], []
+    for _ in range(SPLITS):
+        order = random.permutation(n)
+        train, test = order[: n // 2], order[n // 2 :]
+        intercept, slope, factor, _, _ = npx_bamboo.fit(first[:, train], second[:, train], below[:, train])
+        left.append(np.abs(np.nanmedian(first[:, test] - (intercept + slope * second[:, test]), axis=1) - factor))
     return np.nanmean(left, axis=0)
 
 
@@ -93,6 +105,7 @@ def main():
     parser.add_argument("--plan", required=True)
     parser.add_argument("--bridges", required=True)
     parser.add_argument("--shifts", required=True)
+    parser.add_argument("--method", choices=["median", "bamboo"], default="median", help="for datasets of one product")
     parser.add_argument("--prefix", required=True)
     args = parser.parse_args()
 
@@ -114,7 +127,8 @@ def main():
     quality, joined, before, after = [], [parts[reference].assign(bridge_shift=0.0)], [parts[reference]], [parts[reference]]
     low = parts[reference][parts[reference]["use"]].groupby("feature_id")["below_lod"].mean() * 100
     names = parts[reference].drop_duplicates("feature_id").set_index("feature_id")[["uniprot", "assay", "panel", "block"]]
-    for name in plan["dataset"]:
+    notes = {}
+    for name, kind in zip(plan["dataset"], plan["kind"], strict=True):
         pairs, table = bridges[bridges["dataset"] == name], shifts[shifts["dataset"] == name].reset_index(drop=True)
         first = matrix(parts[reference], reference, pairs["sample_id_reference"].tolist(), table["reference_feature_id"])
         second = matrix(parts[name], name, pairs["sample_id"].tolist(), table["feature_id"])
@@ -123,25 +137,44 @@ def main():
             table["difference_before"] = np.abs(np.nanmedian(difference, axis=1))
             table["difference_held_out"] = held_out(difference, random)
             table["correlation"] = correlation(first, second)
+        # New value = intercept + slope * value + factor of the assay. The median only has a factor
+        intercept, slope, table["factor"], table["flagged"] = 0.0, 1.0, table["shift"], False
+        if args.method == "bamboo" and kind == "same product":
+            sides = ((parts[reference], reference, pairs["sample_id_reference"], "reference_feature_id"), (parts[name], name, pairs["sample_id"], "feature_id"))
+            below = np.logical_or(*(matrix(data, dataset, samples.tolist(), table[ids], "below_lod") > 0 for data, dataset, samples, ids in sides))
+            usual = np.nanmedian(table["difference_held_out"])
+            with np.errstate(all="ignore"):
+                intercept, slope, table["factor"], table["flagged"], out = npx_bamboo.fit(first, second, below)
+                table["difference_held_out"] = held_out_bamboo(first, second, below, random)
+            table["method"] = "BAMBOO"
+            # The change depends on the value. The table has the one of a typical value
+            level = parts[name][parts[name]["use"]].groupby("feature_id")["value"].median()
+            table["shift"] = intercept + (slope - 1) * table["feature_id"].map(level) + table["factor"]
+            notes[name] = f"BAMBOO: new value = {intercept:.3f} + {slope:.4f} x value + factor of the assay."
+            if out.any():
+                notes[name] += f" Bridge samples left out because they differ from the others: {examples(pairs.loc[out, 'sample_id'], 10)}."
+            notes[name] += f" With the median, the difference in new samples would be {usual:.3f}."
         table["bridge_samples"] = (~np.isnan(difference)).sum(axis=1)
         # Several assays of one product can match one assay of the other. Only the best pair is used, so that no value counts twice
         table = table.sort_values(["correlation", "reference_feature_id", "feature_id"], ascending=[False, True, True], na_position="last")
         first_pair = table[~table.duplicated("reference_feature_id")]
         table["used"] = np.where(table.index.isin(first_pair.index[~first_pair.duplicated("feature_id")]), "yes", "no, another assay fits better")
-        poor = (table["difference_held_out"] > MAX_OFFSET) | ~(table["correlation"] >= MIN_CORRELATION)
+        # BAMBOO flags assays with fewer than 6 bridge samples above the limit of detection
+        poor = table["flagged"] | (table["difference_held_out"] > MAX_OFFSET) | ~(table["correlation"] >= MIN_CORRELATION)
         table["result"] = np.where(poor, "poor", "good")
         quality.append(table.assign(assay=table["reference_feature_id"].map(names["assay"])))
 
         chosen = table[table["used"] == "yes"].set_index("feature_id")
         part = parts[name][parts[name]["feature_id"].isin(chosen.index)].copy()
-        shift = part["feature_id"].map(chosen["shift"])
+        factor = part["feature_id"].map(chosen["factor"])
         part["feature_id"] = part["feature_id"].map(chosen["reference_feature_id"])
         for column in names:
             part[column] = part["feature_id"].map(names[column])
         before.append(part.copy())
+        shift, lod_shift = (intercept + factor if slope == 1 else intercept + (slope - 1) * part[column] + factor for column in ("value", "lod"))
         part["value"] += shift
         after.append(part.copy())
-        part["lod"] += shift
+        part["lod"] += lod_shift
         part["bridge_shift"] = shift
         twice = part["sample_id"].isin(pairs["sample_id"]) & part["use"]
         part.loc[twice, "use"], part.loc[twice, "excluded_by"] = False, "measured_in_reference"
@@ -163,7 +196,7 @@ def main():
         one = quality[(quality["dataset"] == line.dataset) & (quality["used"] == "yes")]
         rows.append({
             "Dataset": line.dataset, "Reference": reference, "Kind": line.kind, "Bridge samples": line.bridge_samples, "Recommended": line.recommended, "Assays": len(one), "Poorly bridged": int((one["result"] == "poor").sum()),
-            "Difference before": one["difference_before"].median(), "Difference in new samples": one["difference_held_out"].median(), "Correlation": one["correlation"].median(), "Note": line.detail,
+            "Difference before": one["difference_before"].median(), "Difference in new samples": one["difference_held_out"].median(), "Correlation": one["correlation"].median(), "Note": " ".join(filter(None, [line.detail, notes.get(line.dataset)])),
         })  # fmt: skip
     write_tsv(pd.DataFrame(rows).assign(**{"Variance by dataset before": share[0], "Variance by dataset after": share[1]}), f"{args.prefix}_bridge_summary.tsv")
     header = ["# id: 'npx_bridging'", "# section_name: 'Bridging'", "# description: 'Datasets that were made comparable through samples measured in both. The difference in new samples is the median absolute difference in NPX that is left in bridge samples that were not used for the calculation.'", "# plot_type: 'table'", "# pconfig:", "#     id: 'npx_bridging_table'", "#     title: 'Bridging'", "#     col1_header: 'Dataset'", "#     no_violin: true", "#     format: '{:,.2f}'"]  # fmt: skip

@@ -12,6 +12,7 @@ process NPX_BRIDGEPLAN {
     val datasets // JSON list with id, product, matrix and quant_type of each dataset
     path samples, stageAs: 'samples/*'
     path guidance
+    path id_map // samples that are the same material in two datasets, or []
 
     output:
     tuple val(meta), path("${prefix}_bridge_plan.tsv"), emit: plan
@@ -31,6 +32,7 @@ process NPX_BRIDGEPLAN {
         --meta datasets.json \\
         --samples ${samples} \\
         --guidance ${guidance} \\
+        ${id_map ? "--id_map ${id_map}" : ''} \\
         --prefix ${prefix} \\
         ${args}
 

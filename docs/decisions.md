@@ -37,6 +37,7 @@ The most important decisions are made before the first sample is measured. Ask t
 ## Several datasets
 
 - **With bridge samples:** the median of the differences between the pairs, for each assay, as in OlinkAnalyze.
+- **BAMBOO is an option and not the default** (`--bridge_method bamboo`). In [our test](validation.md#two-methods-of-bridging) it was at most 0.7 points better with 10 or more bridge samples, and the median needs no line that all proteins share.
 - **Without bridge samples:** the values are never joined. The model is fitted in each dataset, and the results are joined (`strategy: meta`).
 - **The dataset is always a covariate.** Removing the difference first and then testing as if it never existed [gives too much certainty](https://doi.org/10.1093/biostatistics/kxv027).
 - **Different platforms are never joined.** The same protein can differ a lot between them [in the same people](https://doi.org/10.1038/s42004-025-01665-1), because they can bind different forms of it.

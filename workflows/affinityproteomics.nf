@@ -48,6 +48,7 @@ workflow AFFINITYPROTEOMICS {
     qc_only              // boolean: stop after the quality control
     within_normalisation //  string: none or intensity
     skip_bridging        // boolean: analyse every dataset on its own
+    id_map               //    path: samples that are the same material in two datasets, or []
     models               // channel: value, list of the models as maps, empty without models
     skip_modules         // boolean: do not look for groups of proteins
     skip_differential    // boolean: do not fit the models
@@ -154,7 +155,7 @@ workflow AFFINITYPROTEOMICS {
             //
             // SUBWORKFLOW: Connect datasets that share samples
             //
-            BRIDGE(NORMALISE.out.npx, READ_NPX.out.samples, skip_bridging)
+            BRIDGE(NORMALISE.out.npx, READ_NPX.out.samples, id_map, skip_bridging)
             ch_npx = BRIDGE.out.npx
             ch_multiqc_files = ch_multiqc_files.mix(BRIDGE.out.multiqc.map { _meta, tables -> tables })
 

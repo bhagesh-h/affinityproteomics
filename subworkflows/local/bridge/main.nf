@@ -13,6 +13,7 @@ workflow BRIDGE {
     take:
     ch_npx        // channel: [ val(meta), path(parquet) ], one element per dataset
     ch_samples    // channel: [ val(meta), path(tsv) ], matched sample tables. Empty without a sample table, then nothing is bridged
+    id_map        //    path: samples that are the same material in two datasets, or []
     skip_bridging // boolean: analyse every dataset on its own
 
     main:
@@ -26,7 +27,8 @@ workflow BRIDGE {
         ch_all.map { entries -> [[id: 'bridged'], entries.collect { _meta, npx -> npx }] },
         ch_datasets,
         ch_samples.map { _meta, table -> table }.toSortedList { a, b -> a.name <=> b.name }.filter { tables -> tables },
-        file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
+        file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true),
+        id_map
     )
 
     // Names of the connected datasets with the reference, empty if no dataset can be connected

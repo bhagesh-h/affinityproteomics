@@ -41,6 +41,12 @@ input:
       pattern: "*.yml"
       ontologies:
         - edam: http://edamontology.org/format_3750
+  - id_map:
+      type: file
+      description: Samples that are the same material in two datasets, with the columns dataset_1, sample_id_1, dataset_2 and sample_id_2, or empty
+      pattern: "*.{csv,tsv}"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
 output:
   plan:
     - - meta:

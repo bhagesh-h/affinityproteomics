@@ -108,6 +108,46 @@ Plasma of 144 people with more (44) or less (100) liver fibrosis, and 16 measure
 
 Age, sex and the two batches of the measurement are not public, so they could not be used as covariates. The [authors](https://doi.org/10.3389/fimmu.2026.1849699) compared other groups (inflammation of the liver), so their list of proteins cannot be compared with this one.
 
+## Two methods of bridging
+
+Made-up plates after the design of [Smits 2025](https://doi.org/10.1038/s41598-024-84320-4): two plates with 88 samples and 92 proteins. All people of one group are on the second plate, which also has errors. After the bridging, a t test should give the same answer for each protein as without errors. The numbers are the percent of proteins with the same answer (300 studies per row, `dev/validation/run.sh <folder> bridging`):
+
+| Error of the whole plate | Outlying bridge samples | Bridge samples | No bridging | Median | BAMBOO |
+| ------------------------ | ----------------------- | -------------- | ----------- | ------ | ------ |
+| 0%                       | 0                       | 5              | 89.8        | 95.1   | 94.9   |
+| 0%                       | 0                       | 10             | 90.0        | 97.8   | 97.7   |
+| 0%                       | 0                       | 15             | 89.9        | 98.4   | 98.4   |
+| 0%                       | 0                       | 24             | 90.0        | 99.1   | 99.1   |
+| 0%                       | 1                       | 5              | 89.8        | 93.1   | 94.8   |
+| 0%                       | 1                       | 10             | 89.9        | 97.4   | 97.4   |
+| 0%                       | 1                       | 15             | 89.7        | 98.1   | 98.3   |
+| 0%                       | 1                       | 24             | 89.8        | 99.0   | 99.0   |
+| 0%                       | 2                       | 5              | 89.9        | 88.7   | 87.2   |
+| 0%                       | 2                       | 10             | 89.9        | 96.6   | 97.3   |
+| 0%                       | 2                       | 15             | 89.9        | 97.9   | 98.1   |
+| 0%                       | 2                       | 24             | 89.8        | 98.9   | 99.0   |
+| 0%                       | 3                       | 5              | 90.0        | 66.2   | 43.0   |
+| 0%                       | 3                       | 10             | 89.8        | 95.5   | 95.8   |
+| 0%                       | 3                       | 15             | 89.9        | 97.8   | 98.1   |
+| 0%                       | 3                       | 24             | 89.9        | 98.9   | 98.9   |
+| 2.5%                     | 0                       | 5              | 68.4        | 94.9   | 94.9   |
+| 2.5%                     | 0                       | 10             | 69.1        | 97.6   | 97.7   |
+| 2.5%                     | 0                       | 15             | 69.7        | 98.3   | 98.4   |
+| 2.5%                     | 0                       | 24             | 71.6        | 99.1   | 99.1   |
+| 5%                       | 0                       | 5              | 48.7        | 95.0   | 95.2   |
+| 5%                       | 0                       | 10             | 49.4        | 97.6   | 97.6   |
+| 5%                       | 0                       | 15             | 50.2        | 98.3   | 98.4   |
+| 5%                       | 0                       | 24             | 52.7        | 99.1   | 99.1   |
+| 10%                      | 0                       | 5              | 30.2        | 94.2   | 95.0   |
+| 10%                      | 0                       | 10             | 30.5        | 97.4   | 97.7   |
+| 10%                      | 0                       | 15             | 31.6        | 98.3   | 98.5   |
+| 10%                      | 0                       | 24             | 32.9        | 98.9   | 99.1   |
+
+- **BAMBOO is better if the whole plate has an error**, as in the article, but the advantage is small here: at most 0.3 points with 10 or more bridge samples. In the article it is larger. We had to choose some details that the article does not give, such as the plate of each person, so the numbers cannot be compared directly.
+- **Outlying bridge samples:** both methods can handle them, if there are at least 10 bridge samples. BAMBOO is then up to 0.7 points better. With 5 of them, 3 of which are wrong, both fail, and BAMBOO more. For this reason the pipeline asks for 10.
+- **The number of bridge samples is more important than the method.**
+- **Panels with fewer than 100 proteins:** the common line of BAMBOO is uncertain. If the single proteins differ by 0.5 NPX between the datasets, the slope is wrong by 0.02 to 0.04, which is as much as the error that it should correct. With 1,500 proteins it is 0.004.
+
 ## Other checks
 
 Also made once, with made-up data and without a script in the repository:

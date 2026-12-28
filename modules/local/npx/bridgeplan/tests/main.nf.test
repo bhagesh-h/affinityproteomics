@@ -17,6 +17,7 @@ nextflow_process {
                 input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
                 input[2] = file("${projectDir}/tests/data/cases/bridge_samples.csv", checkIfExists: true)
                 input[3] = file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
+                input[4] = []
                 """
             }
         }
@@ -35,6 +36,7 @@ nextflow_process {
                 input[1] = groovy.json.JsonOutput.toJson(['quality', 'quality2'].collect { id -> [id: id, product: 'explore384', matrix: 'serum', quant_type: 'NPX'] })
                 input[2] = file("${projectDir}/tests/data/cases/bridge_samples.csv", checkIfExists: true)
                 input[3] = file("${projectDir}/assets/bridge_guidance.yml", checkIfExists: true)
+                input[4] = []
                 """
             }
         }

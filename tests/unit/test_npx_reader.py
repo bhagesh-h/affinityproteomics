@@ -456,7 +456,8 @@ class Programs(unittest.TestCase):
     def test_every_script_ends_safely(self):
         """run() ends the program without the clean-up in which pyarrow can wait forever."""
         for path in (REPO / "bin").glob("npx_*.py"):
-            if path.name != "npx_common.py":
+            # These two only have functions for the others
+            if path.name not in ("npx_common.py", "npx_bamboo.py"):
                 with self.subTest(path.name):
                     self.assertTrue(path.read_text().endswith("\n\nrun(main)\n"))
 

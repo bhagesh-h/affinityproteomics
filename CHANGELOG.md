@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Added`
 
 - The study report names samples that were probably swapped, and samples that do not fit the reported sex, before the first result
+- Another method of bridging for datasets of one product, BAMBOO (`--bridge_method bamboo`). The median stays the default. Both are compared with samples that were not used for the calculation
+- Table with samples of two datasets that are the same material, if the person and the time point cannot show it (`--id_map`)
 
 ### `Changed`
 

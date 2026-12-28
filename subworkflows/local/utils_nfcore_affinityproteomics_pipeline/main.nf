@@ -49,6 +49,7 @@ workflow PIPELINE_INITIALISATION {
     variant_consequences         //  string: Path to the consequences of the variants (optional)
     published_pqtl               //  string: Path to the variants of a published protein study (optional)
     omics                        //  string: Path to a table with other data of the same people (optional)
+    id_map                       //  string: Path to a table with samples that are the same material in two datasets (optional)
     lod_method                   //  string: Source of the limit of detection
     lod_group                    //  string: Column of the sample table for the share below the limit of detection (optional)
     within_normalisation         //  string: none or intensity
@@ -137,6 +138,12 @@ workflow PIPELINE_INITIALISATION {
         error("--within_normalisation intensity uses the method of Olink. These datasets come from another platform and are already normalised by the vendor: ${shortList(others)}")
     }
     def sample_rows = samples ? validateSamples(samples, files.collect { meta, _npx_file -> meta.id }.unique(), lod_group) : []
+    if (id_map) {
+        if (!samples) {
+            error("--id_map needs --samples, the table with one row per sample.")
+        }
+        validateIdMap(id_map, files.collect { meta, _npx_file -> meta.id }.unique())
+    }
     def model_list = models ? validateModels(models, sample_rows) : []
     if (replication) {
         validateReplication(replication, model_list)
@@ -490,6 +497,36 @@ def validateReplication(replication, model_list) {
         error("Independent study:\n  - ${problems.join('\n  - ')}")
     }
     log.info("Independent study: ${rows.size()} results")
+}
+
+//
+// Samples that are the same material in two datasets
+//
+def validateIdMap(id_map, datasets) {
+    def path = file(id_map, checkIfExists: true)
+    def rows = path.splitCsv(header: true, sep: path.name.toLowerCase().endsWith('.tsv') ? '\t' : ',', strip: true)
+    def problems = []
+    def unknown = rows.collectMany { row -> [row.dataset_1, row.dataset_2] }.unique() - datasets
+    if (unknown) {
+        problems << "these datasets are not in the samplesheet: ${shortList(unknown)}"
+    }
+    def alone = rows.findAll { row -> row.dataset_1 == row.dataset_2 }.collect { row -> row.sample_id_1 }
+    if (alone) {
+        problems << "both samples of a row are in the same dataset: ${shortList(alone)}. Repeated measurements in one dataset get the same 'replicate_group' in the sample table"
+    }
+    // A sample can be in several pairs only if they lead to different datasets
+    def repeated = rows.collectMany { row -> [[row.dataset_1, row.sample_id_1, row.dataset_2], [row.dataset_2, row.sample_id_2, row.dataset_1]] }
+        .countBy { side -> side }
+        .findAll { _side, n -> n > 1 }
+        .keySet()
+        .collect { side -> side[1] }
+    if (repeated) {
+        problems << "these samples are linked more than once with the same dataset: ${shortList(repeated)}"
+    }
+    if (problems) {
+        error("--id_map:\n  - ${problems.join('\n  - ')}")
+    }
+    log.info("Samples linked by --id_map: ${rows.size()}")
 }
 
 //

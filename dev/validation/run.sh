@@ -9,7 +9,7 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 shift
 cpus=${VALIDATION_CPUS:-4}
-[[ $# -gt 0 ]] || set -- no_effect known_effects uneven_plates kinds_of_models two_kinds_of_data
+[[ $# -gt 0 ]] || set -- no_effect known_effects uneven_plates kinds_of_models two_kinds_of_data bridging
 
 image() { grep -oh "'community.wave[^']*'" "$repo/modules/local/npx/$1/main.nf" | tr -d "'"; }
 inside() {
@@ -21,6 +21,11 @@ failed=0
 for check in "$@"; do
     [[ ! -e $out/$check ]] || { echo "$out/$check exists. Choose an empty folder" >&2; exit 1; }
     mkdir "$out/$check"
+    if [[ $check == bridging ]]; then
+        printf '\n### %s\n\n' "$check"
+        inside omics "python3 /repo/dev/validation/bridging.py /out/$check" | tee "$out/$check.md" || failed=1
+        continue
+    fi
     inside context "python3 /repo/dev/validation/studies.py $check /out/$check"
     if [[ $check == two_kinds_of_data ]]; then
         # shellcheck disable=SC2016

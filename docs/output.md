@@ -468,6 +468,7 @@ One dataset is the reference and does not change. The LOD of the other datasets 
 ### How the shift is calculated
 
 - **Same product:** `olink_normalization()` of OlinkAnalyze with bridge samples.
+- **Same product with `--bridge_method bamboo`:** our own version of the method in [Smits 2025](https://doi.org/10.1038/s41598-024-84320-4), written from the article. Bridge samples with an unusual total difference and values below the LOD are left out. A robust line through all bridge values of all proteins gives an intercept and a slope for the whole dataset. Each protein then has its own factor. The note in `bridged_bridge_summary.tsv` has the line, the samples that were left out, and the result that the median would have. The LOD moves in the same way.
 - **Different products** (Explore 3072, Explore HT and Reveal): the assays are matched with the tables of OlinkAnalyze, and the shift is the median difference of the bridge samples. The quantile smoothing of OlinkAnalyze is not offered. It needs the sequencing counts of both datasets, and no public data exist to test it here.
 
 ### Did it work?
@@ -476,19 +477,21 @@ The shift always fits the samples it was calculated from. An honest test needs o
 
 `bridged_bridge_quality.tsv` has one row for each pair of assays:
 
-| Column                                          | Description                                                                                                |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `dataset`, `feature_id`, `reference_feature_id` | The shifted dataset, its assay, and the assay of the reference                                             |
-| `method`                                        | `bridge normalisation` or `median centring`                                                                |
-| `used`                                          | `yes`, or `no` if another assay of the same protein fits better                                            |
-| `result`                                        | `poor` if the difference in new samples is above 0.3 NPX or the correlation is below 0.5, otherwise `good` |
-| `shift`                                         | NPX that were added to the values                                                                          |
-| `difference_before`                             | Median difference between the datasets before the shift                                                    |
-| `difference_held_out`                           | Difference that is left in bridge samples that were not used for the calculation                           |
-| `correlation`                                   | Spearman correlation of the bridge samples. A low value means that the two assays do not measure the same  |
-| `percent_below_lod`                             | Values below the detection limit in the reference. Such assays are often connected poorly                  |
+| Column                                          | Description                                                                                                 |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dataset`, `feature_id`, `reference_feature_id` | The shifted dataset, its assay, and the assay of the reference                                              |
+| `method`                                        | `bridge normalisation`, `median centring` or `BAMBOO`                                                       |
+| `used`                                          | `yes`, or `no` if another assay of the same protein fits better                                             |
+| `result`                                        | `poor` if the difference in new samples is above 0.3 NPX or the correlation is below 0.5, otherwise `good`  |
+| `shift`                                         | NPX that were added to the values. With `BAMBOO` it depends on the value, and this is the one of the median |
+| `difference_before`                             | Median difference between the datasets before the shift                                                     |
+| `difference_held_out`                           | Difference that is left in bridge samples that were not used for the calculation                            |
+| `correlation`                                   | Spearman correlation of the bridge samples. A low value means that the two assays do not measure the same   |
+| `percent_below_lod`                             | Values below the detection limit in the reference. Such assays are often connected poorly                   |
 
 Do not interpret an assay with the result `poor` from the joined data alone. In the public datasets PAD000022 (Explore 3072) and PAD000019 (Explore HT) with 80 shared samples, the median difference falls from 0.32 to 0.08 NPX, but 866 of 2,852 assays are `poor`, mostly because their values are close to the limit of detection.
+
+With `BAMBOO`, an assay is also `poor` if fewer than 6 bridge samples are above the LOD in both datasets.
 
 ## Explore
 
