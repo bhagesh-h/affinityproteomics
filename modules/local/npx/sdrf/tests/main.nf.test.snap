@@ -9,7 +9,7 @@
                             "matrix": "serum",
                             "product": "explore_ht"
                         },
-                        "quality.sdrf.tsv:md5,73288ac508c314a11ee4a7443ca9966e"
+                        "quality.sdrf.tsv:md5,50a4b90aa838247ee282a6e4a778fb01"
                     ]
                 ],
                 "versions": [
@@ -18,11 +18,11 @@
             },
             [
                 "source name\tcharacteristics[organism]\tcharacteristics[organism part]\tcharacteristics[disease]\tcharacteristics[age]\tcharacteristics[sex]\tcharacteristics[individual]\tcharacteristics[sample type]\tcharacteristics[sample matrix]\tcharacteristics[group]\tcharacteristics[timepoint]\tassay name\ttechnology type\tcomment[technical replicate]\tcomment[data file]\tcomment[platform]\tcomment[panel name]\tcomment[quantification unit]\tcomment[plate]\tcomment[normalization method]\tcomment[sdrf version]\tcomment[sdrf template]\tcomment[sdrf template]\tcomment[sdrf annotation tool]\tfactor value[group]\tfactor value[timepoint]",
-                "0601\thomo sapiens\tblood serum\tnot available\tnot available\tmale\tP01\tstudy sample\tblood serum\tcase\tV1\tquality::0601::Plate1\tprotein expression profiling by antibody array\t1\tquality.csv.gz\tOlink Explore HT\tInflammation\tNPX\tPlate1\tPlate control\tv2.0.0\tNT=affinity-proteomics;VV=v1.0.0\tNT=human;VV=v1.1.0\tNT=affinityproteomics;VV=v0.2.0dev\tcase\tV1",
-                "0602\thomo sapiens\tblood serum\tnot available\tnot available\tmale\tP01\tstudy sample\tblood serum\tcase\tV2\tquality::0602::Plate1\tprotein expression profiling by antibody array\t1\tquality.csv.gz\tOlink Explore HT\tInflammation\tNPX\tPlate1\tPlate control\tv2.0.0\tNT=affinity-proteomics;VV=v1.0.0\tNT=human;VV=v1.1.0\tNT=affinityproteomics;VV=v0.2.0dev\tcase\tV2"
+                "0601\thomo sapiens\tblood serum\tnot available\tnot available\tmale\tP01\tstudy sample\tblood serum\tcase\tV1\tquality::0601::Plate1\tprotein expression profiling by antibody array\t1\tquality.csv.gz\tOlink Explore HT\tInflammation\tNPX\tPlate1\tPlate control\tv2.0.0\tNT=affinity-proteomics;VV=v1.0.0\tNT=human;VV=v1.1.0\tNT=affinityproteomics;VV=v0.1.4\tcase\tV1",
+                "0602\thomo sapiens\tblood serum\tnot available\tnot available\tmale\tP01\tstudy sample\tblood serum\tcase\tV2\tquality::0602::Plate1\tprotein expression profiling by antibody array\t1\tquality.csv.gz\tOlink Explore HT\tInflammation\tNPX\tPlate1\tPlate control\tv2.0.0\tNT=affinity-proteomics;VV=v1.0.0\tNT=human;VV=v1.1.0\tNT=affinityproteomics;VV=v0.1.4\tcase\tV2"
             ]
         ],
-        "timestamp": "2026-12-28T10:49:26.785014947",
+        "timestamp": "2026-12-28T19:03:19.281937224",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.9"
