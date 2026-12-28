@@ -349,6 +349,8 @@ Three checks find mixed up or damaged samples. Each check first tests whether it
 
 In tests with 40 artificial swaps in a public study with repeated samples, 39 were found, and none of the 433 samples was flagged without a swap. With exactly two samples per person, a swap puts all four samples of both people on the list, because the values cannot show which tube was swapped. With only one or two samples per person fewer swaps are found, so a study without findings can still contain a swap.
 
+The study report names these samples before the first result, because one swapped pair can change many results.
+
 ### Findings
 
 Columns of `<dataset>_findings.tsv`. The table also repeats the meaning, the advice and the action of the rule:

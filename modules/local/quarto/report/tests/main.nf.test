@@ -271,8 +271,22 @@ nextflow_process {
         when {
             process {
                 """
+                def findings = file("${launchDir}/study_findings.tsv")
+                findings.text = [
+                    'dataset\\tlevel\\tsample_id\\trule\\taction',
+                    'study\\tsample\\tTUBE_1\\tmatches_another_person\\tflag only',
+                    'study\\tsample\\tTUBE_2\\tmatches_another_person\\tflag only',
+                    'study\\tsample\\tTUBE_3\\tsex_disagrees\\tvalues not used'
+                ].join('\\n') + '\\n'
+                def identity = file("${launchDir}/study_identity.tsv")
+                identity.text = [
+                    'dataset\\tsample_id\\tclosest_other_person',
+                    'study\\tTUBE_1\\tPERSON_2',
+                    'study\\tTUBE_2\\tPERSON_1',
+                    'study\\tTUBE_3\\t'
+                ].join('\\n') + '\\n'
                 input[0] = file("${projectDir}/assets/report.qmd", checkIfExists: true)
-                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, GENOTYPES.out.tables.map { _meta, table -> table }, NPX_ACTIVITY.out.json.mix(NPX_ACTIVITY.out.cytokines).map { _meta, table -> table }, ACTIVITY_ASSOCIATION.out.results.mix(NPX_JOINT.out.sets, NPX_JOINT.out.genes, NPX_JOINT.out.json).map { _meta, _model, table -> table }).toSortedList { a, b -> a.name <=> b.name }
+                input[1] = NPX_INTERPRET.out.graded.mix(NPX_INTERPRET.out.json, NPX_ASSOCIATION.out.design, NPX_PREDICTION.out.json, NPX_PREDICTION.out.performance, NPX_PREDICTION.out.calibration, NPX_PREDICTION.out.decisions, NPX_PREDICTION.out.subgroups, NPX_PREDICTION.out.proteins, NPX_PREDICTION.out.panels, NPX_PREDICTION.out.small_panel, NPX_MEDIATION.out.json, NPX_MEDIATION.out.mediation, NPX_CLASSIFY.out.json).map { entry -> [entry[0], [], entry[2]] }.mix(NPX_OMICS.out.people.mix(NPX_OMICS.out.pairs, NPX_OMICS.out.swaps, NPX_OMICS.out.json, NPX_FACTORS.out.variance, NPX_FACTORS.out.traits, NPX_FACTORS.out.json).map { meta, table -> [meta, [], table] }).map { entry -> entry[2] }.mix(NPX_COMPARE.out.pairs, NPX_COMPARE.out.profiles.flatten(), NPX_EVIDENCE.out.evidence, NPX_EVIDENCE.out.assumptions, GENOTYPES.out.tables.map { _meta, table -> table }, NPX_ACTIVITY.out.json.mix(NPX_ACTIVITY.out.cytokines).map { _meta, table -> table }, ACTIVITY_ASSOCIATION.out.results.mix(NPX_JOINT.out.sets, NPX_JOINT.out.genes, NPX_JOINT.out.json).map { _meta, _model, table -> table }).mix(channel.of(findings, identity)).toSortedList { a, b -> a.name <=> b.name }
                 """
             }
         }
@@ -280,6 +294,9 @@ nextflow_process {
             def html = path(process.out.html[0]).text
             assert process.success
             assert html.contains("32 of 260 proteins differ")
+            // Probable swaps and a wrong sex stand before the first result
+            assert html =~ /2 samples do not fit the other samples of the same person, but those of another person\. This is typical for swapped samples: <code>TUBE_1<\/code> \(closest to <code>PERSON_2<\/code>\), <code>TUBE_2<\/code> \(closest to <code>PERSON_1<\/code>\)\. They are part of all results below/
+            assert html =~ /1 sample does not fit the reported sex: <code>TUBE_3<\/code>\. They were left out of the results/
             assert html.contains("Proteins of CASE_UP_TWIN were on average higher")
             // The prediction with its figures and its limits
             assert html.contains("With the clinical variables and proteins the prediction reached 1.00")
