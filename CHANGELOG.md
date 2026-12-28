@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exact list of all packages in every image (`containers/locks/`), and a monthly test that the images can still be made and start without root and without a network
 - Table of all parts that are optional, with the options that start or stop them, and a test for it
 - Test profile that combines two products, with public plasma data of Explore HT and Explore 3072 (`-profile test_bridge`)
+- Several files with gene sets, given as a pattern in quotes. Each file is a collection of its own (`--gene_sets 'folder/*.gmt'`)
 
 ### `Changed`
 
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clear messages for damaged exports: numbers changed by a spreadsheet program, single values without their decimal sign, a wide export without its first lines, and an Excel file with several tables, of which only the first was read
 - The check of the reported sex leaves out people below 14 years. Boys before puberty have as little of the proteins as girls, and most of them were flagged
 - A file on a server that refuses a connection for a moment is asked for again. Before, the message said that the file does not exist
+- The protein complexes can be chosen as gene sets. The name was in the documentation, but the check of the options refused it (`--gene_set_collections complexes`)
 - Licence table: eleven packages were missing, and the licences of limpa and variancePartition were wrong. A test keeps it complete
 
 ## v0.1.1 - 2026-12-28

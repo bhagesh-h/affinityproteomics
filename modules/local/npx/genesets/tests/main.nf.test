@@ -25,6 +25,23 @@ nextflow_process {
         }
     }
 
+    test("gmt - several files of the user") {
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/gene_set_sources.yml", checkIfExists: true)
+                input[1] = files("${projectDir}/tests/data/cases/{complexes,sets}.gmt", checkIfExists: true).sort { gmt -> gmt.name }
+                input[2] = 'hallmark'
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert process.out.gmt[0].collect { gmt -> file(gmt).name }.sort() == ["complexes.gmt", "sets.gmt"]
+            assert path(process.out.table[0]).readLines().drop(1).collect { line -> line.split("\t")[0] } == ["complexes", "sets"]
+        }
+    }
+
     test("gmt - unknown collection") {
         when {
             // A mistake in an option stops the run, also if other errors of this step do not

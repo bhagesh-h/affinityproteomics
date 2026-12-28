@@ -377,19 +377,19 @@
                 },
                 "gene_sets": {
                     "type": "string",
-                    "format": "file-path",
+                    "format": "file-path-pattern",
                     "exists": true,
                     "pattern": "^\\S+\\.gmt$",
                     "mimetype": "text/plain",
-                    "description": "GMT file with your own gene sets, used instead of a download.",
-                    "help_text": "The members can be gene names or UniProt IDs. With this file the pipeline needs no network.",
+                    "description": "GMT file with your own gene sets, or a pattern in quotes for several files, used instead of a download.",
+                    "help_text": "The members can be gene names or UniProt IDs. The name of each file is the name of its collection. With these files no gene sets are downloaded.",
                     "fa_icon": "fas fa-file"
                 },
                 "gene_set_collections": {
                     "type": "string",
                     "default": "hallmark,reactome,tissue,blood_cells",
-                    "pattern": "^(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells)(,(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells))*$",
-                    "description": "Collections to download, separated by commas: hallmark, reactome, wikipathways, kegg_medicus, go_process, go_function, go_component, tissue, blood_cells.",
+                    "pattern": "^(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells|complexes)(,(hallmark|reactome|wikipathways|kegg_medicus|go_process|go_function|go_component|tissue|blood_cells|complexes))*$",
+                    "description": "Collections to download, separated by commas: hallmark, reactome, wikipathways, kegg_medicus, go_process, go_function, go_component, tissue, blood_cells, complexes.",
                     "fa_icon": "fas fa-download"
                 },
                 "enrichment_min_set": {

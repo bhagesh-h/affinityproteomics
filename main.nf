@@ -59,7 +59,7 @@ workflow BHAGESHH_AFFINITYPROTEOMICS {
         params.skip_modules,
         params.skip_differential,
         params.skip_enrichment,
-        params.gene_sets ? [file(params.gene_sets, checkIfExists: true)] : [],
+        params.gene_sets ? files(params.gene_sets, checkIfExists: true).sort { gmt -> gmt.name } : [],
         params.gene_set_collections,
         params.score_sets ? [file(params.score_sets, checkIfExists: true)] : [],
         params.score_models ? file(params.score_models, checkIfExists: true) : [],
