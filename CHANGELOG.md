@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Table of all parts that are optional, with the options that start or stop them, and a test for it
 - Test profile that combines two products, with public plasma data of Explore HT and Explore 3072 (`-profile test_bridge`)
 - Several files with gene sets, given as a pattern in quotes. Each file is a collection of its own (`--gene_sets 'folder/*.gmt'`)
+- Explanation how to run without a network. The positions of the genes are kept in the results for this (`pqtl/gene_positions.tsv`)
 
 ### `Changed`
 

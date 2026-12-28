@@ -21,8 +21,16 @@ run() {
 }
 
 run docker
-run no_network -c "${folder}/no_network.config"
-run no_network_again -c "${folder}/no_network.config" -resume
+# What the steps downloaded is given to them now, see "Without a network" in docs/usage.md
+first="${folder}/docker"
+offline=(-c "${folder}/no_network.config")
+if [[ -d "${first}/enrichment/collections" ]]; then
+    offline+=(--gene_sets "${first}/enrichment/collections/*.gmt" --context_annotation "${first}/interpretation/protein_context.tsv")
+    [[ ! -f "${first}/pqtl/gene_positions.tsv" ]] || offline+=(--gene_positions "${first}/pqtl/gene_positions.tsv")
+    [[ ! -f "${first}/interpretation/disease_atlas.tsv" ]] || offline+=(--disease_atlas false --disease_profiles "${first}/interpretation/disease_atlas.tsv")
+fi
+run no_network "${offline[@]}"
+run no_network_again "${offline[@]}" -resume
 if grep 'Submitted process' "${folder}/no_network_again.log"; then
     echo "FAILED: -resume repeated these tasks"
     exit 1

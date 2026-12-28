@@ -764,6 +764,7 @@ The effects are for one standard deviation of a continuous exposure, or for the 
   - `<analysis>_pqtl_published.tsv`: the published variants, tested in your data, only with `--published_pqtl`
   - `<analysis>_pqtl_summary_statistics.tsv.gz`: results of single variants
   - `<analysis>_pqtl.json`: the numbers of the report
+  - `gene_positions.tsv`: the place of each gene. Give it to a later run with `--gene_positions`, if there is no network
 
 </details>
 

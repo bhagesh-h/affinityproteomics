@@ -628,6 +628,7 @@
                 "pqtl/bridged_pqtl_regions.tsv",
                 "pqtl/bridged_pqtl_summary_statistics.tsv.gz",
                 "pqtl/bridged_pqtl_swaps.tsv",
+                "pqtl/gene_positions.tsv",
                 "prediction",
                 "prediction/bridged_severity_calibration.tsv",
                 "prediction/bridged_severity_decisions.tsv",

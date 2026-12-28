@@ -717,6 +717,18 @@ Specify this when restarting a pipeline. Nextflow will use cached results from a
 
 You can also supply a run name to resume a specific run: `-resume [run-name]`. Use the `nextflow log` command to show previous run names.
 
+### Without a network
+
+Some steps download published tables, such as gene sets. If your computers have no network, run the pipeline once where there is one, and give its files to the other runs:
+
+```bash
+nextflow run bhagesh-h/affinityproteomics ... \
+    --gene_sets 'first/enrichment/collections/*.gmt' \
+    --context_annotation first/interpretation/protein_context.tsv
+```
+
+Two more files are only needed if you use these parts: `--gene_positions first/pqtl/gene_positions.tsv` for genotypes, and `--disease_profiles first/interpretation/disease_atlas.tsv` instead of `--disease_atlas`.
+
 ### `-c`
 
 Specify the path to a specific config file (this is a core Nextflow command). See the [nf-core website documentation](https://nf-co.re/usage/configuration) for more information.
