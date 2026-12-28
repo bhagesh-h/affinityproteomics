@@ -106,7 +106,7 @@
                     "quarto": "1.11.10"
                 },
                 "Workflow": {
-                    "bhagesh-h/affinityproteomics": "v0.2.0dev"
+                    "bhagesh-h/affinityproteomics": "v0.1.4"
                 }
             },
             [

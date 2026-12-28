@@ -104,7 +104,7 @@
                     "variancePartition": "1.40.2"
                 },
                 "Workflow": {
-                    "bhagesh-h/affinityproteomics": "v0.2.0dev"
+                    "bhagesh-h/affinityproteomics": "v0.1.4"
                 }
             },
             [
