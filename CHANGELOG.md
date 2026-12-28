@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Fixed`
 
 - Clear messages for damaged exports: numbers changed by a spreadsheet program, single values without their decimal sign, a wide export without its first lines, and an Excel file with several tables, of which only the first was read
+- Licence table: eleven packages were missing, and the licences of limpa and variancePartition were wrong. A test keeps it complete
 
 ## v0.1.1 - 2026-12-28
 
