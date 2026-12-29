@@ -119,6 +119,14 @@ class Results(unittest.TestCase):
         self.assertEqual(graded["evidence"].tolist(), ["B"] * 5 + [""])
         self.assertNotIn("replicated", graded)
 
+    def test_failed_checks_count_more_than_low_values(self):
+        """Low values make the size uncertain. A failed check often means that the result is wrong."""
+        self.results["percent_below_lod"] = [20.0, 30.0, 90.0, 0.0, 0.0, 0.0]
+        self.results.loc[4, "lod_check"] = "attenuated"
+        self.robust.loc[3, "result"] = "fail"
+        graded, _ = self.interpret()
+        self.assertEqual(graded["evidence"].tolist(), ["B", "C", "C", "D", "D", ""])
+
     def test_independent_study(self):
         self.robust.loc[4, "result"] = "fail"
         other = pd.DataFrame({"uniprot": ["P0", "P1", "P2", "P4"], "effect": [0.9, 0.1, -0.8, 0.9], "se": 0.2})

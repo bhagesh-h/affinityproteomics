@@ -32,13 +32,13 @@ The grade does not change a P value or the order of the results. It says how muc
 | ----- | --------------------------------------------------------- | --------------------------------------------- |
 | A     | Passed all checks and found again in an independent study | Can be reported as a finding                  |
 | B     | Passed all checks, not tested in independent data         | Report it, and say that it needs confirmation |
-| C     | One weakness, or not found again                          | Report it together with the reason            |
-| D     | Several weaknesses, or mostly below the detection limit   | Do not interpret it alone                     |
+| C     | A weakness, or not found again                            | Report it together with the reason            |
+| D     | Failed a check, or groups mixed up with the plates        | Do not interpret it alone                     |
 
 **Read the reason, not only the letter.** In made-up studies with a known answer ([validation](validation.md)), the two most frequent reasons had different meanings:
 
 - **A failed check**, for example "weaker without one of the plates": most of these results were wrong.
-- **Only values below the detection limit**: nearly all of these results were right, but the difference was too small, about 70% of the true one. The instrument cannot show how low a low value is.
+- **Only values below the detection limit**: nearly all of these results were right, but the difference was too small, about 70% of the true one. The instrument cannot show how low a low value is. In a real study with a known answer, about one in six had the wrong direction.
 
 ## An example
 

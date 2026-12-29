@@ -66,9 +66,7 @@ def grade(row, checks, flagged, poor, serious, limits):
     """Grade and reasons of one significant result."""
     weak, bad = [], []
     share = row.get("percent_below_lod")
-    if pd.notna(share) and share > limits["most_below_lod"]:
-        bad.append(f"{share:.0f}% of values below the detection limit")
-    elif pd.notna(share) and share > limits["some_below_lod"]:
+    if pd.notna(share) and share > limits["below_lod"]:
         weak.append(f"{share:.0f}% of values below the detection limit")
     if row.get("lod_check") == "sign_change" or (checks["result"] == "sign_change").any():
         bad.append("the direction changes in a check")
@@ -78,7 +76,8 @@ def grade(row, checks, flagged, poor, serious, limits):
     if row.get("lod_check") == "attenuated":
         failed.append("with values below the detection limit treated as unknown")
     if failed:
-        (bad if len(failed) >= limits["failed_checks"] else weak).append("weaker " + " and ".join(failed))
+        # Most of these results are wrong in studies with a known answer, see docs/validation.md. An independent study speaks against that
+        (weak if row.get("replicated") == "yes" else bad).append("weaker " + " and ".join(failed))
     ratio = row.get("effect_in_technical_sd")
     if pd.notna(ratio) and ratio < 1:
         weak.append("smaller than the error of one measurement")

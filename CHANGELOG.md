@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Changed`
 
 - Shared patterns that explain less than 2% of the differences in every kind of data are left out. In studies with a known answer, these were patterns that do not exist
+- **Evidence grades:** one failed check now gives the grade D instead of C, unless the protein was found again in an independent study. Many values below the detection limit alone give a C instead of a D. In studies with a known answer, 13 to 22% of the results with grade D are right, before it was 91 to 94%
 
 ### `Fixed`
 
