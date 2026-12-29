@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Validation
 
-This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27, and the later ones from version 0.1.4, 2026-12-28.
+This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27, and the later ones from version 0.1.4, 2026-12-28, and the development of version 0.1.5, 2026-12-29.
 
 ## Studies with a known answer
 
@@ -10,7 +10,7 @@ The studies are made up, so the truth of every protein is known. They are analys
 dev/validation/run.sh <empty output folder>
 ```
 
-This needs Docker, 4 CPUs and about 15 minutes. The random numbers are fixed, so a second run gives the same tables. It ends with an error if a limit is not kept.
+This needs Docker, 4 CPUs and about an hour and a half. Single checks can be named after the folder, for example `protein_groups`. The random numbers are fixed, so a second run gives the same tables. It ends with an error if a limit is not kept. At the moment this happens for `prediction` and `separation`, see [Intervals of the predictions](#intervals-of-the-predictions).
 
 | Question                                                              | Made-up data                                                  | Result                                                                                      | Limit       |
 | --------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------- |
@@ -21,6 +21,71 @@ This needs Docker, 4 CPUs and about 15 minutes. The random numbers are fixed, so
 | Can results of proteins and RNA from the same people be put together? | 500 studies for each of six cases, 100 gene sets              | 2.4 to 4.6% wrong sets. A set that both support is found in 65%, with one kind alone in 41% | 6%          |
 
 The kinds of models: ordered stages, a number, subgroups and the difference between them, two visits of each person, a group when each person has two visits, and time to an event.
+
+### Groups of proteins that rise and fall together
+
+200 made-up studies:
+
+| Question                                                            | Result | Limit        |
+| ------------------------------------------------------------------- | ------ | ------------ |
+| Are groups reported if no protein follows another?                  | 0%     | at most 5%   |
+| Are the planted groups found?                                       | 100%   | at least 90% |
+| Are groups reported that were not planted?                          | 0%     | at most 5%   |
+| P values below 0.05 if the people are shuffled                      | 3.6%   | 3 to 7%      |
+| Shuffled people: tests with a significant group                     | 4.0%   | at most 8%   |
+| Is a group found that differs by 0.8 SD between cases and controls? | 94%    | at least 90% |
+| How many of the significant groups are wrong?                       | 4.0%   | at most 6%   |
+
+The same check with real values, 92 plasma samples of 82 people on Olink Explore HT with 5,420 assays ([PAD000019](https://www.ebi.ac.uk/pride/archive/projects/PAD000019)):
+
+- Three groups were found, with 868, 231 and 130 proteins.
+- **Shuffled values:** no group in any of five repeats.
+- **Half of the people:** the search was repeated in ten halves. The first and the third group came back in all ten, with more than half of their proteins in one group. The second one came back in seven of ten. It also has the lowest value for being found again (0.56), so read such groups with care.
+- **People divided at random, 200 times:** 4.0% of the 600 P values are below 0.05, and 2.5% of the divisions have a significant group.
+
+The public file has no detection limits, so proteins that are hardly measured could not be left out. 12 samples that are not in the sample list of the study were not used.
+
+### Patterns that several kinds of data share
+
+40 made-up studies for each number of people, with proteins, RNA and metabolites. The table shows how often each planted pattern is found and gets the right name:
+
+| People | In all three | In proteins and RNA | Only in the RNA | Batch of the proteins |
+| ------ | ------------ | ------------------- | --------------- | --------------------- |
+| 15     | 70%          | 57%                 | 12%             | 5%                    |
+| 20     | 53%          | 75%                 | 20%             | 0%                    |
+| 30     | 97%          | 88%                 | 85%             | 0%                    |
+| 50     | 95%          | 88%                 | 100%            | 100%                  |
+| 100    | 93%          | 95%                 | 100%            | 100%                  |
+| 200    | 95%          | 93%                 | 100%            | 100%                  |
+
+- **About 50 people are needed.** With 30 people only three patterns are searched, so the weakest one, here the batch, is missed.
+- 1.3% of the reported patterns do not exist (limit 5%). Before patterns below 2% were left out, it was 6.8%.
+- Every batch that was found is called technical. 1.5% of the other patterns are called technical by mistake (limit 5%).
+- If no pattern is shared, none is called shared.
+
+### Intervals of the predictions
+
+**The 95% intervals of all versions up to v0.1.4 were too narrow.** Results that vary by chance looked more certain than they were. The check was made with 40 studies for each size in the separation of groups with several kinds of data, and 20 in the prediction from proteins. An interval is right if it contains the average result of all studies of the same kind:
+
+| Share of the intervals that are right | Up to v0.1.4 | Now | Ideal |
+| ------------------------------------- | ------------ | --- | ----- |
+| Separation with several kinds of data | 77%          | 91% | 95%   |
+| Prediction from proteins              | 81%          | 93% | 95%   |
+
+The intervals are better, but still a little too narrow. No method gives the right uncertainty of a cross-validation for all kinds of data ([Bengio and Grandvalet 2004](https://www.jmlr.org/papers/v5/grandvalet04a.html)). Two limits are not kept:
+
+| Question                                                           | Result   | Limit        | Kept   |
+| ------------------------------------------------------------------ | -------- | ------------ | ------ |
+| Prediction, nothing to find: interval above chance                 | 1.3%     | at most 5%   | yes    |
+| Prediction, nothing to find: "the proteins add something"          | 1.9%     | at most 5%   | yes    |
+| **Prediction, real difference: interval of the proteins is right** | **80%**  | at least 90% | **no** |
+| Separation, no difference: average AUC                             | 0.51     | 0.45 to 0.55 | yes    |
+| **Separation, no difference: interval above chance**               | **8.1%** | at most 5%   | **no** |
+| Separation, no difference: "the combination is better"             | 0%       | at most 5%   | yes    |
+
+- **Prediction with a real difference.** In small studies the chosen model depends much on who took part, and one study cannot show this. Together with a second run with other random numbers, the interval was right in 28 of 40 studies with 60 people, in 33 of 40 with 100, and in 37 of 40 with 200. The results have a note if a study has fewer than 200 people.
+- **Separation without a difference.** 10 of the 13 false alarms are from the 40 studies with 50 people. This was probably chance: in 200 other studies of the same size there were 4.5%, and in the second run of the complete check 3.1%.
+- **The combination of several kinds of data was never called better than the best single one**, although all three kinds had a small difference. The average AUC of the combination was 0.67 with 100 people and 0.76 with 200. The best single kind reached 0.76 and 0.82. A part of this advantage is not real, because the best of three is chosen with the same people: without any difference it was still 0.07 and 0.04. So `not shown` does not mean that the other kinds of data add nothing.
 
 ### Does an effect run through a protein?
 
@@ -121,7 +186,7 @@ Plasma of 144 people with more (44) or less (100) liver fibrosis, and 16 measure
 | Are the differences between the groups the same as with the values of DIA-NN? | Rank correlation 0.87 (2,274 proteins). All 25 significant proteins that could be compared have the same direction                                                                   |
 | How precise are the values?                                                   | The CV of the pooled sample is 17% for proteins that are nearly always detected, and 56% for those that are missing in most samples                                                  |
 | Do the results make sense?                                                    | 29 proteins differ. About half are enzymes of the liver that leak into the blood, such as four alcohol dehydrogenases, ASS1 and ASL. THBS2, a known sign of fibrosis, is also higher |
-| Can fibrosis be predicted?                                                    | Only a little: AUC 0.66 (0.57 to 0.74)                                                                                                                                               |
+| Can fibrosis be predicted?                                                    | Only a little: AUC 0.67 (0.55 to 0.78)                                                                                                                                               |
 | Does the comparison with 49 diseases (`--disease_atlas`) find the liver?      | **No.** Chronic liver disease is only number 14 (correlation 0.29), after infections. Only 400 of the proteins are in the atlas, and few of the enzymes that differ                  |
 
 Age, sex and the two batches of the measurement are not public, so they could not be used as covariates. The [authors](https://doi.org/10.3389/fimmu.2026.1849699) compared other groups (inflammation of the liver), so their list of proteins cannot be compared with this one.
@@ -173,7 +238,7 @@ Also made once, with made-up data and without a script in the repository:
 - **Repeated samples:** the study with CAR-T cells (PAD000041, 47 samples of 30 people) was calculated again with one mixed model for each protein, without the code of the pipeline. All 92 differences are the same, and all 62 significant proteins are significant in both.
 - **Published scores with missing proteins:** the clock `pac` was calculated for 88 samples of Explore 3072 with randomly chosen proteins left out, 500 times for each step. With 90% of the proteins the typical correlation with the full score is 0.99, with 80% 0.98 and with 50% 0.92. For this reason a score needs 90%. A single protein with a large weight can still matter more.
 - **Sentences:** a unit test reads 300 made-up results again and compares direction, size, interval and grade of each sentence with the table.
-- **Prediction:** with random outcomes the mean AUC is 0.50. If the proteins are chosen outside the cross-validation, which the pipeline never does, it is 0.84.
+- **Leaks in the prediction:** with random outcomes the mean AUC is 0.50. If the proteins are chosen outside the cross-validation, which the pipeline never does, it is 0.84.
 - **Activity from RNA:** all 160 planted cytokines found in 20 studies, none reported in 48 studies without a relation. If the mixture of blood cells differs between the samples and is not known, single false agreements appear. The report warns about it.
 - **Genotypes:** no false region in 23 studies without effects. Swapped pairs found in 5 of 5 studies with strong variants.
 - **Published variants found again:** with 4,000 made-up variants and 300 people, 40.1% were found and 40.5% were expected.
@@ -195,6 +260,7 @@ Checked with the test data and nearly all options (61 tasks):
 - **Without a network** in the containers, all tasks finish, if the files of the knowledge resources are given.
 - **With `-resume`**, only MultiQC runs again, because its page contains the name of the run.
 - **Two runs from the start** give identical files. Exceptions are MultiQC and `pipeline_info/`, which contain times.
+- **One or two CPUs** give identical results of the prediction and the mediation, the two steps that use random numbers on several CPUs.
 
 ## Not checked
 

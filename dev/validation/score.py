@@ -122,6 +122,132 @@ def mediation(folder):
     show("outcome changes the protein: the result says that the data cannot show the order", np.mean(notes), low=1)
 
 
+def protein_groups(folder):
+    groups, random, real, empty = [], [], [], []
+    for path in sorted(folder.rglob("truth.tsv")):
+        truth = pd.read_csv(path, sep="\t").set_index("feature_id")["group"]
+        found = pd.read_csv(path.parent / "study_modules.tsv", sep="\t")
+        kept = found.loc[found["kept"] == "yes", "module"].tolist()
+        if not truth.any():
+            empty.append(bool(kept))
+            continue
+        member = pd.read_csv(path.parent / "study_members.tsv", sep="\t").set_index("feature_id")["module"]
+        same = {}
+        for group in (1, 2, 3):
+            own = truth.index[truth == group]
+            for module in kept:
+                both = (member.reindex(own) == module).sum()
+                if both >= 0.8 * len(own) and both >= 0.8 * (member == module).sum():
+                    same[module] = group
+            groups.append((group, group in same.values()))
+        real.append((len(kept), len(kept) - len(same)))
+        for model in ("groups", "random0", "random1", "random2", "random3"):
+            table = pd.read_csv(path.parent / f"{model}_results.tsv", sep="\t")
+            table = table.assign(study=path.parent.name, model=model, truth=(table["feature_id"].map(same) == 1).astype(int))
+            random.append(table)
+    results = pd.concat(random, ignore_index=True)
+    shuffled, true = results[results["model"] != "groups"], results[results["model"] == "groups"]
+    show("Studies", len(real) + len(empty), digits=0)
+    show("No protein follows another: studies with a group that is kept", np.mean(empty), high=0.05)
+    show("Planted groups that are found", np.mean([found for _, found in groups]), low=0.9)
+    show("Kept groups that were not planted", sum(wrong for _, wrong in real) / sum(count for count, _ in real), high=0.05)
+    show("Shuffled people: share of P below 0.05", (shuffled["p"] < 0.05).mean(), 0.03, 0.07)
+    show("Shuffled people: tests with a significant group", shuffled.assign(hit=shuffled["fdr"] < 0.05).groupby(["study", "model"])["hit"].any().mean(), high=0.08)
+    show("Group with a difference of 0.8 SD is significant", (true.loc[true["truth"] == 1, "fdr"] < 0.05).mean(), low=0.9)
+    show("Wrong share of the significant groups", false_share(true), high=0.06)
+
+
+def patterns(folder):
+    rows, extra, trait, apart = [], [], [], []
+    for path in sorted(folder.rglob("truth.tsv")):
+        case, truth = path.parent.name, pd.read_csv(path, sep="\t").set_index("sample")
+        values = pd.read_csv(path.parent / "study_patterns.tsv", sep="\t").set_index("sample").reindex(truth.index)
+        variance = pd.read_csv(path.parent / "study_pattern_variance.tsv", sep="\t")
+        shared = set(variance.loc[variance["shared"] == "yes", "pattern"]) if len(variance) else set()
+        links = pd.read_csv(path.parent / "study_pattern_traits.tsv", sep="\t")
+        strong = links[(links["fdr"] < 0.05) & (links["percent_explained"] > 20) & (links["kind"] == "technical")] if len(links) else links
+        technical = set(strong["pattern"])
+        if len(links):
+            trait.append((links.loc[links["variable"] == "group", "fdr"] < 0.05).any())
+        if case == "nothing_shared":
+            apart.append(bool(shared))
+            continue
+        near = pd.DataFrame({name: values.corrwith(truth[name]).abs() for name in truth}) if values.shape[1] else pd.DataFrame(columns=truth.columns)
+        for name in truth:
+            match = near.index[near[name] >= 0.8]
+            right = shared if name.startswith("shared") else technical if name.startswith("batch") else set(match) - shared
+            rows.append((int(case[:3]), name, len(match) > 0, bool(set(match) & right), bool(set(match) & technical) and not name.startswith("batch")))
+        extra += [(int(case[:3]), best < 0.5) for best in near.max(axis=1)]
+    table = pd.DataFrame(rows, columns=["people", "pattern", "found", "right", "called_technical"])
+    other = pd.DataFrame(extra, columns=["people", "wrong"])
+    show("Studies", len(rows) // 4 + len(apart), digits=0)
+    for (people, name), own in table.groupby(["people", "pattern"], sort=False):
+        show(f"{people} people, {name}: found and named correctly", own["right"].mean(), digits=2)
+    for people, own in other.groupby("people"):
+        show(f"{people} people: patterns that do not exist", own["wrong"].mean())
+    show("All sizes: patterns that do not exist", other["wrong"].mean(), high=0.05)
+    others = table[table["found"] & ~table["pattern"].str.startswith("batch")]
+    show("Batch that is found, and named as technical", table[table["found"] & table["pattern"].str.startswith("batch")]["right"].mean(), low=0.95)
+    show("Other patterns that are called technical", others["called_technical"].mean(), high=0.05)
+    show("Nothing is shared: studies with a shared pattern", np.mean(apart), high=0.05)
+    show("Groups at random: studies with a pattern that differs", np.mean(trait), high=0.08)
+
+
+def around_average(table, groups):
+    """Is what the method reaches on average with this number of people inside the interval?"""
+    middle = table.groupby(groups)["value"].transform("mean")
+    return table.assign(right=table["ci_low"].le(middle) & table["ci_high"].ge(middle))
+
+
+def separation(folder):
+    rows, parts = [], []
+    for path in sorted(folder.rglob("truth.tsv")):
+        truth = pd.read_csv(path, sep="\t").iloc[0]
+        table = pd.read_csv(path.parent / "study_omics_performance.tsv", sep="\t").set_index("uses")
+        together = table.loc["all together"]
+        gain = table[table.index.str.startswith("gain over")].iloc[0]
+        rows.append((truth["case"], truth["people"], together["value"], together["ci_low"] > 0.5, gain["ci_low"] > 0))
+        table = table.reset_index()
+        table["uses"] = table["uses"].where(~table["uses"].str.startswith("gain over"), "gain")
+        parts.append(table.assign(case=truth["case"], group=truth["people"]))
+    table = pd.DataFrame(rows, columns=["case", "people", "auc", "above", "better"])
+    show("Studies", len(table), digits=0)
+    for (case, people), own in table.groupby(["case", "people"], sort=False):
+        show(f"{case}, {people} people: mean AUC of all data together", own["auc"].mean(), digits=2)
+        show(f"{case}, {people} people: interval lies above 0.5", own["above"].mean(), digits=2)
+        show(f"{case}, {people} people: 'the combination is better'", own["better"].mean(), digits=2)
+    # The errors are judged over all sizes, because one size has too few studies for a limit of 5%
+    none = table[table["case"] == "no difference"]
+    show("No difference, all sizes: mean AUC", none["auc"].mean(), 0.45, 0.55)
+    show("No difference, all sizes: interval lies above 0.5", none["above"].mean(), high=0.05)
+    show("No difference, all sizes: 'the combination is better'", none["better"].mean(), high=0.05)
+    every = around_average(pd.concat(parts, ignore_index=True), ["case", "group", "uses"])
+    show("All results: interval has the average result", every["right"].mean())
+
+
+def prediction(folder):
+    parts = []
+    for path in sorted(folder.rglob("*_performance.tsv")):
+        table = pd.read_csv(path, sep="\t")
+        parts.append(table.assign(name=path.name.removesuffix("_performance.tsv"), group=int(path.parent.name[:3])))
+    table = pd.concat(parts, ignore_index=True)
+    table["chance"] = np.where(table["uses"].str.startswith("Gain") | (table["measure"] == "R2"), 0, 0.5)
+    table["above"] = table["ci_low"] > table["chance"]
+    table = around_average(table, ["name", "group", "uses"])
+    show("Studies", len(parts), digits=0)
+    for (name, people), own in table.groupby(["name", "group"], sort=False):
+        proteins, gain = own[own["uses"] == "Proteins"], own[own["uses"] == "Gain from the proteins"]
+        show(f"{name}, {people} people: mean {proteins['measure'].iloc[0]} of the proteins", proteins["value"].mean(), digits=2)
+        show(f"{name}, {people} people: interval above chance", proteins["above"].mean(), digits=2)
+        show(f"{name}, {people} people: 'the proteins add something'", gain["above"].mean(), digits=2)
+        show(f"{name}, {people} people: interval has the average result", own["right"].mean(), digits=2)
+    none = table[table["name"] != "difference"]
+    show("Nothing to predict: interval above chance", none[none["uses"] == "Proteins"]["above"].mean(), high=0.05)
+    show("Nothing to predict: 'the proteins add something'", none[none["uses"] == "Gain from the proteins"]["above"].mean(), high=0.05)
+    show("Difference: interval has the average result", table[(table["name"] == "difference") & (table["uses"] == "Proteins")]["right"].mean(), 0.9)
+    show("All results: interval has the average result", table["right"].mean())
+
+
 if __name__ == "__main__":
     np.seterr(all="ignore")
     check, folder = sys.argv[1], Path(sys.argv[2])

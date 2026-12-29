@@ -295,6 +295,8 @@ build_design <- function(info, values, extra = NULL, loud = FALSE) {
 
 # --- methods ----------------------------------------------------------------------------------------------
 
+# A sample without the name of a person counts as a person of its own
+people_of <- function(info) length(unique(if (is.null(info[["subject_id"]])) info[["key"]] else ifelse(nzchar(info[["subject_id"]]), info[["subject_id"]], info[["key"]])))
 repeated <- function(info) length(random) > 0 && any(vapply(random, function(name) anyDuplicated(info[[name]]) > 0, logical(1)))
 
 # One row per protein and contrast. A small panel cannot show how the variance depends on the level
@@ -485,7 +487,7 @@ check_design <- function(info, design) {
     if (!is.null(subjects) && !("subject_id" %in% random) && anyDuplicated(subjects[nzchar(subjects)])) {
         fail("Model '", model[["name"]], "'", place, ": ", sum(table(subjects[nzchar(subjects)]) > 1), " people have more than one sample in this analysis. They are not independent. Add 'random: [subject_id]' or choose one time point with 'subset'.")
     }
-    if (!is.null(subjects)) check(paste0("Repeated people", place), "ok", paste(nrow(info), "samples from", length(unique(subjects)), if (repeated(info)) "people. The model accounts for the repeated measurements" else "people"))
+    if (!is.null(subjects)) check(paste0("Repeated people", place), "ok", paste(nrow(info), "samples from", people_of(info), if (repeated(info)) "people. The model accounts for the repeated measurements" else "people"))
     if (kind %in% c("binary", "categorical", "ordinal")) {
         numbers <- table(info[[model[["trait"]]]])
         check(paste0("Samples per group", place), if (min(numbers) < 10) "warning" else "ok", paste0(paste(names(numbers), numbers, sep = ": ", collapse = ", "), if (min(numbers) < 10) ". With fewer than 10 samples in a group only very large differences can be found" else ""))
@@ -928,6 +930,6 @@ first <- c("analysis", "model", "contrast", "kind", "feature_id", "uniprot", "as
 results <- results[order, c(intersect(first, names(results)), setdiff(names(results), first))]
 finish("done", "", results, robust, untested, context, c(if (changed) list(transform = model[["transform"]]), list(
     method = engine, sentence = sentence, trait = model[["trait"]], trait_type = kind, effect_label = model[["effect_label"]], unit = model[["unit"]], unit_size = model[["unit_size"]], value_unit = value_unit, samples = nrow(info),
-    people = length(unique(if (is.null(info[["subject_id"]])) info[["key"]] else info[["subject_id"]])), datasets = as.list(unique(info[["dataset"]])), accounted_for = as.list(used), modifier = modifier, fdr = FDR, min_effect = min_effect,
+    people = people_of(info), datasets = as.list(unique(info[["dataset"]])), accounted_for = as.list(used), modifier = modifier, fdr = FDR, min_effect = min_effect,
     checked = if (is.null(robust)) 0 else length(unique(robust[["feature_id"]]))
 )), shown, noise)

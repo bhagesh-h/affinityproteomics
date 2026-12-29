@@ -12,6 +12,25 @@ write_tsv <- function(table, name) {
     table[numbers] <- lapply(table[numbers], function(x) ifelse(is.na(x), NA, formatC(x, digits = 6, format = "g", width = 1)))
     write.table(table, paste0(PREFIX, name), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
 }
+# 95% interval of a result of repeated cross-validation, from the results of the single folds. The training people of the folds are
+# mostly the same, so the folds agree more than new studies would. The second part of the sum corrects this (Nadeau and Bengio 2003,
+# https://doi.org/10.1023/A:1024068626366). Drawing the predicted people again would leave this out, and the interval would be too narrow
+interval_of_folds <- function(value, folds, number, range = c(-Inf, Inf)) {
+    folds <- folds[is.finite(folds)]
+    if (length(folds) < 2) return(c(NA_real_, NA_real_))
+    half <- qt(0.975, length(folds) - 1) * sqrt((1 / length(folds) + 1 / (number - 1)) * var(folds))
+    pmin(pmax(value + c(-half, half), range[1]), range[2])
+}
+# Work with random numbers on several CPUs. Each piece has its own start value, so the number of CPUs does not change the results
+in_parallel <- function(pieces, work, cpus) {
+    starts <- sample.int(.Machine[["integer.max"]], length(pieces))
+    before <- get(".Random.seed", globalenv())
+    on.exit(assign(".Random.seed", before, globalenv()))
+    parallel::mclapply(seq_along(pieces), function(k) {
+        set.seed(starts[k])
+        work(pieces[[k]])
+    }, mc.cores = cpus)
+}
 numeric_or_na <- function(x) suppressWarnings(as.numeric(x))
 notes <- character()
 note <- function(...) notes <<- c(notes, paste0(...))

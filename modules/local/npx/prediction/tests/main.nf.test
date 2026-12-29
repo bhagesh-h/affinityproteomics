@@ -89,6 +89,26 @@ nextflow_process {
         }
     }
 
+    test("study - the number of CPUs does not change the result") {
+        config "./nextflow.config"
+        when {
+            process {
+                """
+                def model = new org.yaml.snakeyaml.Yaml().load(file("${projectDir}/tests/data/cases/models_study.yml", checkIfExists: true).text).find { entry -> entry.name == 'group_v1' }.findAll { key, _value -> key != 'random' }
+                input[0] = channel.of('one_cpu', 'two_cpus').map { id -> [[id: id], file("${projectDir}/tests/data/cases/study.parquet", checkIfExists: true), model] }
+                input[1] = file("${projectDir}/tests/data/cases/study_samples.tsv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assert process.success
+            // Everything but the name of the analysis
+            def content = { id -> (process.out.people + process.out.performance + process.out.proteins + process.out.panels).findAll { entry -> entry[0].id == id }.collect { entry -> path(entry[2]).text.replace(id, 'study') } }
+            assert content('one_cpu').size() == 4
+            assert content('one_cpu') == content('two_cpus')
+        }
+    }
+
     test("study - stub") {
         options "-stub"
         when {

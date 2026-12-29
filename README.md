@@ -19,7 +19,7 @@ Documentation website: [bhagesh-h.github.io/affinityproteomics](https://bhagesh-
 - **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
 - **What you get:** a list of everything that could disturb the analysis, with advice for each finding, the values in one common format, and a study report that answers your questions in sentences and says how far each result can be trusted.
 
-> **Status:** v0.1.4. Do not use v0.1.0, it could overwrite your own files, see the [changelog](CHANGELOG.md). Options and tables can still change before v1.0.0. All steps below work and are tested with made-up studies and public data. The genetic steps have not been checked on a real study yet, see [Validation](docs/validation.md).
+> **Status:** v0.1.4. Do not use v0.1.0, it could overwrite your own files. In all versions up to v0.1.4 the 95% intervals of the predictions are too narrow. Both are explained in the [changelog](CHANGELOG.md). Options and tables can still change before v1.0.0. All steps below work and are tested with made-up studies and public data. The genetic steps have not been checked on a real study yet, see [Validation](docs/validation.md).
 
 Each station on the map is a tool or a data resource. A line shows the way of one kind of input. Sections 1 to 3 and the quality report are the main analysis of Olink data. All other sections are optional, see [What runs, and what is optional](docs/usage.md#what-runs-and-what-is-optional).
 
