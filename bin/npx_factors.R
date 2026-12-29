@@ -65,8 +65,11 @@ again <- rowMeans(vapply(seq_len(RUNS), function(turn) {
 variance <- get_variance_explained(best)[["r2_per_factor"]][[1]]
 stable <- again >= 0.5
 if (any(!stable)) note(sum(!stable), " of ", length(stable), " patterns did not come back in parts of the people and are left out")
-if (!any(stable)) note("No pattern was stable")
-keep <- which(stable)
+# A pattern that explains less than this in every kind of data counts nowhere. Such weak patterns can come back by chance
+weak <- apply(variance, 1, max) < SHARED
+if (any(stable & weak)) note(sum(stable & weak), " of ", sum(stable), " stable patterns are left out, because they explain less than ", SHARED, "% of the differences in every kind of data")
+keep <- which(stable & !weak)
+if (!length(keep)) note("No pattern was stable and strong enough")
 short <- paste0("pattern_", seq_along(keep))
 weights <- get_weights(best)
 top <- do.call(rbind, lapply(seq_along(keep), function(k) do.call(rbind, lapply(names(data), function(name) {

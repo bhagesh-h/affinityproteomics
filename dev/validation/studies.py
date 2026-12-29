@@ -44,7 +44,7 @@ def write(folder, values, samples, models, truth, lod=None):
     long = pd.DataFrame(
         {
             "dataset": "study", "sample_id": np.repeat(samples["sample_id"], proteins), "sample_type": "SAMPLE", "assay_type": "assay",
-            "feature_id": ids * people, "uniprot": ids * people, "assay": ids * people, "panel": "Explore", "plate_id": np.repeat(samples["plate"], proteins),
+            "feature_id": ids * people, "uniprot": ids * people, "assay": ids * people, "panel": "Explore", "block": "", "plate_id": np.repeat(samples["plate"], proteins),
             "value": values.ravel(), "unit": "NPX", "below_lod": values.ravel() < np.tile(lod, people), "lod": np.tile(lod, people), "use": True,
         }
     )  # fmt: skip
@@ -201,7 +201,93 @@ def mediation(rng, folder):
         write(folder / name.replace(" ", "_"), values, samples, [model], truth)
 
 
-STUDIES = {"no_effect": 200, "known_effects": 100, "uneven_plates": 50, "kinds_of_models": 40, "two_kinds_of_data": 1, "mediation": 300}
+def protein_groups(rng, folder):
+    """Three groups of 25 proteins that rise and fall together, one of them higher in the cases. In every second study no protein follows another."""
+    people, planted = 100, folder.name[-1] in "02468"
+    samples = people_table(rng, people)
+    case = (samples["group"] == "case").to_numpy()
+    follows = rng.normal(0, 1, (people, 3)) + np.outer(case, [0.8, 0, 0])
+    member = np.repeat([0, 1, 2, 3], [25, 25, 25, PROTEINS - 75])
+    size = np.where(member[:, None] == np.arange(3), rng.uniform(0.4, 0.8, (PROTEINS, 1)), 0) * planted
+    plate = samples["plate"].str[-1].astype(int).to_numpy() - 1
+    values = rng.uniform(2, 8, PROTEINS) + rng.normal(0, 0.6, (people, PROTEINS)) + rng.normal(0, 0.3, (4, PROTEINS))[plate] + follows @ size.T
+    truth = pd.DataFrame({"feature_id": names(PROTEINS), "group": np.where((member < 3) & planted, member + 1, 0)})
+    models = [BASE | {"name": "groups"}]
+    for turn in range(4):
+        samples[f"random{turn}"] = rng.permutation(samples["group"])
+        models.append(BASE | {"name": f"random{turn}", "trait": f"random{turn}"})
+    write(folder, values, samples, models, truth)
+
+
+def write_kinds(folder, blocks, samples, truth):
+    folder.mkdir(parents=True)
+    for name, values in blocks.items():
+        table = pd.DataFrame(values.T.round(4), columns=samples["sample"], index=[f"{name}{index}" for index in range(values.shape[1])])
+        table.to_csv(folder / f"study_block_{name}.tsv.gz", sep="\t", index_label="feature")
+    samples.to_csv(folder / "samples.tsv", sep="\t", index=False)
+    truth.to_csv(folder / "truth.tsv", sep="\t", index=False)
+
+
+KINDS = {"proteins": 300, "rna": 1000, "metabolites": 100}
+
+
+def patterns(rng, folder):
+    """Patterns in several kinds of data, in one kind only, and from the two batches of the proteins. The last case has none that is shared."""
+    where = {"shared by all": KINDS, "shared by two": ["proteins", "rna"], "only in the RNA": ["rna"], "batch of the proteins": ["proteins"]}
+    alone = {"only in the proteins": ["proteins"], "only in the RNA": ["rna"], "only in the metabolites": ["metabolites"]}
+    for name, people, plan in [(f"{people:03d}_people", people, where) for people in (15, 20, 30, 50, 100, 200)] + [("nothing_shared", 50, alone)]:
+        samples = people_table(rng, people)
+        batch = rng.permutation(np.arange(people) % 2)
+        samples = samples.assign(sample=samples["sample_id"], plate=np.where(batch == 1, "Plate2", "Plate1"))
+        truth = pd.DataFrame({pattern: 2.0 * batch - 1 if "batch" in pattern else rng.standard_normal(people) for pattern in plan})
+        blocks = {}
+        for kind, features in KINDS.items():
+            blocks[kind] = rng.normal(0, 1, (people, features))
+            for pattern, kinds in plan.items():
+                if kind in kinds:
+                    # A fifth of the features follows the pattern, which explains 20 to 50% of their differences
+                    size = rng.uniform(0.5, 1, features) * rng.choice([-1, 1], features) * (rng.random(features) < 0.2)
+                    blocks[kind] += np.outer(truth[pattern], size)
+        write_kinds(folder / name, blocks, samples, truth.assign(sample=samples["sample"]))
+
+
+def separation(rng, folder):
+    """Two groups that no kind of data can separate, or that ten features of each kind separate a little."""
+    for people in (30, 50, 100, 200):
+        for name, difference in (("no difference", 0), ("difference in every kind of data", 0.5)):
+            samples = people_table(rng, people)
+            samples = samples.assign(sample=samples["sample_id"])
+            case = (samples["group"] == "case").to_numpy()
+            pattern = rng.standard_normal(people)
+            blocks = {}
+            for kind, features in KINDS.items():
+                blocks[kind] = rng.normal(0, 1, (people, features)) + np.outer(pattern, 0.7 * (rng.random(features) < 0.2)) + difference * np.outer(case, np.arange(features) < 10)
+            target = folder / f"{people:03d}_{name.replace(' ', '_')}"
+            write_kinds(target, blocks, samples, pd.DataFrame({"people": [people], "case": [name]}))
+            (target / "groups.model.json").write_text(json.dumps(BASE | {"name": "groups", "prediction": True}))
+
+
+def prediction(rng, folder):
+    """Traits that the proteins cannot predict, of three kinds, and two groups that differ in 20 proteins by half an SD."""
+    for people in (60, 100, 200):
+        samples = people_table(rng, people)
+        case = (samples["group"] == "case").to_numpy()
+        # Independent of the group, of the proteins and of the age
+        samples["random"], samples["number"] = rng.permutation(samples["group"]), rng.normal(0, 1, people).round(4)
+        samples["years"], samples["event"] = rng.exponential(5, people).round(3) + 0.01, (rng.random(people) < 0.6).astype(int)
+        values = levels(rng, people) + 0.4 * np.outer(case, np.arange(PROTEINS) < 20)
+        own = {"covariates": ["age"], "prediction": True}
+        models = [
+            BASE | own | {"name": "difference"},
+            BASE | own | {"name": "no_groups", "trait": "random"},
+            {"name": "no_number", "trait": "number", "trait_type": "continuous", "question": "Known answer"} | own,
+            {"name": "no_time", "trait_type": "survival", "time": "years", "event": "event", "question": "Known answer"} | own,
+        ]
+        # The time to an event needs many minutes for each study with 200 people
+        write(folder / f"{people:03d}_people", values, samples, models[: 4 if people < 200 else 3], pd.DataFrame({"people": [people]}))
+
+
+STUDIES = {"no_effect": 200, "known_effects": 100, "uneven_plates": 50, "kinds_of_models": 40, "two_kinds_of_data": 1, "mediation": 300, "protein_groups": 200, "patterns": 40, "separation": 40, "prediction": 20}
 
 if __name__ == "__main__":
     check, output = sys.argv[1], Path(sys.argv[2])
