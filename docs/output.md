@@ -646,7 +646,7 @@ Three predictions are compared: the clinical variables alone, the proteins alone
 - The table of the final model has the weight for one standard deviation. `center` and `spread` are the mean and the standard deviation of the study.
 - The draft for the checklist is not a finished text. It says which data, methods and numbers belong to which item. The original items explain what readers need to know about each of them.
 
-The interval describes the people who were drawn, not the choice of the study. A prediction is usually worse in another hospital or population.
+**The 95% intervals.** In the cross-validation they come from the results of the single folds. The trainings of the folds share most of their people, so the folds agree more than new studies would. The interval is made wider for this, after [Nadeau and Bengio 2003](https://doi.org/10.1023/A:1024068626366). For datasets that were not used for the training, the people are drawn again (bootstrap), because the model is fixed there. No interval contains the choice of the study: a prediction is usually worse in another hospital or population.
 
 ## Other data
 
@@ -668,8 +668,8 @@ The interval describes the people who were drawn, not the choice of the study. A
 
 - **Pairs.** The correlation of ranks after age, sex and the shares of the blood cells were taken out. With several visits, the first sample of each person is used. Proteins in plasma come from many tissues, and RNA from blood cells only. No agreement does not mean that one of the values is wrong.
 - **Swapped samples.** The pairs that agree best are used as a fingerprint. Two samples are `probably swapped` if each fits best to the other one, and if this is 100 times more likely than no swap, after counting how many swaps are possible. `evidence` is the logarithm (base 10) of this ratio. `does not fit` means that a sample fits much better to somebody else, but not the other way round. With few or weak pairs a swap can stay unnoticed. Nothing is changed.
-- **Shared patterns.** [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) finds them without the groups. The analysis is repeated five times with 80% of the people, and only patterns that come back in at least half of them are kept (`came_back`). `shared` is `yes` if the pattern explains at least 2% of the differences in two or more kinds of data. The others belong to one kind of data only. When a pattern is compared with a trait, each person counts once. A pattern that mainly follows the plate or the dataset is technical.
-- **Groups.** [DIABLO](https://doi.org/10.1093/bioinformatics/bty1054) chooses a few features of each kind of data. All choices are made without the people who are predicted. If the interval of the gain contains 0, the best single kind of data is enough.
+- **Shared patterns.** [MOFA2](https://doi.org/10.1186/s13059-020-02015-1) finds them without the groups. The analysis is repeated five times with 80% of the people, and only patterns that come back in at least half of them are kept (`came_back`). A pattern that explains less than 2% of the differences in every kind of data is left out. `shared` is `yes` if the pattern explains at least 2% of the differences in two or more kinds of data. The others belong to one kind of data only. When a pattern is compared with a trait, each person counts once. A pattern that mainly follows the plate or the dataset is technical.
+- **Groups.** [DIABLO](https://doi.org/10.1093/bioinformatics/bty1054) chooses a few features of each kind of data. All choices are made without the people who are predicted. The intervals are calculated as in the [prediction](#prediction). If the interval of the gain contains 0, it is not shown that several kinds of data are better than the best single one.
 
 The 2,000 features with the largest differences between people are used for the patterns and groups, so that a kind of data does not win only because it has more features.
 

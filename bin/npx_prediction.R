@@ -15,7 +15,7 @@ suppressPackageStartupMessages(library(survival))
 source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))), "npx_common.R"))
 FOLDS <- as.integer(option("folds", "5"))
 REPEATS <- as.integer(option("repeats", "5"))
-RESAMPLES <- 500 # for the intervals
+RESAMPLES <- 500 # for the intervals in datasets that were not used for the training
 SMALLEST <- 20 # people in the smaller group, or events
 ALPHAS <- c(0.5, 1) # mixture of the elastic net, 1 is the lasso
 SIZES <- c(1, 2, 3, 5, 10, 20, 50) # proteins in a small panel
@@ -174,14 +174,14 @@ fit_all <- function(i) sapply(used, function(name) if (name == "clinical") fit_c
 training <- which(!held)
 jobs <- expand.grid(fold = seq_len(FOLDS), turn = seq_len(REPEATS))
 folds <- lapply(seq_len(REPEATS), function(turn) make_folds(training, FOLDS))
-done <- parallel::mclapply(seq_len(nrow(jobs)), function(j) {
+done <- in_parallel(seq_len(nrow(jobs)), function(j) {
     out <- training[folds[[jobs[["turn"]][j]]] == jobs[["fold"]][j]]
     inside <- setdiff(training, out)
     fits <- fit_all(inside)
     entered <- entry_order(inside, best == "both")
     panels <- lapply(sizes, function(size) predicted(fit_panel(inside, head(entered, size), best == "both"), out))
     list(out = out, entered = entered, panels = panels, predicted = c(lapply(fits, predicted, out), list(forest = fit_forest(inside, out, SEED + j))), chosen = colnames(X)[(if (is.null(fits[["both"]])) fits[["proteins"]][["beta"]] else fits[["both"]][["beta"]][-seq_len(ncol(Z))]) != 0])
-}, mc.cores = CPUS)
+}, CPUS)
 broken <- vapply(done, inherits, TRUE, "try-error")
 if (any(broken)) stop(done[[which(broken)[1]]])
 # One column for each repeat
@@ -200,17 +200,40 @@ quality <- function(y, x, strata) {
 }
 measure <- c(binary = "AUC", continuous = "R2", survival = "C-index")[[kind]]
 over_repeats <- function(all, i) mean(vapply(seq_len(ncol(all)), function(turn) quality(rows(outcome, i), all[i, turn], fold_of[i, turn]), 0), na.rm = TRUE)
+# The same for every fold of every repeat. R2 is the ratio of two sums, and a fold has too few people for it. Its linear form is used,
+# in which people who are far from the mean count for both sums. The mean over folds of the same size is the R2 of all people
+over_folds <- function(all, i) {
+    if (kind == "continuous") {
+        far <- (outcome - mean(outcome[i]))^2
+        spread <- mean(far[i])
+    }
+    unlist(lapply(seq_len(REPEATS), function(turn) vapply(seq_len(FOLDS), function(fold) {
+        at <- i[fold_of[i, turn] == fold]
+        if (length(at) < 2) return(NA_real_)
+        if (kind == "continuous") {
+            left <- mean((outcome[i] - all[i, turn])^2) / spread
+            return(1 - left - mean((outcome[at] - all[at, turn])^2 - left * far[at]) / spread)
+        }
+        quality(rows(outcome, at), all[at, turn], rep(1L, length(at)))
+    }, 0)))
+}
+RANGE <- c(if (kind == "continuous") -Inf else 0, 1)
 performance <- function(all, i, validation) {
-    # People are drawn again with repetition, the same for all models, so that the difference has an interval as well
-    draws <- lapply(seq_len(RESAMPLES), function(b) i[sample.int(length(i), replace = TRUE)])
     values <- sapply(names(all), function(name) over_repeats(all[[name]], i))
-    drawn <- do.call(rbind, parallel::mclapply(draws, function(draw) vapply(all, over_repeats, 0, draw), mc.cores = CPUS))
-    interval <- function(x) unname(quantile(x, c(0.025, 0.975), na.rm = TRUE))
+    if (validation == INTERNAL) {
+        drawn <- sapply(all, over_folds, i)
+        interval <- function(x, value, range = c(-Inf, Inf)) interval_of_folds(value, x, FOLDS, range)
+    } else {
+        # The model is fixed here. People are drawn again with repetition, the same for all models, so that the difference has an interval as well
+        draws <- lapply(seq_len(RESAMPLES), function(b) i[sample.int(length(i), replace = TRUE)])
+        drawn <- do.call(rbind, parallel::mclapply(draws, function(draw) vapply(all, over_repeats, 0, draw), mc.cores = CPUS))
+        interval <- function(x, ...) unname(quantile(x, c(0.025, 0.975), na.rm = TRUE))
+    }
     table <- data.frame(analysis = analysis, model = model[["name"]], validation = validation, uses = unname(NAMES[names(all)]), measure = measure, value = unname(values), ci_low = NA_real_, ci_high = NA_real_, people = length(i))
-    for (k in seq_along(all)) table[k, c("ci_low", "ci_high")] <- interval(drawn[, k])
+    for (k in seq_along(all)) table[k, c("ci_low", "ci_high")] <- interval(drawn[, k], values[[k]], RANGE)
     difference <- function(name, more, less) {
         if (!all(c(more, less) %in% names(all))) return(NULL)
-        gain <- interval(drawn[, more] - drawn[, less])
+        gain <- interval(drawn[, more] - drawn[, less], values[[more]] - values[[less]])
         data.frame(analysis = analysis, model = model[["name"]], validation = validation, uses = name, measure = measure, value = unname(values[more] - values[less]), ci_low = gain[1], ci_high = gain[2], people = length(i))
     }
     rbind(table, difference("Gain from the proteins", "both", "clinical"), difference("Gain from the random forest", "forest", best))
@@ -286,13 +309,12 @@ small <- lapply(seq_along(sizes), function(k) {
     all
 })
 compared <- c(small, guess[best])
-draws <- lapply(seq_len(RESAMPLES), function(b) training[sample.int(length(training), replace = TRUE)])
 values <- vapply(compared, over_repeats, 0, training)
-drawn <- do.call(rbind, parallel::mclapply(draws, function(draw) vapply(compared, over_repeats, 0, draw), mc.cores = CPUS))
+folded <- vapply(compared, over_folds, numeric(FOLDS * REPEATS), training)
 full <- length(compared)
-limits <- function(M) t(apply(M, 2, quantile, c(0.025, 0.975), na.rm = TRUE))
-alone <- limits(drawn)
-lost <- limits(drawn[, full] - drawn)
+limits <- function(M, value, ...) t(vapply(seq_along(value), function(k) interval_of_folds(value[[k]], M[, k], FOLDS, ...), c(0, 0)))
+alone <- limits(folded, values, RANGE)
+lost <- limits(folded[, full] - folded, values[full] - values)
 panels <- data.frame(model = model[["name"]], proteins = c(sizes, NA), uses = c(rep("small panel", length(sizes)), "elastic net of all proteins"), measure = measure, value = values, ci_low = alone[, 1], ci_high = alone[, 2], loss = values[full] - values, loss_low = lost[, 1], loss_high = lost[, 2])
 useful <- if ("clinical" %in% used) results[results[["uses"]] == "Gain from the proteins" & results[["validation"]] == INTERNAL, "ci_low"] > 0 else panels[["ci_low"]][full] > if (kind == "continuous") 0 else 0.5
 few <- if (useful) which(panels[["loss"]][-full] <= LOSS)[1] else NA
@@ -365,6 +387,7 @@ if (kind != "continuous" && pick(NAMES[[best]])[["value"]] > 0.98) {
 } else if (is.finite(slope) && (slope < 0.8 || slope > 1.25)) note("The predicted values are too ", if (slope < 0.8) "extreme" else "close to each other", " (calibration slope ", number(slope), ", ideal is 1)")
 if (kind == "binary") note("The predicted probabilities belong to the mixture of groups in this study. If the groups were chosen, as in a case-control study, they are not the risk of a person in the population")
 if (length(unique(people[["dataset"]])) > 1) note("The datasets were connected with samples of all people before the validation. This step does not know the trait")
+if (length(training) < 200) note("With fewer than 200 people the chosen model depends much on who took part. The true uncertainty is often larger than the intervals of the cross-validation")
 note("For research only, not for decisions about patients")
 
 # --- a draft for the report of the study ------------------------------------------------------------------------
@@ -414,7 +437,7 @@ tripod <- function() {
         "- **12b, handling of the predictors:** each predictor has a linear effect. Mean and standard deviation come from the people of the training only",
         paste0("- **12c, type of the model:** elastic net (glmnet ", packageVersion("glmnet"), "). The mixture (", paste(ALPHAS, collapse = " or "), ") and the strength of the penalty were chosen with 10 parts of the training", if (ncol(Z)) ". The clinical variables have no penalty", ". All steps were repeated in each part of the cross-validation. For comparison: a random forest (ranger ", packageVersion("ranger"), ") with ", TREES, " trees", if (kind == "survival") ", split at the best of 5 random places", ", and the other settings as given by the package"),
         if (nrow(across)) "- **12d, differences between the datasets:** each dataset was predicted by a model of the others",
-        paste0("- **12e, measures:** ", measure, " with a 95% interval from ", RESAMPLES, " samples of the people (bootstrap)", if (kind == "binary") ", calibration and net benefit" else " and calibration", if (ncol(Z)) ". The model with proteins is compared with the clinical variables alone"),
+        paste0("- **12e, measures:** ", measure, " with a 95% interval from the results of the folds, corrected for the people that the trainings have in common (Nadeau and Bengio 2003)", if (kind == "binary") ", calibration and net benefit" else " and calibration", if (ncol(Z)) ". The model with proteins is compared with the clinical variables alone", if (any(results[["validation"]] != INTERNAL)) paste0(". In datasets that were not used for the training, the interval is from ", RESAMPLES, " samples of the people (bootstrap)")),
         if (tested) "- **12f and 24, updating:** the model was not changed after the evaluation",
         if (kind == "binary") "- **13, class imbalance:** no method was used",
         paste0("- **14, fairness:** no method was used. ", if (is.null(subgroups)) "The study has no groups by sex or age that are large enough for a separate result" else paste0("The performance by sex or age is in ", file("subgroups"))),

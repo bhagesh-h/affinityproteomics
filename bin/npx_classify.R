@@ -92,14 +92,16 @@ within <- function(x, i, turn) {
     sum(vapply(parts, function(at) auc(group[at], x[at]), 0) * size) / sum(size)
 }
 over <- function(name, i) mean(vapply(seq_len(REPEATS), function(turn) within(values[[name]][, turn], i, turn), 0))
-draws <- lapply(1:500, function(b) sample.int(length(group), replace = TRUE))
 found <- vapply(names(sets), function(name) over(name, seq_along(group)), 0)
-drawn <- vapply(names(sets), function(name) vapply(draws, function(i) over(name, i), 0), numeric(500))
+# One row for each fold of each repeat
+each <- sapply(names(sets), function(name) unlist(lapply(seq_len(REPEATS), function(turn) vapply(split(seq_along(group), folds[[turn]]), function(at) auc(group[at], values[[name]][at, turn]), 0))))
 single <- names(blocks)[which.max(found[names(blocks)])]
-limits <- function(x) unname(quantile(x, c(0.025, 0.975), na.rm = TRUE))
-performance <- do.call(rbind, lapply(names(sets), function(name) data.frame(uses = name, measure = "AUC", value = found[[name]], ci_low = limits(drawn[, name])[1], ci_high = limits(drawn[, name])[2], people = length(group))))
-gain <- limits(drawn[, "all together"] - drawn[, single])
+performance <- do.call(rbind, lapply(names(sets), function(name) {
+    limits <- interval_of_folds(found[[name]], each[, name], FOLDS, c(0, 1))
+    data.frame(uses = name, measure = "AUC", value = found[[name]], ci_low = limits[1], ci_high = limits[2], people = length(group))
+}))
 difference <- found[["all together"]] - found[[single]]
+gain <- interval_of_folds(difference, each[, "all together"] - each[, single], FOLDS)
 performance <- rbind(performance, data.frame(uses = paste("gain over", single), measure = "AUC", value = difference, ci_low = gain[1], ci_high = gain[2], people = length(group)))
 features <- do.call(rbind, lapply(names(blocks), function(name) {
     often <- sort(table(unlist(lapply(chosen, `[[`, name))), decreasing = TRUE)
@@ -107,7 +109,7 @@ features <- do.call(rbind, lapply(names(blocks), function(name) {
 }))
 features <- features[order(-features[["chosen_percent"]], features[["data"]], features[["feature"]], method = "radix"), ]
 number <- function(x) formatC(x, digits = 2, format = "f")
-sentence <- paste0("All kinds of data together reached an AUC of ", number(found[["all together"]]), ". The best single one, ", single, ", reached ", number(found[[single]]), ". ", if (gain[1] > 0) "The combination is better." else "It is not shown that the combination is better, so the single one is enough.")
+sentence <- paste0("All kinds of data together reached an AUC of ", number(found[["all together"]]), ". The best single one, ", single, ", reached ", number(found[[single]]), ". ", if (gain[1] > 0) "The combination is better." else "It is not shown that the combination is better.")
 note("Only validated inside this study. In other people a prediction is usually worse")
 note("For research only, not for decisions about patients")
 finish("done", "", performance, features, list(sentence = sentence, people = length(group), best_single = single))

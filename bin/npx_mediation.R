@@ -113,7 +113,7 @@ effects <- function(i, j) {
 chosen <- which(results[["fdr"]] < FDR)
 chosen <- chosen[order(results[["p"]][chosen])][seq_len(min(MOST, length(chosen)))]
 if (length(chosen) < sum(results[["fdr"]] < FDR)) note("The size of the effect was calculated for the ", MOST, " ", THINGS, " with the smallest P values")
-found <- parallel::mclapply(chosen, function(j) {
+found <- in_parallel(chosen, function(j) {
     ok <- which(!is.na(X[, j]))
     now <- effects(ok, j)
     drawn <- vapply(seq_len(DRAWS), function(k) effects(ok[sample.int(length(ok), replace = TRUE)], j), numeric(4))
@@ -125,7 +125,7 @@ found <- parallel::mclapply(chosen, function(j) {
         indirect_effect = now[["indirect"]], indirect_low = limits[1, "indirect"], indirect_high = limits[2, "indirect"], direct_effect = now[["direct"]], total_effect = now[["total"]], total_low = limits[1, "total"], total_high = limits[2, "total"],
         percent_through_protein = if (limits[1, "total"] * limits[2, "total"] > 0 && now[["indirect"]] * now[["total"]] > 0) min(100, 100 * now[["indirect"]] / now[["total"]]) else NA_real_, e_value = e_value(now[["ratio"]]), e_value_of_interval = e_value(edge)
     )
-}, mc.cores = CPUS)
+}, CPUS)
 broken <- vapply(found, inherits, TRUE, "try-error")
 if (any(broken)) stop(found[[which(broken)[1]]])
 more <- c("indirect_effect", "indirect_low", "indirect_high", "direct_effect", "total_effect", "total_low", "total_high", "percent_through_protein", "e_value", "e_value_of_interval")
