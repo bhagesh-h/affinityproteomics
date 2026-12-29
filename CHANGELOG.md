@@ -3,6 +3,23 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.1.5dev
+
+### `Added`
+
+- Checks with made-up studies whose answer is known for the protein groups, the shared patterns and the separation of the groups in several kinds of data, and the prediction (`dev/validation/run.sh`)
+- A note for a prediction with fewer than 200 people, because its uncertainty is often larger than the intervals say
+
+### `Changed`
+
+- Shared patterns that explain less than 2% of the differences in every kind of data are left out. In studies with a known answer, these were patterns that do not exist
+
+### `Fixed`
+
+- **The 95% intervals of the predictions were too narrow in all versions up to v0.1.4**, for the prediction from proteins and for the separation of the groups with several kinds of data. They did not contain the uncertainty of the training. The results themselves (AUC, R2 and C-index) are the same, but three statements depend on the intervals and can change: that the proteins add something to the clinical variables, that the combination of several kinds of data is better, and whether a small panel is reported. The list of proteins of the final model can change slightly, because other random numbers are used
+- The number of CPUs changed the results of the prediction slightly (in one study the AUC was 0.652 to 0.665), and the intervals of the mediation. Now every number of CPUs gives the same results
+- Samples without the name of a person counted as one person together, in the number of people of the association and in the share of each trait. The P values are not affected
+
 ## v0.1.4 - 2026-12-28
 
 ### `Added`
