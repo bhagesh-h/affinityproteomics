@@ -175,7 +175,7 @@ if (!length(args[["experiment"]])) {
 
 # --- share of each trait ---------------------------------------------------------------------------------------------
 
-person <- if (!is.null(info[["subject_id"]]) && anyDuplicated(info[["subject_id"]][nzchar(info[["subject_id"]])])) factor(info[["subject_id"]]) else NULL
+person <- if (!is.null(info[["subject_id"]]) && anyDuplicated(info[["subject_id"]][nzchar(info[["subject_id"]])])) factor(ifelse(nzchar(info[["subject_id"]]), info[["subject_id"]], colnames(values))) else NULL
 parts <- known
 if (!is.null(person) && nlevels(person) < nrow(info)) parts[["person"]] <- person
 full <- Reduce(`&`, lapply(parts, function(x) !is.na(x)), rep(TRUE, nrow(info)))
