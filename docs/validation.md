@@ -118,19 +118,20 @@ The model for low values helps only a little, because the background also change
 
 ### Do the grades mean something?
 
-The plan was that the share of right results falls from grade B to C to D. **It does not:** 96%, 83% and 93%. The reason for the grade explains why:
+Yes, since version 0.1.5. The table shows the share of right results for each grade. The first column has the studies of `known_effects`. The second and third have 100 other studies each, made after the rules were chosen. The last one is a real study, human plasma diluted with chicken plasma, where the values of all human proteins should follow the amount of human plasma. The first and the last were used to choose the rules, so the second and third are the real test:
 
-| Reason                                | Results | Right | Size of the right ones |
-| ------------------------------------- | ------- | ----- | ---------------------- |
-| None (grade B)                        | 1,810   | 96%   | 0.92                   |
-| Only values below the detection limit | 1,769   | 96%   | 0.70                   |
-| A failed check                        | 221     | 21%   | 0.55                   |
+| Grade | 100 studies, 100 people | 100 new studies, 100 people | 100 new studies, 50 people | [Real dilution](https://www.ebi.ac.uk/pride/archive/projects/PAD000002) |
+| ----- | ----------------------- | --------------------------- | -------------------------- | ----------------------------------------------------------------------- |
+| B     | 96% of 1,810            | 95% of 1,849                | 94% of 875                 | 100% of 193                                                             |
+| C     | 96% of 1,769            | 95% of 1,816                | 97% of 873                 | 85% of 2,310                                                            |
+| D     | **21%** of 221          | **13%** of 272              | **22%** of 100             | **50%** of 151                                                          |
 
-- A failed check is a strong sign of a wrong result. Only 1.3% of the right results failed one.
-- Assays that failed on one plate gave 187 wrong results. 94% of them got the grade C or D.
-- Low values make the size wrong, not the direction. In these studies low values are only compressed. In real samples other substances can also change them, and then the direction can be wrong too. For this reason they still limit the grade.
+- **Up to v0.1.4 the grade D meant little.** 93% of these results were right, and only 83% of those with grade C. More than half of the values below the detection limit gave a D, but one failed check only a C. Now every failed check gives a D, and low values alone give a C.
+- About 1% of the right results fail a check and get a D.
+- 90% of the wrong results from assays that failed on one plate get a D.
+- **Grade C is not a sign of a wrong result in the made-up studies.** There, low values make the difference smaller, to 70% of the true one, but keep its direction. In the real dilution 15% have the wrong direction, so the grade C is still needed.
 
-The share of right results depends on how many failed assays a study has, so 21% is not a number for your study.
+The share of right results depends on how many failed assays a study has, so these are not numbers for your study.
 
 ## Public data
 

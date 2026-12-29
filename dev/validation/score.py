@@ -58,7 +58,7 @@ def known_effects(folder):
             show(f"{below:.0%} below the LOD: size with the model for low values", (own["censored_effect"] / own["truth"]).mean(), digits=2)
     hits = table[table["fdr"] < 0.05].assign(true=lambda rows: rows["truth"] * rows["effect"] > 0)  # the direction must be right too
     for grade, own in hits.groupby("evidence"):
-        show(f"Grade {grade}: right results among {len(own)}", own["true"].mean(), digits=2)
+        show(f"Grade {grade}: right results among {len(own)}", own["true"].mean(), None if grade == "D" else 0.9, 0.5 if grade == "D" else None, digits=2)
     reasons = hits["reasons"].fillna("")
     failed = reasons.str.contains("weaker|direction changes")
     low = reasons.str.contains("% of values below") & ~failed
@@ -69,7 +69,7 @@ def known_effects(folder):
     show("Right results that failed a check", failed[hits["true"]].mean(), high=0.05)
     for kind in ("failed plate", "outliers"):
         own = hits[hits["kind"] == kind]
-        show(f"Significant because of {kind}: {len(own)}, of them with grade C or D", own["evidence"].isin(["C", "D"]).mean(), digits=2)
+        show(f"Significant because of {kind}: {len(own)}, of them with grade D", own["evidence"].eq("D").mean(), digits=2)
 
 
 def uneven_plates(folder):

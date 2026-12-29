@@ -1,11 +1,9 @@
 # Rules for the grade of a significant protein. The grade never changes a P value, the FDR or the order of the results
-version: 2
+version: 3
 limits:
-  some_below_lod: 25 # percent of values below the LOD that limit the grade to C
-  most_below_lod: 50 # percent of values below the LOD that limit the grade to D
-  failed_checks: 2 # number of failed checks that limit the grade to D
+  below_lod: 25 # percent of values below the LOD that limit the grade to C
 grades:
   A: strong, passed all checks and found again in independent data
   B: good, passed all checks, not tested in independent data
   C: limited, has one weakness, or was not found again in independent data
-  D: do not interpret alone
+  D: do not interpret alone, failed a check, or the groups cannot be told apart from the plates or datasets
