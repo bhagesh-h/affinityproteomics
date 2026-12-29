@@ -1,7 +1,5 @@
 # bhagesh-h/affinityproteomics: Usage
 
-> _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
-
 ## Introduction
 
 The pipeline reads the NPX files of an Olink project, brings them into one format and checks them. Files of SomaScan and NULISA, and peptide tables of mass spectrometry also work, see [Other platforms](#other-platforms). It needs one table that lists the files (`--input`). A second table that describes the samples (`--samples`) is optional, but without it the pipeline cannot check your sample IDs.
@@ -375,12 +373,11 @@ An aging clock estimates an age from proteins. `--aging_clocks` calculates publi
 | [`organage_somascan`](https://doi.org/10.1038/s41586-023-06802-1)        | Age of 13 organs and groups of proteins                                                                  | SomaScan 5K, 7K and 11K | MIT                                  |
 
 - The sample table needs `age`, and `reported_sex` (female or male) for `organage_somascan`.
-- The weights are downloaded in a fixed version and checked. A container that has them needs no network. `aging_clocks_sources.tsv` says which way was used.
+- The weights are in the container, in a fixed version with a checksum. `aging_clocks_sources.tsv` has the publication and the licence of each.
 - The two clocks for non-commercial use need `--accept_noncommercial_clocks`. Read [their licence](https://github.com/ludgergoeminne/organAging/blob/5147b0301ec7f4abdb10ef650d04f47454ddc8fd/LICENSE) first. It also asks you to cite the publication.
 - A clock is not used for another platform or product, because the values are on another scale. Targeted panels have too few of the proteins.
 - Look at the age gap, not at the estimated age. NPX values are relative, so another study can lie some years higher or lower as a whole.
 - A larger age gap goes with a higher risk of disease and death in large groups of people. It is no diagnosis for a single person.
-- To run without network, give the file `aging_clocks.tsv` of another run with `--score_models`.
 
 Choose the collections before you see the results. The correction for the number of tests is made within each collection, so every further collection adds more chance findings.
 
@@ -530,7 +527,7 @@ metabolites,metabolite,metabolites.tsv,true,sample_id
 - At least 15 samples must have all kinds of data.
 - A binary model with `prediction: true` also asks if all data together separate the groups better than the best single one.
 - RNA is also tested with your models and the gene sets, and compared with the proteins, see [the output documentation](output.md#proteins-and-rna-side-by-side).
-- From RNA, the activity of cytokines, pathways and transcription factors is estimated, see [the output documentation](output.md#activity-from-rna). The genes must have symbols such as `IL6`. CytoSig, PROGENy and CollecTRI, which this needs, are in the container. With Conda, CytoSig and CollecTRI are downloaded in a fixed version, about 9 MB. No information about your data is sent.
+- From RNA, the activity of cytokines, pathways and transcription factors is estimated, see [the output documentation](output.md#activity-from-rna). The genes must have symbols such as `IL6`. CytoSig, PROGENy and CollecTRI, which this needs, are in the container.
 
 | Parameter               | What it does                                                                                          |
 | ----------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -607,9 +604,7 @@ The typical command for running the pipeline is as follows:
 nextflow run bhagesh-h/affinityproteomics --input ./samplesheet.csv --outdir ./results  -profile docker
 ```
 
-This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
-
-Note that the pipeline will create the following files in your working directory:
+The pipeline writes these files to the working directory:
 
 ```bash
 work                # Directory containing the nextflow working files
@@ -618,14 +613,12 @@ work                # Directory containing the nextflow working files
 # Other nextflow hidden files, eg. history of pipeline runs and old logs.
 ```
 
-If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
-
-Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <file>`.
+Parameters can also be given in a `yaml` or `json` file with `-params-file <file>`, for example to use the same ones in several runs.
 
 > [!WARNING]
 > Do not use `-c <file>` to specify parameters as this will result in errors. Custom config files specified with `-c` must only be used for [tuning process resource specifications](https://nf-co.re/docs/running/run-pipelines#configuring-pipelines), other infrastructural tweaks (such as output directories), or module arguments (args).
 
-The above pipeline run specified with a params file in yaml format:
+The same run with a params file:
 
 ```bash
 nextflow run bhagesh-h/affinityproteomics -profile docker -params-file params.yaml
@@ -643,7 +636,7 @@ You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-c
 
 ### Updating the pipeline
 
-When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
+Nextflow downloads the pipeline from GitHub at the first run and then uses this copy, also if there is a newer release. This command updates the copy:
 
 ```bash
 nextflow pull bhagesh-h/affinityproteomics
@@ -651,16 +644,12 @@ nextflow pull bhagesh-h/affinityproteomics
 
 ### Reproducibility
 
-It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
+Give the version of the pipeline with `-r`, for example `-r v0.1.5`. The same version always uses the same code and the same containers. The versions are listed on the [releases page](https://github.com/bhagesh-h/affinityproteomics/releases), and the MultiQC report names the one that was used.
 
-First, go to the [bhagesh-h/affinityproteomics releases page](https://github.com/bhagesh-h/affinityproteomics/releases) and find the latest pipeline version (eg. `v0.1.5`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r v0.1.5`. Of course, you can switch to another version by changing the number after the `-r` flag.
-
-This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
-
-To further assist in reproducibility, you can use share and reuse [parameter files](#running-the-pipeline) to repeat pipeline runs with the same settings without having to write out a command with every single parameter.
+To repeat a run with the same settings, keep its [parameter file](#running-the-pipeline). The parameters of each run are also in `pipeline_info/`.
 
 > [!TIP]
-> If you wish to share such profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
+> Remove the paths and the profiles of your institution before you publish a parameter file.
 
 ## Core Nextflow arguments
 
@@ -669,9 +658,7 @@ To further assist in reproducibility, you can use share and reuse [parameter fil
 
 ### `-profile`
 
-Use this parameter to choose a configuration profile. Profiles can give configuration presets for different compute environments.
-
-Several generic profiles are bundled with the pipeline which instruct the pipeline to use software packaged using different methods (Docker, Singularity, Podman, Shifter, Charliecloud, Apptainer) - see below.
+A profile is a set of settings. Some profiles choose the container software, others start a test.
 
 > [!IMPORTANT]
 > The pipeline is tested with Docker. It cannot run with Conda, because conda-forge has no OlinkAnalyze 5.0.0 or later.
@@ -713,7 +700,7 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 
 ### `-resume`
 
-Specify this when restarting a pipeline. Nextflow will use cached results from any pipeline steps where the inputs are the same, continuing from where it got to previously. For input to be considered the same, not only the names must be identical but the files' contents as well. For more info about this parameter, see [this blog post](https://www.nextflow.io/blog/2019/demystifying-nextflow-resume.html).
+Specify this when restarting a pipeline. Nextflow will use cached results from any pipeline steps where the inputs are the same, continuing from where it got to previously. A file counts as the same if its path, its size and the time of its last change are the same. A table that was written again therefore repeats all steps that use it, also with the same content. For more info about this parameter, see [this blog post](https://www.nextflow.io/blog/2019/demystifying-nextflow-resume.html).
 
 You can also supply a run name to resume a specific run: `-resume [run-name]`. Use the `nextflow log` command to show previous run names.
 
@@ -737,43 +724,33 @@ Specify the path to a specific config file (this is a core Nextflow command). Se
 
 ### Resource requests
 
-Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time. For most of the pipeline steps, if the job exits with any of the error codes specified [here](https://github.com/nf-core/rnaseq/blob/4c27ef5610c87db00c3c5a3eed10b1d161abf575/conf/base.config#L18) it will automatically be resubmitted with higher resources request (2 x original, then 3 x original). If it still fails after the third attempt then the pipeline execution is stopped.
+Each step has a default for the number of CPUs, the memory and the time. The largest steps ask for 4 CPUs and 16 GB. If a step is stopped by the system, usually because it needs more memory or time (exit status 104, 130 to 145 or 175 to 177), it is repeated once with twice the memory and time.
 
 To change the resource requests, please see the [max resources](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#set-max-resources) and [customise process resources](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#customize-process-resources) section of the nf-core website.
 
 ### Custom Containers
 
-In some cases, you may wish to change the container or conda environment used by a pipeline steps for a particular tool. By default, nf-core pipelines use containers and software from the [biocontainers](https://biocontainers.pro/) or [bioconda](https://bioconda.github.io/) projects. However, in some cases the pipeline specified version maybe out of date.
+Each step runs in its own container with a fixed version. The images are from the Seqera registry (`community.wave.seqera.io`) and from Docker Hub.
 
-To use a different container from the default container or conda environment specified in a pipeline, please see the [updating tool versions](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#update-tool-versions) section of the nf-core website.
+To use another container for a step, see the [updating tool versions](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#update-tool-versions) section of the nf-core website.
 
 ### Custom Tool Arguments
 
-A pipeline might not always support every possible argument or option of a particular tool used in pipeline. Fortunately, nf-core pipelines provide some freedom to users to insert additional parameters that the pipeline does not include by default.
-
-To learn how to provide additional arguments to a particular tool of the pipeline, please see the [customising tool arguments](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#modifying-tool-arguments) section of the nf-core website.
+Options of a tool that the pipeline has no parameter for can be given in a config file, see the [customising tool arguments](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#modifying-tool-arguments) section of the nf-core website.
 
 ### nf-core/configs
 
-In most cases, you will only need to create a custom config as a one-off but if you and others within your organisation are likely to be running nf-core pipelines regularly and need to use the same settings regularly it may be a good idea to request that your custom config file is uploaded to the `nf-core/configs` git repository. Before you do this please can you test that the config file works with your pipeline of choice using the `-c` parameter. You can then create a pull request to the `nf-core/configs` repository with the addition of your config file, associated documentation file (see examples in [`nf-core/configs/docs`](https://github.com/nf-core/configs/tree/master/docs)), and amending [`nfcore_custom.config`](https://github.com/nf-core/configs/blob/master/nfcore_custom.config) to include your custom profile.
+If several people of an institution need the same settings, they can be added to the [nf-core/configs](https://github.com/nf-core/configs) repository. Its [documentation](https://github.com/nf-core/configs#documentation) explains how.
 
 See the main [Nextflow documentation](https://www.nextflow.io/docs/latest/config.html) for more information about creating your own configuration files.
 
-If you have any questions or issues please send us a message on [Slack](https://nf-co.re/join/slack) on the [`#configs` channel](https://nfcore.slack.com/channels/configs).
-
 ## Running in the background
 
-Nextflow handles job submissions and supervises the running jobs. The Nextflow process must run until the pipeline is finished.
-
-The Nextflow `-bg` flag launches Nextflow in the background, detached from your terminal so that the workflow does not stop if you log out of your session. The logs are saved to a file.
-
-Alternatively, you can use `screen` / `tmux` or similar tool to create a detached session which you can log back into at a later time.
-Some HPC setups also allow you to run nextflow within a cluster job submitted your job scheduler (from where it submits more jobs).
+Nextflow must run until the pipeline is finished. With `-bg` it runs in the background, does not stop when you log out, and writes its messages to a file. `screen` or `tmux` work as well. On some clusters, Nextflow itself can run as a job.
 
 ## Nextflow memory requirements
 
-In some cases, the Nextflow Java virtual machines can start to request a large amount of memory.
-We recommend adding the following line to your environment to limit this (typically in `~/.bashrc` or `~./bash_profile`):
+This line in `~/.bashrc` or `~/.bash_profile` limits the memory of Nextflow itself:
 
 ```bash
 NXF_OPTS='-Xms1g -Xmx4g'

@@ -13,16 +13,16 @@ This page explains the study report (`report/study_report.html`) in the order in
 
 ## Words
 
-| Word               | Meaning                                                                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| NPX                | The unit of Olink. It is relative and on a log2 scale: 1 NPX more is about twice the amount                                             |
-| Effect             | The difference between the groups on the log2 scale, or the change per unit of a number                                                 |
-| 95% interval       | The range of effects that fit the data. A wide interval means that the size is uncertain                                                |
-| P value            | How unusual the data would be if there were no difference. It is not the probability that the result is wrong                           |
-| FDR                | The P value after correction for the number of proteins. With a limit of 0.05, about 5% of the listed proteins are expected to be wrong |
-| Limit of detection | Below this value, the signal cannot be told apart from the background                                                                   |
-| Covariate          | Something else that can change the proteins, for example age. The model accounts for it                                                 |
-| Background         | The proteins that a gene set is compared with. Here these are the measured proteins, not the whole genome                               |
+| Word               | Meaning                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| NPX                | The unit of Olink. It is relative and on a log2 scale. Within the linear range of the assay, 1 NPX more is about twice the amount                                  |
+| Effect             | The difference between the groups on the log2 scale, or the change per unit of a number                                                                            |
+| 95% interval       | The range of effects that are compatible with the data. A wide interval means that the size is uncertain                                                           |
+| P value            | How unusual the data would be if there were no difference. It is not the probability that the result is wrong                                                      |
+| FDR                | The P value after correction for the number of proteins (false discovery rate). With a limit of 0.05, on average at most about 5% of the listed proteins are false |
+| Limit of detection | Below this value, the signal cannot be told apart from the background                                                                                              |
+| Covariate          | Something else that can change the proteins, for example age. The model accounts for it                                                                            |
+| Background         | The proteins that a gene set is compared with. Here these are the measured proteins, not the whole genome                                                          |
 
 ## Grades
 
@@ -35,7 +35,7 @@ The grade does not change a P value or the order of the results. It says how muc
 | C     | A weakness, or not found again                            | Report it together with the reason            |
 | D     | Failed a check, or groups mixed up with the plates        | Do not interpret it alone                     |
 
-**Read the reason, not only the letter.** In made-up studies with a known answer ([validation](validation.md)), the two most frequent reasons had different meanings:
+**Read the reason, not only the letter.** In simulated studies with a known answer ([validation](validation.md)), the two most frequent reasons had different meanings:
 
 - **A failed check**, for example "weaker without one of the plates": most of these results were wrong.
 - **Only values below the detection limit**: nearly all of these results were right, but the difference was too small, about 70% of the true one. The instrument cannot show how low a low value is. In a real study with a known answer, about one in six had the wrong direction.

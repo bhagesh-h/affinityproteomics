@@ -5,7 +5,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v0.1.6dev
 
-No changes yet.
+### `Changed`
+
+- Shorter README with a summary of the steps in the order of the map. The documentation describes the current version only, changes between versions are in this file
+
+### `Fixed`
+
+- Documentation: `-resume` compares the path, the size and the time of a file and not its content, a step that needs more memory is repeated once and not twice, and advice for Conda is removed, because the pipeline cannot run with it
 
 ## v0.1.5 - 2026-12-29
 

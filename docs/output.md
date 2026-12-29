@@ -468,12 +468,12 @@ One dataset is the reference and does not change. The LOD of the other datasets 
 ### How the shift is calculated
 
 - **Same product:** `olink_normalization()` of OlinkAnalyze with bridge samples.
-- **Same product with `--bridge_method bamboo`:** our own version of the method in [Smits 2025](https://doi.org/10.1038/s41598-024-84320-4), written from the article. Bridge samples with an unusual total difference and values below the LOD are left out. A robust line through all bridge values of all proteins gives an intercept and a slope for the whole dataset. Each protein then has its own factor. The note in `bridged_bridge_summary.tsv` has the line, the samples that were left out, and the result that the median would have. The LOD moves in the same way.
+- **Same product with `--bridge_method bamboo`:** an own implementation of the method in [Smits 2025](https://doi.org/10.1038/s41598-024-84320-4), written from the article. Bridge samples with an unusual total difference and values below the LOD are left out. A robust line through all bridge values of all proteins gives an intercept and a slope for the whole dataset. Each protein then has its own factor. The note in `bridged_bridge_summary.tsv` has the line, the samples that were left out, and the result that the median would have. The LOD moves in the same way.
 - **Different products** (Explore 3072, Explore HT and Reveal): the assays are matched with the tables of OlinkAnalyze, and the shift is the median difference of the bridge samples. The quantile smoothing of OlinkAnalyze is not offered. It needs the sequencing counts of both datasets, and no public data exist to test it here.
 
 ### Did it work?
 
-The shift always fits the samples it was calculated from. An honest test needs other samples. For this reason half of the bridge samples is used to calculate the shift, and the difference that is left is measured in the other half. This is repeated 50 times.
+The shift always fits the samples it was calculated from. A test that is not biased needs other samples. For this reason half of the bridge samples is used to calculate the shift, and the difference that is left is measured in the other half. This is repeated 50 times.
 
 `bridged_bridge_quality.tsv` has one row for each pair of assays:
 
@@ -561,7 +561,7 @@ Connected datasets always have the dataset as a covariate. With `stratify_by` or
 ### How to read a result
 
 1. `significant` is `yes` if `fdr` is below `--fdr`.
-2. `effect` is the size: the difference in NPX between the groups, or per unit of a number. 1 NPX is a doubling. `fold_change` and `percent_change` say the same in other words. `ci_low` and `ci_high` show how uncertain it is.
+2. `effect` is the size: the difference in NPX between the groups, or per unit of a number. 1 NPX is about a doubling. `fold_change` and `percent_change` say the same in other words. `ci_low` and `ci_high` show how uncertain it is.
 3. `effect_in_technical_sd` compares the size with the measurement error. A value below 1 is smaller than the error of one measurement.
 4. `lod_check` and the robustness table show whether the result depends on values below the LOD or on the method.
 
@@ -611,7 +611,7 @@ The most significant proteins (up to 200) are tested again under other condition
 
 A difference in the handling of the samples is a warning if it is significant (P < 0.01) and explains at least 4% of the variation. Add the column to the `covariates` of the model, or explain why it does not matter.
 
-The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. If all groups are on different plates, this is reported as `serious`, and no calculation can repair it. If the groups are only spread unevenly, there is a `warning`. Then add the covariate `@plate` to the model: in made-up studies, about 4% of the significant proteins were wrong with it, and 28% without it ([validation](validation.md)).
+The run stops if the trait cannot be separated from a covariate or the dataset, and if several samples of a person would be treated as independent. If all groups are on different plates, this is reported as `serious`, and no calculation can repair it. If the groups are only spread unevenly, there is a `warning`. Then add the covariate `@plate` to the model: in simulated studies, about 4% of the significant proteins were wrong with it, and 28% without it ([validation](validation.md)).
 
 ## Prediction
 
@@ -876,7 +876,7 @@ An assumption is `passed`, `failed` or `cannot be tested`. A passed test only me
 
 </details>
 
-Many proteins in blood rise and fall together, because they come from the same cells or react to the same signal. [WGCNA](https://doi.org/10.1186/1471-2105-9-559) finds such groups. Your traits are not used for this, so the test that follows is fair. The benefit is a small number of tests instead of thousands.
+Many proteins in blood rise and fall together, because they come from the same cells or react to the same signal. [WGCNA](https://doi.org/10.1186/1471-2105-9-559) finds such groups. Your traits are not used for this, so the groups can be tested against them without bias. The benefit is a small number of tests instead of thousands.
 
 1. Differences between datasets and plates are removed first, and each person counts once.
 2. The groups are searched again in 20 random halves of the samples. `stability` is the share of the protein pairs that are together again. Groups below 0.5 are listed with `kept` = `no` and are not tested.
@@ -940,7 +940,7 @@ A score is the mean of the measured proteins of a set, after each protein was pu
 
 - `published`: from `--score_models` or `--aging_clocks`, the weighted sum of the proteins as in the publication. These scores are tested with your models. `<analysis>_scored_sets.tsv` says where the scaling comes from, and how much of the weight lies on proteins that are mostly below the LOD.
 - `chosen_before`: from `--score_sets`. These scores are tested with your models.
-- `found_in_this_data`: the representative sets of the [gene set tests](#enrichment), up to 20. They are only shown. A test of them would use the same data twice and would always look good.
+- `found_in_this_data`: the representative sets of the [gene set tests](#enrichment), up to 20. They are only shown. A test of them would use the same data twice, and its P values would be too small.
 
 ## Interpretation and report
 
@@ -975,12 +975,12 @@ Without `--replication`, B is the best grade.
 
 With `--replication`, the result table has three more columns: `replication_effect`, `replication_p` and `replicated`.
 
-| `replicated`         | Meaning                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| `yes`                | Same direction and P < 0.05 in the independent study                                 |
-| `same_direction`     | Same direction, but P is 0.05 or more. The independent study may simply be too small |
-| `opposite_direction` | The other direction                                                                  |
-| `not_measured`       | The independent study has no result for this protein                                 |
+| `replicated`         | Meaning                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `yes`                | Same direction and P < 0.05 in the independent study                          |
+| `same_direction`     | Same direction, but P is 0.05 or more. The independent study may be too small |
+| `opposite_direction` | The other direction                                                           |
+| `not_measured`       | The independent study has no result for this protein                          |
 
 ### What is known about the proteins?
 
@@ -1166,4 +1166,4 @@ The first table has one row for each sample. These parts help to find technical 
 
 </details>
 
-[Nextflow](https://docs.seqera.io/platform-cloud/reports/overview) provides excellent functionality for generating various reports relevant to the running and execution of the pipeline. This will allow you to troubleshoot errors with the running of the pipeline, and also provide you with other information such as launch commands, run times and resource usage.
+The [reports of Nextflow](https://www.nextflow.io/docs/latest/reports.html) show the command, the run time and the resources of each step, and help to find the reason of an error.
