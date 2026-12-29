@@ -653,7 +653,7 @@ nextflow pull bhagesh-h/affinityproteomics
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [bhagesh-h/affinityproteomics releases page](https://github.com/bhagesh-h/affinityproteomics/releases) and find the latest pipeline version (eg. `v0.1.4`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r v0.1.4`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [bhagesh-h/affinityproteomics releases page](https://github.com/bhagesh-h/affinityproteomics/releases) and find the latest pipeline version (eg. `v0.1.5`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r v0.1.5`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
 

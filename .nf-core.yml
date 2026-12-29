@@ -35,7 +35,7 @@ template:
   name: affinityproteomics
   description: Quality control, normalisation, bridging and association analysis of affinity proteomics data (Olink)
   author: bhagesh-h
-  version: 0.1.5dev
+  version: 0.1.5
   force: true
   outdir: .
   skip_features:

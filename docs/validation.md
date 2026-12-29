@@ -1,6 +1,6 @@
 # bhagesh-h/affinityproteomics: Validation
 
-This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27, and the later ones from version 0.1.4, 2026-12-28, and the development of version 0.1.5, 2026-12-29.
+This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27, and the later ones from version 0.1.4, 2026-12-28, and version 0.1.5, 2026-12-29.
 
 ## Studies with a known answer
 
