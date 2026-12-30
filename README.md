@@ -13,15 +13,14 @@ Documentation website: [bhagesh-h.github.io/affinityproteomics](https://bhagesh-
 
 ## Introduction
 
-**affinityproteomics** is a Nextflow pipeline for protein measurements from affinity assays. It starts from the NPX files of an Olink project (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA, and peptide tables of mass spectrometry.
+**affinityproteomics** is a Nextflow pipeline for the analysis of protein measurements from affinity assays. It reads the NPX exports of Olink projects (Target 48, Target 96, Flex, Focus, Explore 384 to 3072, Explore HT and Reveal). It also reads files of SomaScan and NULISA, and peptide tables of mass spectrometry.
 
-- **What you need:** the NPX export that the laboratory sends you. For the analysis also a table that describes your samples, and your questions as a list of models.
-- **How that file is made:** with the vendor software, usually by the laboratory. After the export no licensed software is needed.
-- **What you get:** a list of everything that could disturb the analysis, with advice for each finding, the values in one common format, and a study report that answers your questions in sentences and says how far each result can be trusted.
+- **Input:** the export of the laboratory. For the statistical analysis also a table that describes the samples, and the questions of the study as a list of models.
+- **Output:** a quality report with all findings and advice, the values in one format, and a study report with the results of each model, their uncertainty and an evidence grade.
 
-> **Status:** v0.1.5. Do not use v0.1.0, it could overwrite your own files. In all versions up to v0.1.4 the 95% intervals of the predictions are too narrow. Both are explained in the [changelog](CHANGELOG.md). Options and tables can still change before v1.0.0. All steps below work and are tested with made-up studies and public data. The genetic steps have not been checked on a real study yet, see [Validation](docs/validation.md).
+> **Status:** release v0.1.5. Options and tables can change before v1.0.0. The genetic analyses have not been tested on a real study, and two statistical checks do not keep their limit, see [Validation](docs/validation.md).
 
-Each station on the map is a tool or a data resource. A line shows the way of one kind of input. Sections 1 to 3 and the quality report are the main analysis of Olink data. All other sections are optional, see [What runs, and what is optional](docs/usage.md#what-runs-and-what-is-optional).
+Each station on the map is a tool or a data resource, and each line is one kind of input. Sections 1 to 3 and the quality report are the main analysis of Olink data. All other sections are optional, see [What runs, and what is optional](docs/usage.md#what-runs-and-what-is-optional).
 
 | Line                                     | What it means                                                                                                                                                                                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -46,33 +45,21 @@ The file icons are the files that you give and the files that you get:
 | Model results                 | Result: one table for each model                                                 |               |
 | Study report, Quality report  | Result: the answers to your questions, and the quality of the data               |               |
 
-## What works today
+## Pipeline summary
 
-1. **Start-up checks.** The samplesheet, the sample table and the models are checked against their schemas and against each other before any task starts. All problems of a table are reported together.
-2. **Inspect.** The build of each file is recognised: CSV, TXT, Parquet, Excel, zip or gz, the separator, the decimal sign, and long or wide layout. Files with Ct values are refused.
-3. **Harmonise.** Every export gets the same columns. Peptides of mass spectrometry become one value for each protein with limpa, which takes missing peptides into account. IDs are read as text, so leading zeros stay. Every change is written to a log.
-4. **Check.** Fixed rules look for duplicated samples, damaged IDs, missing panels, mixed normalisations and more. The `check_npx()` function of [OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze) gives a second opinion.
-5. **Limit of detection.** It comes from the negative controls, from a fixed LOD file of the vendor or from the export. Every value is marked as above or below it, and every assay gets the share of samples below it.
-6. **Assay quality.** Every assay gets its precision from repeated controls, the warnings of the laboratory, and the agreement with other assays of the same protein.
-7. **Sample quality.** Samples are compared by the spread, the median and the principal components of their values, and by internal controls. Unusual samples are listed with the reason.
-8. **Sample identity.** Samples that do not fit the reported sex or the other samples of the same person are listed, and samples with proteins of broken red blood cells.
-9. **Quality control summary.** Every sample and every assay gets one result with the reasons. You choose what is left out. A table shows how many samples, assays and values are left after each rule, next to the default of the vendor package.
-10. **Plates.** The plates of a dataset are compared, and the traits of your models are tested for an uneven spread over them. Intensity normalisation is possible, but only if the samples were randomised.
-11. **Bridging.** Datasets that share samples are put on one scale. The result is tested with shared samples that were not used for the calculation. Datasets without shared samples are never merged.
-12. **Explore.** The main directions in which samples differ are compared with the plates, the datasets and your traits. All values are saved as one R object and as plain tables.
-13. **Association.** Your models are fitted to every protein: groups, numbers, ordered levels, repeated measurements, subgroups and survival. Each result has its direction in words, its size and its uncertainty. It is tested again with values below the limit of detection treated as unknown, with ranks, and without influential samples and single plates.
-14. **Prediction.** If you ask for it in a model, the pipeline tests how well the proteins predict the trait, and whether they add something to variables such as age and sex. Everybody is predicted by a model that was made without them. It also shows how few proteins would be enough, and if a random forest would be better. For your publication, it writes a draft of the [TRIPOD+AI](https://www.tripod-statement.org/) checklist.
-15. **Mediation.** If you ask for it in a model, the pipeline looks for proteins that could lie between an exposure and an outcome, for example between body mass index and diabetes. It says how strong an unknown common cause must be to explain the result.
-16. **Genotypes.** If the people were genotyped, the pipeline finds variants that raise or lower a protein, near its gene and far away. It names the variants that could be the reason, warns if a variant changes the protein itself, and finds samples whose proteins fit the genotypes of somebody else. With the variants of a published study, it shows which are found again and which regions are new.
-17. **Genetic support.** Summary statistics of a genetic study of proteins and one of an outcome show if a protein could be a cause and not only a companion. The genotypes of your own study can be the study of the proteins. The pipeline also tests if both studies share the same variant. With genotypes of similar people, for example of the 1000 Genomes Project, it can use several variants of a region. One table puts all evidence for a cause side by side, with results that disagree first, and with the assumptions that cannot be tested.
-18. **Other data.** RNA, methylation or metabolites of the same people can be connected with the proteins. The pipeline compares values of the same gene, finds swapped samples and patterns that all data share, tests the RNA with the same models and gene sets as the proteins, and tests whether all data together separate two groups better than the best single one.
-19. **Protein groups.** Proteins that rise and fall together are found without looking at your traits. Each group is tested like a protein, which gives a few tests instead of thousands.
-20. **Gene sets.** Hallmark and Reactome sets, and the proteins of single tissues and blood cells, are tested with the measured proteins as background. Pathways, Gene Ontology and protein complexes can be added. Similar sets are shown as one group, with the proteins that carry the signal. Every sample gets one score per set. Published scores and aging clocks of your platform can be calculated as well.
-21. **Study report.** One HTML file answers the question of each model in sentences. Every significant protein has an evidence grade with the reasons. You can compare with the results of an independent study. For the most significant proteins it says what they do and where in the body they are usually found. Proteins that bind each other are shown side by side. With published effects of diseases, it shows which proteins are only a general sign of illness. Those of 49 diseases can be downloaded automatically (`--disease_atlas`).
-22. **Quality report.** [MultiQC](https://multiqc.info/) shows the content of each dataset, all findings with advice, the detectability and the quality of assays and samples.
-23. **Submission.** If you want to publish your data in [PRIDE](https://www.ebi.ac.uk/pride/), the pipeline writes a draft of the sample table (`--sdrf`).
+The numbers are those of the map.
 
-No value is deleted, and by default no value is changed. Values that should not be used are marked with the reason. Errors stop the run after the check tables are written.
+1. **Read and check.** The format and the product of each file are recognised, and all values are brought into one table ([OlinkAnalyze](https://cran.r-project.org/package=OlinkAnalyze), pandas, PyArrow). Mass spectrometry peptides are summarised to proteins with [limpa](https://bioconductor.org/packages/limpa). Fixed rules look for problems such as duplicated samples, changed IDs and mixed normalisations.
+2. **Quality control.** Limit of detection, precision of each assay, unusual samples, and samples that do not fit the reported sex or the other samples of the same person.
+3. **Normalise and explore.** Differences between plates, bridging of datasets with shared samples (OlinkAnalyze or BAMBOO), principal components, and the share of the variance that each trait explains ([variancePartition](https://doi.org/10.1186/s12859-016-1323-z)).
+4. **Association.** Linear models ([limma](https://doi.org/10.1093/nar/gkv007)), mixed models for repeated samples ([dream](https://doi.org/10.1093/bioinformatics/btaa687), lmerTest), Cox models (survival) and meta-analysis ([metafor](https://doi.org/10.18637/jss.v036.i03)). Significant results are tested again under other conditions, for example with values below the limit of detection treated as censored.
+5. **Enrichment.** Gene set tests with the measured proteins as background ([cameraPR](https://doi.org/10.1093/nar/gks461)). Sets come from MSigDB, Reactome, the Human Protein Atlas and others.
+6. **Genetics.** Protein quantitative trait loci from genotypes ([PLINK 2](https://www.cog-genomics.org/plink/2.0/), [regenie](https://doi.org/10.1038/s41588-021-00870-7), [susieR](https://doi.org/10.1111/rssb.12388)). Mendelian randomisation and colocalisation from summary statistics ([coloc](https://doi.org/10.1371/journal.pgen.1004383)).
+7. **Other omics data.** RNA, methylation or metabolites of the same people: shared patterns ([MOFA2](https://doi.org/10.1186/s13059-020-02015-1)), separation of groups ([DIABLO](https://doi.org/10.1093/bioinformatics/bty1054)), and activity of cytokines, pathways and transcription factors from RNA ([decoupleR](https://doi.org/10.1093/bioadv/vbac016)).
+8. **Networks, scores and prediction.** Groups of correlated proteins ([WGCNA](https://doi.org/10.1186/1471-2105-9-559)), published scores and aging clocks, known functions and interactions of the proteins, mediation, and prediction with cross-validation ([glmnet](https://doi.org/10.18637/jss.v033.i01), [ranger](https://doi.org/10.18637/jss.v077.i01)).
+9. **Report.** A study report (Quarto) that answers each question in sentences, and a quality report ([MultiQC](https://multiqc.info/)). Drafts for the TRIPOD+AI and STROBE-MR checklists, and for the sample table of [PRIDE](https://www.ebi.ac.uk/pride/), can be written as well.
+
+No measurement is deleted. Values that are left out of the analysis are marked with the reason. NPX values are only shifted by bridging or, on request, by intensity normalisation, and the shift of each value is saved.
 
 ## Quick start
 
@@ -84,7 +71,7 @@ Test the pipeline with a complete study. Its files are downloaded automatically 
 nextflow run bhagesh-h/affinityproteomics -r v0.1.5 -profile test,docker --outdir results
 ```
 
-The study has real data of 183 COVID-19 patients (Olink Explore 1536, RNA and SomaScan, [CC BY 4.0](https://doi.org/10.17632/nf853r8xsj.2)), and made-up genotypes and genetic studies, see [its description](tests/data/study/README.md). It uses all steps for Olink data. Afterwards, open `results/report/study_report.html`. For a short test without models, use `-profile test_small,docker`.
+The study has real data of 183 COVID-19 patients (Olink Explore 1536, RNA and SomaScan, [CC BY 4.0](https://doi.org/10.17632/nf853r8xsj.2)), and simulated genotypes and genetic studies, see [its description](tests/data/study/README.md). It uses all steps for Olink data. Afterwards, open `results/report/study_report.html`. For a short test without models, use `-profile test_small,docker`.
 
 ## Use it on your data
 
@@ -108,7 +95,7 @@ nextflow run bhagesh-h/affinityproteomics -r v0.1.5 \
    --outdir results
 ```
 
-Then open `results/multiqc/multiqc_report.html`. If the findings are solved, write down your questions:
+The findings are in `results/multiqc/multiqc_report.html`. Once they are solved, describe the questions as models:
 
 ```yaml title="models.yml"
 - name: case_control
@@ -131,7 +118,7 @@ nextflow run bhagesh-h/affinityproteomics -r v0.1.5 \
    --outdir results
 ```
 
-The answers are in `results/report/study_report.html`. [How to read the results](docs/interpretation.md) explains them. The traits of a model are columns of the sample table. Without `--samples`, the pipeline writes a template of this table for you.
+The results are in `results/report/study_report.html`. [How to read the results](docs/interpretation.md) explains them. The traits of a model are columns of the sample table. Without `--samples`, the pipeline writes a template of this table for you.
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
@@ -145,7 +132,7 @@ All pages are also on the [documentation website](https://bhagesh-h.github.io/af
 - [How to read the results](docs/interpretation.md): the study report in reading order, the grades, and common mistakes
 - [Troubleshooting](docs/troubleshooting.md): messages, their reasons, and what to do
 - [Choices and their reasons](docs/decisions.md): why the defaults are as they are
-- [Validation](docs/validation.md): how often the results are right, tested with made-up studies and public data
+- [Validation](docs/validation.md): how often the results are right in simulated studies and public data
 - [Licences](docs/development/licences.md) of the tools and test data
 
 ## Credits

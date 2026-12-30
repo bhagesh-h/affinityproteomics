@@ -1,18 +1,18 @@
 # bhagesh-h/affinityproteomics: Validation
 
-This page shows how often the pipeline gives the right answer, and where it does not. The numbers are from version 0.1.0, 2026-12-27, and the later ones from version 0.1.4, 2026-12-28, and version 0.1.5, 2026-12-29.
+This page shows how often the pipeline gives the right answer in simulated studies and in public data, and where it does not. The checks were made in December 2026.
 
 ## Studies with a known answer
 
-The studies are made up, so the truth of every protein is known. They are analysed with the same scripts and containers as your data. The proteins share patterns with each other, as in real blood samples, because independent proteins would make the task too easy.
+The studies are simulated, so the true effect of every protein is known. They are analysed with the same scripts and containers as your data. The proteins are correlated with each other, as in blood samples, because independent proteins would make the task too easy.
 
 ```bash
 dev/validation/run.sh <empty output folder>
 ```
 
-This needs Docker, 4 CPUs and about an hour and a half. Single checks can be named after the folder, for example `protein_groups`. The random numbers are fixed, so a second run gives the same tables. It ends with an error if a limit is not kept. At the moment this happens for `prediction` and `separation`, see [Intervals of the predictions](#intervals-of-the-predictions).
+This needs Docker, 4 CPUs and about an hour and a half. Single checks can be named after the folder, for example `protein_groups`. The random numbers are fixed, so a second run gives the same tables. It ends with an error if a limit is not kept. This is the case for `prediction` and `separation`, see [Intervals of the predictions](#intervals-of-the-predictions).
 
-| Question                                                              | Made-up data                                                  | Result                                                                                      | Limit       |
+| Question                                                              | Simulated data                                                | Result                                                                                      | Limit       |
 | --------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------- |
 | Does it find differences that do not exist?                           | 200 studies, 80 people in two random groups, 200 proteins     | 4.8% of the P values are below 0.05. 4.0% of the studies have a significant protein         | 4 to 6%, 8% |
 | How many of the listed proteins are wrong?                            | 100 studies, 100 people, 40 of 200 proteins differ by 0.6 NPX | 3.7%, not counting assays that failed on purpose (see the grades)                           | 6%          |
@@ -24,7 +24,7 @@ The kinds of models: ordered stages, a number, subgroups and the difference betw
 
 ### Groups of proteins that rise and fall together
 
-200 made-up studies:
+200 simulated studies:
 
 | Question                                                            | Result | Limit        |
 | ------------------------------------------------------------------- | ------ | ------------ |
@@ -47,7 +47,7 @@ The public file has no detection limits, so proteins that are hardly measured co
 
 ### Patterns that several kinds of data share
 
-40 made-up studies for each number of people, with proteins, RNA and metabolites. The table shows how often each planted pattern is found and gets the right name:
+40 simulated studies for each number of people, with proteins, RNA and metabolites. The table shows how often each planted pattern is found and gets the right name:
 
 | People | In all three | In proteins and RNA | Only in the RNA | Batch of the proteins |
 | ------ | ------------ | ------------------- | --------------- | --------------------- |
@@ -59,20 +59,20 @@ The public file has no detection limits, so proteins that are hardly measured co
 | 200    | 95%          | 93%                 | 100%            | 100%                  |
 
 - **About 50 people are needed.** With 30 people only three patterns are searched, so the weakest one, here the batch, is missed.
-- 1.3% of the reported patterns do not exist (limit 5%). Before patterns below 2% were left out, it was 6.8%.
+- 1.3% of the reported patterns do not exist (limit 5%). Patterns that explain less than 2% of the differences in every kind of data are left out. With them it would be 6.8%.
 - Every batch that was found is called technical. 1.5% of the other patterns are called technical by mistake (limit 5%).
 - If no pattern is shared, none is called shared.
 
 ### Intervals of the predictions
 
-**The 95% intervals of all versions up to v0.1.4 were too narrow.** Results that vary by chance looked more certain than they were. The check was made with 40 studies for each size in the separation of groups with several kinds of data, and 20 in the prediction from proteins. An interval is right if it contains the average result of all studies of the same kind:
+The intervals were checked with 40 simulated studies for each size in the separation of groups with several kinds of data, and 20 in the prediction from proteins. An interval is right if it contains the average result of all studies of the same kind:
 
-| Share of the intervals that are right | Up to v0.1.4 | Now | Ideal |
-| ------------------------------------- | ------------ | --- | ----- |
-| Separation with several kinds of data | 77%          | 91% | 95%   |
-| Prediction from proteins              | 81%          | 93% | 95%   |
+| Analysis                              | Right intervals | Ideal |
+| ------------------------------------- | --------------- | ----- |
+| Separation with several kinds of data | 91%             | 95%   |
+| Prediction from proteins              | 93%             | 95%   |
 
-The intervals are better, but still a little too narrow. No method gives the right uncertainty of a cross-validation for all kinds of data ([Bengio and Grandvalet 2004](https://www.jmlr.org/papers/v5/grandvalet04a.html)). Two limits are not kept:
+The intervals are slightly too narrow, although they are corrected for the overlap of the training data ([Nadeau and Bengio 2003](https://doi.org/10.1023/A:1024068626366)). No estimate of the variance of a cross-validation is unbiased for all kinds of data ([Bengio and Grandvalet 2004](https://www.jmlr.org/papers/v5/grandvalet04a.html)). Two limits are not kept:
 
 | Question                                                           | Result   | Limit        | Kept   |
 | ------------------------------------------------------------------ | -------- | ------------ | ------ |
@@ -89,7 +89,7 @@ The intervals are better, but still a little too narrow. No method gives the rig
 
 ### Does an effect run through a protein?
 
-300 made-up studies for each case, 200 people and 40 proteins. One of the ten proteins that the exposure changes can also change the outcome, by 0.4 in the first two cases:
+300 simulated studies for each case, 200 people and 40 proteins. One of the ten proteins that the exposure changes can also change the outcome, by 0.4 in the first two cases:
 
 | Truth                                      | Protein is reported | Size of the indirect effect | 95% interval has the true value | Typical percentage through the protein |
 | ------------------------------------------ | ------------------- | --------------------------- | ------------------------------- | -------------------------------------- |
@@ -118,7 +118,7 @@ The model for low values helps only a little, because the background also change
 
 ### Do the grades mean something?
 
-Yes, since version 0.1.5. The table shows the share of right results for each grade. The first column has the studies of `known_effects`. The second and third have 100 other studies each, made after the rules were chosen. The last one is a real study, human plasma diluted with chicken plasma, where the values of all human proteins should follow the amount of human plasma. The first and the last were used to choose the rules, so the second and third are the real test:
+Grade D does: most of these results are wrong in simulated studies. B and C only differ in the real dilution. The table shows the share of right results for each grade. The first column has the studies of `known_effects`. The second and third have 100 other studies each, made after the rules were chosen. The last one is a real study, human plasma diluted with chicken plasma, where the values of all human proteins should follow the amount of human plasma. The first and the last were used to choose the rules, so the second and third are the real test:
 
 | Grade | 100 studies, 100 people | 100 new studies, 100 people | 100 new studies, 50 people | [Real dilution](https://www.ebi.ac.uk/pride/archive/projects/PAD000002) |
 | ----- | ----------------------- | --------------------------- | -------------------------- | ----------------------------------------------------------------------- |
@@ -126,10 +126,9 @@ Yes, since version 0.1.5. The table shows the share of right results for each gr
 | C     | 96% of 1,769            | 95% of 1,816                | 97% of 873                 | 85% of 2,310                                                            |
 | D     | **21%** of 221          | **13%** of 272              | **22%** of 100             | **50%** of 151                                                          |
 
-- **Up to v0.1.4 the grade D meant little.** 93% of these results were right, and only 83% of those with grade C. More than half of the values below the detection limit gave a D, but one failed check only a C. Now every failed check gives a D, and low values alone give a C.
 - About 1% of the right results fail a check and get a D.
 - 90% of the wrong results from assays that failed on one plate get a D.
-- **Grade C is not a sign of a wrong result in the made-up studies.** There, low values make the difference smaller, to 70% of the true one, but keep its direction. In the real dilution 15% have the wrong direction, so the grade C is still needed.
+- **Grade C is not a sign of a wrong result in the simulated studies.** There, low values make the difference smaller, to 70% of the true one, but keep its direction. In the real dilution 15% have the wrong direction, so the grade C is still needed.
 
 The share of right results depends on how many failed assays a study has, so these are not numbers for your study.
 
@@ -181,20 +180,20 @@ In the published sample list of the dilution, the steps are in the reverse order
 
 Plasma of 144 people with more (44) or less (100) liver fibrosis, and 16 measurements of a pooled sample, from [PRIDE](https://www.ebi.ac.uk/pride/archive/projects/PXD085290). The input was the matrix of the peptides of DIA-NN: 34,679 peptides of 3,322 protein groups, half of the values missing.
 
-| Question                                                                      | Result                                                                                                                                                                               |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Do the protein values of limpa fit those of DIA-NN?                           | Yes. The typical correlation over the samples is 0.96 (2,353 proteins that DIA-NN found in at least half of the runs)                                                                |
-| Are the differences between the groups the same as with the values of DIA-NN? | Rank correlation 0.87 (2,274 proteins). All 25 significant proteins that could be compared have the same direction                                                                   |
-| How precise are the values?                                                   | The CV of the pooled sample is 17% for proteins that are nearly always detected, and 56% for those that are missing in most samples                                                  |
-| Do the results make sense?                                                    | 29 proteins differ. About half are enzymes of the liver that leak into the blood, such as four alcohol dehydrogenases, ASS1 and ASL. THBS2, a known sign of fibrosis, is also higher |
-| Can fibrosis be predicted?                                                    | Only a little: AUC 0.67 (0.55 to 0.78)                                                                                                                                               |
-| Does the comparison with 49 diseases (`--disease_atlas`) find the liver?      | **No.** Chronic liver disease is only number 14 (correlation 0.29), after infections. Only 400 of the proteins are in the atlas, and few of the enzymes that differ                  |
+| Question                                                                      | Result                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Do the protein values of limpa fit those of DIA-NN?                           | Yes. The typical correlation over the samples is 0.96 (2,353 proteins that DIA-NN found in at least half of the runs)                                                                  |
+| Are the differences between the groups the same as with the values of DIA-NN? | Rank correlation 0.87 (2,274 proteins). All 25 significant proteins that could be compared have the same direction                                                                     |
+| How precise are the values?                                                   | The CV of the pooled sample is 17% for proteins that are nearly always detected, and 56% for those that are missing in most samples                                                    |
+| Are the results plausible?                                                    | 29 proteins differ. About half are enzymes of the liver that leak into the blood, such as four alcohol dehydrogenases, ASS1 and ASL. THBS2, a known marker of fibrosis, is also higher |
+| Can fibrosis be predicted?                                                    | Only a little: AUC 0.67 (0.55 to 0.78)                                                                                                                                                 |
+| Does the comparison with 49 diseases (`--disease_atlas`) find the liver?      | **No.** Chronic liver disease is only number 14 (correlation 0.29), after infections. Only 400 of the proteins are in the atlas, and few of the enzymes that differ                    |
 
 Age, sex and the two batches of the measurement are not public, so they could not be used as covariates. The [authors](https://doi.org/10.3389/fimmu.2026.1849699) compared other groups (inflammation of the liver), so their list of proteins cannot be compared with this one.
 
 ## Two methods of bridging
 
-Made-up plates after the design of [Smits 2025](https://doi.org/10.1038/s41598-024-84320-4): two plates with 88 samples and 92 proteins. All people of one group are on the second plate, which also has errors. After the bridging, a t test should give the same answer for each protein as without errors. The numbers are the percent of proteins with the same answer (300 studies per row, `dev/validation/run.sh <folder> bridging`):
+Simulated plates after the design of [Smits 2025](https://doi.org/10.1038/s41598-024-84320-4): two plates with 88 samples and 92 proteins. All people of one group are on the second plate, which also has errors. After the bridging, a t test should give the same answer for each protein as without errors. The numbers are the percent of proteins with the same answer (300 studies per row, `dev/validation/run.sh <folder> bridging`):
 
 | Error of the whole plate | Outlying bridge samples | Bridge samples | No bridging | Median | BAMBOO |
 | ------------------------ | ----------------------- | -------------- | ----------- | ------ | ------ |
@@ -234,17 +233,17 @@ Made-up plates after the design of [Smits 2025](https://doi.org/10.1038/s41598-0
 
 ## Other checks
 
-Also made once, with made-up data and without a script in the repository:
+Also made once, with simulated data and without a script in the repository:
 
 - **Repeated samples:** the study with CAR-T cells (PAD000041, 47 samples of 30 people) was calculated again with one mixed model for each protein, without the code of the pipeline. All 92 differences are the same, and all 62 significant proteins are significant in both.
 - **Published scores with missing proteins:** the clock `pac` was calculated for 88 samples of Explore 3072 with randomly chosen proteins left out, 500 times for each step. With 90% of the proteins the typical correlation with the full score is 0.99, with 80% 0.98 and with 50% 0.92. For this reason a score needs 90%. A single protein with a large weight can still matter more.
-- **Sentences:** a unit test reads 300 made-up results again and compares direction, size, interval and grade of each sentence with the table.
+- **Sentences:** a unit test reads 300 simulated results again and compares direction, size, interval and grade of each sentence with the table.
 - **Leaks in the prediction:** with random outcomes the mean AUC is 0.50. If the proteins are chosen outside the cross-validation, which the pipeline never does, it is 0.84.
 - **Activity from RNA:** all 160 planted cytokines found in 20 studies, none reported in 48 studies without a relation. If the mixture of blood cells differs between the samples and is not known, single false agreements appear. The report warns about it.
 - **Genotypes:** no false region in 23 studies without effects. Swapped pairs found in 5 of 5 studies with strong variants.
-- **Published variants found again:** with 4,000 made-up variants and 300 people, 40.1% were found and 40.5% were expected.
-- **Genetic support with real linkage:** 224 made-up proteins in regions of chromosome 22, with the linkage of the 503 Europeans of the [1000 Genomes Project](https://doi.org/10.1038/nature15393), see the table below.
-- **Linkage reference of another population:** South Asian or African genotypes for European studies are always refused. The distance of the allele frequencies was 0.07 and 0.23, the limit is 0.04, and populations within Europe have at most 0.024. If they were used, African genotypes would invent up to seven independent variants and make the results look too certain.
+- **Published variants found again:** with 4,000 simulated variants and 300 people, 40.1% were found and 40.5% were expected.
+- **Genetic support with real linkage:** 224 simulated proteins in regions of chromosome 22, with the linkage of the 503 Europeans of the [1000 Genomes Project](https://doi.org/10.1038/nature15393), see the table below.
+- **Linkage reference of another population:** South Asian or African genotypes for European studies are always refused. The distance of the allele frequencies was 0.07 and 0.23, the limit is 0.04, and populations within Europe have at most 0.024. If they were used, African genotypes would suggest up to seven independent variants that do not exist and make the results look too certain.
 - **Gene sets of a small panel and RNA together:** no false set in 150 studies with 92 proteins and 5,000 genes.
 
 | Does the outcome have the variant of the protein?    | Proteins | `supported` without a linkage reference | `supported` with 500 people as reference |
@@ -265,7 +264,7 @@ Checked with the test data and nearly all options (61 tasks):
 
 ## Not checked
 
-- Genotypes, genetic support and the evidence table with real studies. We know no public study with genotypes and Olink data of the same people.
+- Genotypes, genetic support and the evidence table with real studies. We found no public study with genotypes and Olink data of the same people.
 - Mediation with a real study whose answer is known.
 - SomaScan with a real study with traits as the main data.
 - Whether people who did not build the pipeline understand the report as intended.

@@ -50,13 +50,11 @@ If an optional analysis stops with an error, the run goes on without it. The rea
 
 ## The network is not available
 
-These steps download public files with a fixed version: the gene sets, the information about the proteins and the positions of the genes for `--genotypes`. The responses of cells in their RNA and the aging clocks are in containers, and are only downloaded if you use Conda. Without a network, use:
+These steps download public files with a fixed version: the gene sets, the information about the proteins and the positions of the genes for `--genotypes`. The aging clocks and the published responses for `--omics` are in the containers. Without a network, use:
 
 - `--gene_sets` with your own GMT file, or `--skip_enrichment`
 - `--context_annotation` with the file `protein_context.tsv` of another run, or `--skip_context`
-- `--score_models` with the file `aging_clocks.tsv` of another run, instead of `--aging_clocks`. Only needed with Conda
 - `--gene_positions` with your own table, if you use `--genotypes`
-- `--activity_signatures` with the file `activity_signatures.tsv.gz` of another run, or `--skip_activity`, if you use `--omics` with RNA. Only needed with Conda
 
 ## The genotypes do not work
 

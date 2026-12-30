@@ -21,9 +21,9 @@ Changes: 183 of 383 people, the visits of day 0, 3 and 7, 3,715 of 60,639 genes 
 | `replication.csv`, `disease_profiles.csv`            | Results of the 200 people who are not in the test study                                                                 |
 | `score_models.csv`                                   | Two scores for tests, made with the same 200 people. They have no other use                                             |
 
-## Made up
+## Simulated data
 
-No public study has these data for the same people, so they were made for the test. **Do not use them for research.**
+No public study has these data for the same people, so they were simulated for the test. **Do not use them for research.**
 
 - **The second batch:** every assay was shifted by its own amount (`batch_shift.csv`), and the 20 repeated samples got random noise. The pipeline has to find this shift.
 - **The genotypes** (`genotypes.vcf.gz`) are random numbers. Near the genes of eight proteins they were made to follow the measured values. No genotype of a real person is used. Proteins that rise and fall together with one of the eight are therefore also found with its variant.
